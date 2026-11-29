@@ -14,7 +14,6 @@ import {
   ChevronLeft,
   ChevronRight,
   FolderKanban,
-  Heart,
   Inbox,
   Layers,
   LayoutDashboard,
@@ -902,12 +901,8 @@ export function AppShell({
               </span>
             </div>
 
-            <div className="inline-flex items-center gap-1.5">
-              <Heart
-                className="h-3.5 w-3.5 text-[#635BDB] shrink-0"
-                aria-hidden="true"
-              />
-              <span>Crafted with care by</span>
+            <div className="inline-flex items-center gap-1">
+              <span>Designed &amp; built by</span>
               <a
                 href="https://dishantgiri.com.np"
                 target="_blank"

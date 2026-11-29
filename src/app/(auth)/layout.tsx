@@ -1,5 +1,3 @@
-import { Heart } from "lucide-react";
-
 export default function AuthLayout({
   children,
 }: {
@@ -37,12 +35,8 @@ export default function AuthLayout({
             </a>
           </span>
           <span className="text-[#9CA3AF]">·</span>
-          <span className="inline-flex items-center gap-1">
-            <Heart
-              className="h-3.5 w-3.5 text-[#635BDB] shrink-0"
-              aria-hidden="true"
-            />
-            Crafted with care by{" "}
+          <span>
+            Designed &amp; built by{" "}
             <a
               href="https://dishantgiri.com.np"
               target="_blank"
