@@ -59,24 +59,42 @@ const projectBaseSchema = z.object({
   status: z.enum(["PLANNING", "ACTIVE", "ON_HOLD", "COMPLETED", "ARCHIVED"]).default("ACTIVE"),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).default("MEDIUM"),
   managerId: z.string().min(1, "Project manager is required"),
-  startDate: z
-    .string()
-    .nullable()
-    .optional()
-    .refine(isNotPastDate, {
-      message: "Start date cannot be in the past",
-    }),
-  endDate: z
-    .string()
-    .nullable()
-    .optional()
-    .refine(isNotPastDate, {
-      message: "End date cannot be in the past",
-    }),
+  startDate: z.string().nullable().optional(),
+  endDate: z.string().nullable().optional(),
   memberIds: z.array(z.string()).default([]),
 });
 
-export const projectCreateSchema = projectBaseSchema.refine(
+export const projectCreateSchema = projectBaseSchema
+  .extend({
+    startDate: z
+      .string()
+      .nullable()
+      .optional()
+      .refine(isNotPastDate, {
+        message: "Start date cannot be in the past",
+      }),
+    endDate: z
+      .string()
+      .nullable()
+      .optional()
+      .refine(isNotPastDate, {
+        message: "End date cannot be in the past",
+      }),
+  })
+  .refine(
+    (data) => {
+      if (data.startDate && data.endDate) {
+        return data.endDate.slice(0, 10) >= data.startDate.slice(0, 10);
+      }
+      return true;
+    },
+    {
+      message: "End date cannot be earlier than start date",
+      path: ["endDate"],
+    }
+  );
+
+export const projectEditFormSchema = projectBaseSchema.refine(
   (data) => {
     if (data.startDate && data.endDate) {
       return data.endDate.slice(0, 10) >= data.startDate.slice(0, 10);

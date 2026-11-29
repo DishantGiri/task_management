@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import type { Priority, ProjectStatus, Role } from "@prisma/client";
 import type { ProjectListItem, UserSummary } from "@/types";
-import { projectCreateSchema } from "@/lib/validations";
+import { projectCreateSchema, projectEditFormSchema } from "@/lib/validations";
 import { createProjectAction, updateProjectAction } from "@/actions/projects";
 import { cn, getServerTodayStr } from "@/lib/utils";
 import {
@@ -122,7 +122,9 @@ export function ProjectFormDialog({
     reset,
     formState: { errors, isSubmitting },
   } = useForm<ProjectFormValues>({
-    resolver: zodResolver(projectCreateSchema),
+    resolver: zodResolver(
+      editingProject ? projectEditFormSchema : projectCreateSchema
+    ),
     defaultValues: {
       name: "",
       code: "",
@@ -183,8 +185,11 @@ export function ProjectFormDialog({
   const startDateVal = watch("startDate");
   const endDateVal = watch("endDate");
   const todayStr = getServerTodayStr();
-  const minEndDate =
-    startDateVal && startDateVal > todayStr ? startDateVal : todayStr;
+  const minEndDate = editingProject
+    ? startDateVal || undefined
+    : startDateVal && startDateVal > todayStr
+    ? startDateVal
+    : todayStr;
 
   const toggleMember = (uid: string) => {
     setSelectedMembers((prev) =>
@@ -377,7 +382,7 @@ export function ProjectFormDialog({
               <DatePicker
                 id="proj-start"
                 value={startDateVal}
-                minDate={todayStr}
+                minDate={editingProject ? undefined : todayStr}
                 placeholder="Select start date"
                 onChange={(val) => {
                   setValue("startDate", val, { shouldValidate: true });
