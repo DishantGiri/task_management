@@ -991,6 +991,16 @@ export function PersonalNotesWorkspace({
           emitUpdate: false,
         });
       }
+      // Align baseline snapshot with Tiptap's canonical HTML serialization so
+      // opening/closing without edits never triggers a false "unsaved changes" prompt.
+      if (!hasNewerLocal && serverSnapshotRef.current) {
+        const canonicalHtml = normalizeNoteHtml(editor.getHTML());
+        serverSnapshotRef.current = {
+          ...serverSnapshotRef.current,
+          content: canonicalHtml,
+        };
+        setDraftContent(editor.getHTML());
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openNote?.id, openNote?.canEdit, editor]);
@@ -1031,6 +1041,12 @@ export function PersonalNotesWorkspace({
             emitUpdate: false,
           });
         }
+        const canonicalRemote = normalizeNoteHtml(editorRef.current.getHTML());
+        serverSnapshotRef.current = {
+          ...serverSnapshotRef.current,
+          content: canonicalRemote,
+        };
+        setDraftContent(editorRef.current.getHTML());
       }
       setNotes((prev) =>
         prev.map((n) =>
@@ -1249,14 +1265,28 @@ export function PersonalNotesWorkspace({
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [autoSave, openNote, hasUnsaved, draftTitle, draftContent]);
 
-  // Prompt if there are unsaved changes when clicking "Back to Notes"
+  // Prompt only if actual content/title changes exist when clicking "Back to Notes"
   const handleCloseNote = useCallback(() => {
-    if (openNote && openNote.canEdit && hasUnsaved) {
-      setUnsavedCloseOpen(true);
-      return;
+    if (openNote && openNote.canEdit) {
+      const snap = serverSnapshotRef.current;
+      const currentTitle = draftTitle.trim() || "Untitled Note";
+      const currentHtml = normalizeNoteHtml(
+        editorRef.current ? editorRef.current.getHTML() : draftContent
+      );
+      const actuallyChanged = snap
+        ? currentTitle !== snap.title || currentHtml !== snap.content
+        : hasUnsaved;
+
+      if (actuallyChanged) {
+        setUnsavedCloseOpen(true);
+        return;
+      }
+
+      clearLocalDraft(openNote.id);
+      setHasUnsaved(false);
     }
     setOpenNoteId(null);
-  }, [openNote, hasUnsaved]);
+  }, [openNote, hasUnsaved, draftTitle, draftContent]);
 
   const handleSaveAndClose = useCallback(async () => {
     const ok = await handleSave();
