@@ -75,14 +75,23 @@ interface SearchResults {
     title: string;
     status: string;
     project: { name: string; color: string };
+    matchType?: "exact" | "prefix" | "fuzzy" | "phonetic" | null;
   }[];
-  projects: { id: string; code: string; name: string; color: string }[];
+  projects: {
+    id: string;
+    code: string;
+    name: string;
+    color: string;
+    matchType?: "exact" | "prefix" | "fuzzy" | "phonetic" | null;
+  }[];
   people: {
     id: string;
     name: string;
     email: string;
     designation: string | null;
+    matchType?: "exact" | "prefix" | "fuzzy" | "phonetic" | null;
   }[];
+  engine?: "elasticsearch" | "phonetic-local";
 }
 
 interface NavItem {
@@ -655,6 +664,11 @@ export function AppShell({
                               <span className="truncate flex-1 font-medium text-[#20232B]">
                                 {t.title}
                               </span>
+                              {(t.matchType === "phonetic" || t.matchType === "fuzzy") && (
+                                <span className="rounded bg-[#F0EFFF] px-1.5 py-0.5 text-[9.5px] font-medium text-[#5148C9] shrink-0">
+                                  {t.matchType === "phonetic" ? "Phonetic" : "Fuzzy"}
+                                </span>
+                              )}
                               <span className="text-[10px] text-[#737987]">
                                 {t.project.name}
                               </span>
@@ -688,6 +702,11 @@ export function AppShell({
                               <span className="font-mono text-[10px] text-[#9CA3AF]">
                                 {p.code}
                               </span>
+                              {(p.matchType === "phonetic" || p.matchType === "fuzzy") && (
+                                <span className="ml-auto rounded bg-[#F0EFFF] px-1.5 py-0.5 text-[9.5px] font-medium text-[#5148C9] shrink-0">
+                                  {p.matchType === "phonetic" ? "Phonetic" : "Fuzzy"}
+                                </span>
+                              )}
                             </button>
                           ))}
                         </div>
@@ -708,14 +727,29 @@ export function AppShell({
                               }}
                               className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs hover:bg-[#F7F8FA]"
                             >
-                              <span className="font-medium text-[#20232B]">
+                              <span className="flex items-center gap-1.5 font-medium text-[#20232B]">
                                 {person.name}
+                                {(person.matchType === "phonetic" || person.matchType === "fuzzy") && (
+                                  <span className="rounded bg-[#F0EFFF] px-1.5 py-0.5 text-[9.5px] font-medium text-[#5148C9]">
+                                    {person.matchType === "phonetic" ? "Phonetic" : "Fuzzy"}
+                                  </span>
+                                )}
                               </span>
                               <span className="text-[11px] text-[#737987]">
                                 {person.designation || person.email}
                               </span>
                             </button>
                           ))}
+                        </div>
+                      )}
+                      {searchResults.engine && (
+                        <div className="mt-1.5 flex items-center justify-between border-t border-[#EAECF0] px-2 pt-1.5 text-[10px] text-[#9CA3AF]">
+                          <span>
+                            {searchResults.engine === "elasticsearch"
+                              ? "Elasticsearch + Phonetic"
+                              : "Phonetic & Fuzzy Search"}
+                          </span>
+                          <span>Typo-tolerant</span>
                         </div>
                       )}
                     </>

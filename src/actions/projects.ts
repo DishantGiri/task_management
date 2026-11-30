@@ -4,6 +4,10 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { invalidateWorkspaceCache } from "@/lib/cache/redis";
 import {
+  deleteProjectFromElastic,
+  indexProjectToElastic,
+} from "@/lib/search/elasticsearch";
+import {
   canManageProject,
   createActivityLog,
   createNotification,
@@ -76,6 +80,14 @@ export async function createProjectAction(values: unknown) {
     }
 
     await invalidateWorkspaceCache();
+    void indexProjectToElastic({
+      id: project.id,
+      code: project.code,
+      name: project.name,
+      description: project.description,
+      color: project.color,
+      status: project.status,
+    }).catch(() => {});
     revalidatePath("/projects");
     revalidatePath("/dashboard");
     return { success: true, id: project.id };
@@ -172,6 +184,14 @@ export async function updateProjectAction(values: unknown) {
     });
 
     await invalidateWorkspaceCache();
+    void indexProjectToElastic({
+      id: parsed.data.id,
+      code: parsed.data.code,
+      name: parsed.data.name.trim(),
+      description: parsed.data.description?.trim() || null,
+      color: parsed.data.color,
+      status: parsed.data.status,
+    }).catch(() => {});
     revalidatePath("/projects");
     revalidatePath(`/projects/${parsed.data.id}`);
     revalidatePath("/dashboard");
@@ -191,6 +211,7 @@ export async function deleteProjectAction(projectId: string) {
     }
 
     await prisma.project.delete({ where: { id: projectId } });
+    void deleteProjectFromElastic(projectId).catch(() => {});
     await invalidateWorkspaceCache();
     revalidatePath("/projects");
     revalidatePath("/dashboard");

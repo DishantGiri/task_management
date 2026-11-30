@@ -17,6 +17,7 @@ import type { Role } from "@prisma/client";
 import type { ProjectListItem, UserSummary } from "@/types";
 import { deleteProjectAction } from "@/actions/projects";
 import { formatShortDate } from "@/lib/utils";
+import { matchesPhoneticQuery } from "@/lib/search/phonetic";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { UserAvatar } from "@/components/ui/avatar";
@@ -84,8 +85,7 @@ export function ProjectsListClient({
         return false;
       if (
         q &&
-        !p.name.toLowerCase().includes(q) &&
-        !p.code.toLowerCase().includes(q)
+        !matchesPhoneticQuery(q, [p.name, p.code, p.manager.name])
       ) {
         return false;
       }

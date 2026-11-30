@@ -12,7 +12,8 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "db:clean": "tsx prisma/clean-db.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "search:reindex": "tsx prisma/reindex-elastic.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

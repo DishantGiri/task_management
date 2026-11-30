@@ -11,6 +11,10 @@ import {
 } from "@/lib/utils";
 import { invalidateWorkspaceCache } from "@/lib/cache/redis";
 import {
+  deleteTaskFromElastic,
+  indexTaskToElastic,
+} from "@/lib/search/elasticsearch";
+import {
   canCreateTaskInProject,
   canEditTask,
   createActivityLog,
@@ -189,8 +193,20 @@ export async function createTaskAction(values: unknown) {
 
     await invalidateWorkspaceCache();
 
-    // Run non-blocking side effects (activity logs, notifications, parent progress) in parallel
+    // Run non-blocking side effects (activity logs, notifications, parent progress, ES sync) in parallel
     void Promise.all([
+      indexTaskToElastic({
+        id: task.id,
+        taskKey: task.taskKey,
+        title: task.title,
+        description: task.description,
+        status: task.status,
+        priority: task.priority,
+        projectId: task.projectId,
+        projectName: task.project.name,
+        projectColor: task.project.color,
+        updatedAt: task.updatedAt.toISOString(),
+      }),
       data.parentId ? recalculateParentProgress(data.parentId) : Promise.resolve(),
       createActivityLog({
         action: data.parentId ? "SUBTASK_ADDED" : "TASK_CREATED",
@@ -665,6 +681,7 @@ export async function deleteTaskAction(taskId: string) {
     }
 
     await prisma.task.delete({ where: { id: taskId } });
+    void deleteTaskFromElastic(taskId).catch(() => {});
 
     if (task.parentId) {
       await recalculateParentProgress(task.parentId);

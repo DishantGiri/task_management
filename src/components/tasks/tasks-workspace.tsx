@@ -21,6 +21,7 @@ import type {
   UserSummary,
 } from "@/types";
 import { cn, getDisplayTaskProgress } from "@/lib/utils";
+import { matchesPhoneticQuery } from "@/lib/search/phonetic";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -191,12 +192,13 @@ export function TasksWorkspace({
         return false;
       }
       if (q) {
-        const matchTitle = t.title.toLowerCase().includes(q);
-        const matchKey = t.taskKey.toLowerCase().includes(q);
-        const matchSub = t.subtasks.some((s) =>
-          s.title.toLowerCase().includes(q)
-        );
-        if (!matchTitle && !matchKey && !matchSub) return false;
+        const matched = matchesPhoneticQuery(q, [
+          t.title,
+          t.taskKey,
+          t.assignee?.name,
+          ...t.subtasks.map((s) => s.title),
+        ]);
+        if (!matched) return false;
       }
       return true;
     });
