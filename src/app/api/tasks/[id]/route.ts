@@ -23,7 +23,7 @@ export async function GET(
           name: true,
           color: true,
           managerId: true,
-          members: { where: { userId: user.id }, select: { id: true, role: true } },
+          members: { select: { userId: true, role: true } },
         },
       },
       parent: { select: { id: true, taskKey: true, title: true } },
@@ -94,7 +94,7 @@ export async function GET(
   const hasInlineAccess =
     user.role === "ADMIN" ||
     task.project.managerId === user.id ||
-    task.project.members.length > 0 ||
+    task.project.members.some((m) => m.userId === user.id) ||
     task.assigneeId === user.id ||
     task.creatorId === user.id ||
     task.collaborators.some((c) => c.userId === user.id);
@@ -117,7 +117,15 @@ export async function GET(
         managerId: task.project.managerId,
         isProjectLead:
           task.project.managerId === user.id ||
-          task.project.members.some((m) => m.role === "LEAD"),
+          task.project.members.some(
+            (m) => m.userId === user.id && m.role === "LEAD"
+          ),
+        memberIds: Array.from(
+          new Set([
+            task.project.managerId,
+            ...task.project.members.map((m) => m.userId),
+          ])
+        ),
       },
       activityLogs: [],
     },

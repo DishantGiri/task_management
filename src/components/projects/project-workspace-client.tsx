@@ -360,6 +360,12 @@ export function ProjectWorkspaceClient({
                   color: project.color,
                   status: project.status,
                   priority: project.priority,
+                  memberIds: Array.from(
+                    new Set([
+                      project.managerId,
+                      ...project.members.map((m) => m.user.id),
+                    ])
+                  ),
                 },
               ]}
               users={allUsers}

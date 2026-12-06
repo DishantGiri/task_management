@@ -47,6 +47,7 @@ export interface ProjectSummary {
   color: string;
   status: ProjectStatus;
   priority: Priority;
+  memberIds?: string[];
 }
 
 export interface SubtaskItem {
@@ -103,6 +104,7 @@ export interface TaskListItem {
     color: string;
     managerId?: string;
     isProjectLead?: boolean;
+    memberIds?: string[];
   };
   assignee: UserSummary | null;
   collaborators: { user: UserSummary }[];

@@ -31,6 +31,7 @@ import {
   BlockerPicker,
   type BlockerCandidate,
 } from "@/components/tasks/blocker-picker";
+import { CollaboratorPicker } from "@/components/tasks/collaborator-picker";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
@@ -135,10 +136,35 @@ export function CreateTaskDialog({
   const minDueDate =
     startDate && startDate > todayStr ? startDate : todayStr;
 
+  const selectedProjectMemberIds = useMemo(() => {
+    const proj = projects.find((p) => p.id === projectId);
+    return proj?.memberIds && proj.memberIds.length > 0
+      ? new Set(proj.memberIds)
+      : null;
+  }, [projects, projectId]);
+
   const collaboratorCandidates = useMemo(
-    () => users.filter((u) => u.id !== assigneeId),
-    [users, assigneeId]
+    () =>
+      users.filter((u) => {
+        if (u.id === assigneeId) return false;
+        if (selectedProjectMemberIds) {
+          return selectedProjectMemberIds.has(u.id);
+        }
+        return true;
+      }),
+    [users, assigneeId, selectedProjectMemberIds]
   );
+
+  // Drop collaborators who are not in the newly chosen project or who became the assignee
+  useEffect(() => {
+    setSelectedCollaborators((prev) =>
+      prev.filter(
+        (id) =>
+          id !== assigneeId &&
+          (!selectedProjectMemberIds || selectedProjectMemberIds.has(id))
+      )
+    );
+  }, [assigneeId, selectedProjectMemberIds]);
 
   const departmentGroups = useMemo(() => {
     const map = new Map<string, { id: string; name: string; userIds: string[] }>();
@@ -404,141 +430,21 @@ export function CreateTaskDialog({
           </div>
 
           {!parentId && users.length > 0 && (
-            <div className="space-y-2 rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label className="text-xs font-semibold text-[#20232B]">
-                  Collaborators ({selectedCollaborators.length} selected)
-                </Label>
-                <div className="flex items-center gap-2 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSelectedCollaborators((prev) =>
-                        Array.from(
-                          new Set([
-                            ...prev,
-                            ...visibleCollaborators.map((u) => u.id),
-                          ])
-                        )
-                      )
-                    }
-                    className="font-medium text-[#635BDB] hover:text-[#5148C9]"
-                  >
-                    Select all shown ({visibleCollaborators.length})
-                  </button>
-                  {selectedCollaborators.length > 0 && (
-                    <>
-                      <span className="text-[#D1D5DB]">·</span>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedCollaborators([])}
-                        className="text-[#737987] hover:text-[#20232B]"
-                      >
-                        Clear all
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {/* Filter & One-Click Select All by Department */}
-              {departmentGroups.length > 0 && (
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#737987]">
-                      <Building2 className="h-3 w-3" />
-                      Select all by department:
-                    </span>
-                    <Select
-                      value={collabDeptFilter}
-                      onValueChange={setCollabDeptFilter}
-                    >
-                      <SelectTrigger className="h-7 w-[155px] text-xs bg-white">
-                        <SelectValue placeholder="Filter department" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="ALL">All Departments</SelectItem>
-                        {departmentGroups.map((dept) => (
-                          <SelectItem key={dept.id} value={dept.id}>
-                            {dept.name} ({dept.userIds.length})
-                          </SelectItem>
-                        ))}
-                        <SelectItem value="UNASSIGNED">
-                          No Department
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {departmentGroups.map((dept) => {
-                      const allDeptSelected =
-                        dept.userIds.length > 0 &&
-                        dept.userIds.every((id) =>
-                          selectedCollaborators.includes(id)
-                        );
-                      return (
-                        <button
-                          key={dept.id}
-                          type="button"
-                          onClick={() =>
-                            toggleDepartmentCollaborators(dept.userIds)
-                          }
-                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
-                            allDeptSelected
-                              ? "border-[#635BDB] bg-[#635BDB] text-white"
-                              : "border-[#D5D9E2] bg-white text-[#374151] hover:border-[#635BDB] hover:bg-[#F0EFFF] hover:text-[#5148C9]"
-                          }`}
-                        >
-                          {allDeptSelected ? (
-                            <Check className="h-3 w-3" />
-                          ) : (
-                            <Plus className="h-3 w-3" />
-                          )}
-                          All {dept.name} ({dept.userIds.length})
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Collaborators List */}
-              <div className="flex flex-wrap gap-1.5 rounded-md border border-[#EAECF0] bg-white p-2 max-h-28 overflow-y-auto">
-                {visibleCollaborators.length === 0 ? (
-                  <p className="w-full py-2 text-center text-xs text-[#737987]">
-                    No members available in this department.
-                  </p>
-                ) : (
-                  visibleCollaborators.map((u) => {
-                    const active = selectedCollaborators.includes(u.id);
-                    return (
-                      <button
-                        key={u.id}
-                        type="button"
-                        onClick={() =>
-                          toggleItem(
-                            u.id,
-                            selectedCollaborators,
-                            setSelectedCollaborators
-                          )
-                        }
-                        className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2 py-1 text-[11px] font-medium transition-colors ${
-                          active
-                            ? "border-[#635BDB] bg-[#F0EFFF] text-[#5148C9]"
-                            : "border-[#EAECF0] bg-[#F7F8FA] text-[#4B5563] hover:border-[#D1D5DB]"
-                        }`}
-                      >
-                        <span>{u.name}</span>
-                        {u.department?.name && (
-                          <span className="rounded bg-white/80 px-1 text-[10px] text-[#737987]">
-                            {u.department.name}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })
-                )}
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold text-[#20232B]">
+                Collaborators{" "}
+                <span className="font-normal text-[#737987]">
+                  (Project members only)
+                </span>
+              </Label>
+              <div className="rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-2.5">
+                <CollaboratorPicker
+                  candidates={collaboratorCandidates}
+                  allUsers={users}
+                  selectedIds={selectedCollaborators}
+                  onChange={setSelectedCollaborators}
+                  placeholder="Add project collaborators"
+                />
               </div>
             </div>
           )}

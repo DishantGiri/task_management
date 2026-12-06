@@ -72,12 +72,12 @@ const userSelect = {
 export const getWorkspaceReferenceData = cache(
   async (user: SessionUser) => {
     return withCache(
-      `meridian:ref:${user.id}:${user.role}`,
+      `meridian:ref:v2:${user.id}:${user.role}`,
       90,
       async () => {
         const accessibleProjectIds = await getAccessibleProjectIds(user);
 
-        const [projects, users, tags, departments] = await Promise.all([
+        const [rawProjects, users, tags, departments] = await Promise.all([
           prisma.project.findMany({
             where:
               accessibleProjectIds !== null
@@ -91,6 +91,8 @@ export const getWorkspaceReferenceData = cache(
               color: true,
               status: true,
               priority: true,
+              managerId: true,
+              members: { select: { userId: true } },
             },
           }),
           prisma.user.findMany({
@@ -107,6 +109,18 @@ export const getWorkspaceReferenceData = cache(
             select: { id: true, name: true, description: true },
           }),
         ]);
+
+        const projects = rawProjects.map((p) => ({
+          id: p.id,
+          code: p.code,
+          name: p.name,
+          color: p.color,
+          status: p.status,
+          priority: p.priority,
+          memberIds: Array.from(
+            new Set([p.managerId, ...p.members.map((m) => m.userId)])
+          ),
+        }));
 
         return { projects, users, tags, departments };
       }

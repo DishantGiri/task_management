@@ -137,6 +137,31 @@ export async function createTaskAction(values: unknown) {
       new Set(data.collaboratorIds.filter((id) => id && id !== data.assigneeId))
     );
 
+    if (collaboratorIds.length > 0) {
+      const proj = await prisma.project.findUnique({
+        where: { id: data.projectId },
+        select: {
+          managerId: true,
+          members: { select: { userId: true } },
+        },
+      });
+      if (!proj) {
+        return { error: "Project not found." };
+      }
+      const projectMemberSet = new Set([
+        proj.managerId,
+        ...proj.members.map((m) => m.userId),
+      ]);
+      const invalidCollaborator = collaboratorIds.find(
+        (id) => !projectMemberSet.has(id)
+      );
+      if (invalidCollaborator) {
+        return {
+          error: "Only members of this project can be added as collaborators.",
+        };
+      }
+    }
+
     const task = await prisma.task.create({
       data: {
         taskKey,
@@ -420,6 +445,30 @@ export async function updateTaskAction(values: unknown) {
       const cleanIds = Array.from(
         new Set(data.collaboratorIds.filter((id) => id && id !== updated.assigneeId))
       );
+      if (cleanIds.length > 0) {
+        const proj = await prisma.project.findUnique({
+          where: { id: existing.projectId },
+          select: {
+            managerId: true,
+            members: { select: { userId: true } },
+          },
+        });
+        if (proj) {
+          const projectMemberSet = new Set([
+            proj.managerId,
+            ...proj.members.map((m) => m.userId),
+          ]);
+          const invalidCollaborator = cleanIds.find(
+            (id) => !projectMemberSet.has(id)
+          );
+          if (invalidCollaborator) {
+            return {
+              error:
+                "Only members of this project can be added as collaborators.",
+            };
+          }
+        }
+      }
       await prisma.taskAssignee.deleteMany({ where: { taskId: data.id } });
       if (cleanIds.length > 0) {
         await prisma.taskAssignee.createMany({
