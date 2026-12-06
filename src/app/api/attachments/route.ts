@@ -32,6 +32,15 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    // Reject oversized requests upfront before parsing multipart body
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > MAX_FILE_SIZE + 512 * 1024) {
+      return NextResponse.json(
+        { error: "File is too large. Maximum allowed file size is 10 MB." },
+        { status: 413 }
+      );
+    }
+
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
     const taskId = formData.get("taskId") as string | null;
@@ -45,8 +54,8 @@ export async function POST(request: NextRequest) {
 
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json(
-        { error: "File size exceeds 10MB limit" },
-        { status: 400 }
+        { error: "File is too large. Maximum allowed file size is 10 MB." },
+        { status: 413 }
       );
     }
 

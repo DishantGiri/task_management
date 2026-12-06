@@ -587,6 +587,16 @@ export function TaskDetailDrawer({
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !task) return;
+
+    const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024; // 10 MB
+    if (file.size > MAX_ATTACHMENT_SIZE) {
+      toast.error(
+        `"${file.name}" (${formatFileSize(file.size)}) exceeds the 10 MB file size limit.`
+      );
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
     setUploadingFile(true);
     try {
       const formData = new FormData();
@@ -597,9 +607,17 @@ export function TaskDetailDrawer({
         method: "POST",
         body: formData,
       });
-      const json = await res.json();
+
+      if (res.status === 413) {
+        toast.error(
+          `"${file.name}" exceeds the 10 MB file size limit. Please upload a smaller file.`
+        );
+        return;
+      }
+
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error(json.error || "Upload failed");
+        toast.error(json.error || "Failed to upload file");
         return;
       }
       toast.success(`Uploaded ${file.name}`);
@@ -617,7 +635,7 @@ export function TaskDetailDrawer({
       }
       needsBoardRefreshRef.current = true;
     } catch {
-      toast.error("File upload failed");
+      toast.error("Failed to upload file. Please check your connection and ensure the file is under 10 MB.");
     } finally {
       setUploadingFile(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
