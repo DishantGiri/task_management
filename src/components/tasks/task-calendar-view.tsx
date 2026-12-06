@@ -24,7 +24,6 @@ import {
   Columns3,
   FolderKanban,
   Grid,
-  History,
   Users,
 } from "lucide-react";
 import type { TaskListItem } from "@/types";
@@ -336,45 +335,83 @@ export function TaskCalendarView({
                       {format(cursorDate, "yyyy")}
                     </span>
                   </motion.h2>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="h-7 w-7"
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
                       onClick={goPrev}
                       aria-label="Previous month"
                       title="Previous month"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F1F3F7] text-[#525866] hover:bg-[#E5E8EF] hover:text-[#20232B] dark:bg-[#282D37] dark:text-[#A0A8B8] dark:hover:bg-[#323846] dark:hover:text-white transition-colors"
                     >
-                      <ChevronLeft className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      variant={isViewingLastMonth ? "default" : "outline"}
-                      size="sm"
-                      className="h-7 px-2 text-xs gap-1"
-                      onClick={goLastMonth}
-                      title={`Jump to ${format(lastMonthDate, "MMMM yyyy")}`}
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+
+                    {/* Segmented Control: Last Month | This Month */}
+                    <div
+                      role="group"
+                      aria-label="Quick month navigation"
+                      className="inline-flex items-center rounded-lg bg-[#F1F3F7] dark:bg-[#282D37] p-0.5"
                     >
-                      <History className="h-3 w-3" />
-                      Last Month
-                    </Button>
-                    <Button
-                      variant={isViewingCurrentMonth ? "secondary" : "outline"}
-                      size="sm"
-                      className="h-7 px-2.5 text-xs"
-                      onClick={goToday}
-                    >
-                      This Month
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="h-7 w-7"
+                      <button
+                        type="button"
+                        onClick={goLastMonth}
+                        title={`Jump to ${format(lastMonthDate, "MMMM yyyy")}`}
+                        className={cn(
+                          "relative rounded-[7px] px-2.5 py-1 text-xs transition-colors",
+                          isViewingLastMonth
+                            ? "font-semibold text-[#20232B] dark:text-white"
+                            : "font-medium text-[#737987] hover:text-[#20232B] dark:text-[#9AA3B2] dark:hover:text-white"
+                        )}
+                      >
+                        {isViewingLastMonth && (
+                          <motion.span
+                            layoutId="calendar-quick-nav-pill"
+                            transition={{
+                              type: "spring",
+                              stiffness: 450,
+                              damping: 32,
+                            }}
+                            className="absolute inset-0 rounded-[7px] bg-white dark:bg-[#383F4E] shadow-xs"
+                          />
+                        )}
+                        <span className="relative z-10">Last Month</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={goToday}
+                        title={`Jump to ${format(serverNow, "MMMM yyyy")}`}
+                        className={cn(
+                          "relative rounded-[7px] px-2.5 py-1 text-xs transition-colors",
+                          isViewingCurrentMonth
+                            ? "font-semibold text-[#20232B] dark:text-white"
+                            : "font-medium text-[#737987] hover:text-[#20232B] dark:text-[#9AA3B2] dark:hover:text-white"
+                        )}
+                      >
+                        {isViewingCurrentMonth && (
+                          <motion.span
+                            layoutId="calendar-quick-nav-pill"
+                            transition={{
+                              type: "spring",
+                              stiffness: 450,
+                              damping: 32,
+                            }}
+                            className="absolute inset-0 rounded-[7px] bg-white dark:bg-[#383F4E] shadow-xs"
+                          />
+                        )}
+                        <span className="relative z-10">This Month</span>
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
                       onClick={goNext}
                       aria-label="Next month"
                       title="Next month"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F1F3F7] text-[#525866] hover:bg-[#E5E8EF] hover:text-[#20232B] dark:bg-[#282D37] dark:text-[#A0A8B8] dark:hover:bg-[#323846] dark:hover:text-white transition-colors"
                     >
-                      <ChevronRight className="h-3.5 w-3.5" />
-                    </Button>
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
                   </div>
                 </div>
 
@@ -412,8 +449,8 @@ export function TaskCalendarView({
               </div>
 
               {/* Month/Year Jump + Due Dates vs Completed Mode Toggle */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#EAECF0] bg-[#F7F8FA] px-2.5 py-2">
-                <div className="inline-flex items-center rounded-md border border-[#E2E6EE] bg-white p-0.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex items-center rounded-lg bg-[#F1F3F7] dark:bg-[#282D37] p-0.5 text-xs">
                   <button
                     type="button"
                     onClick={() => {
@@ -421,14 +458,25 @@ export function TaskCalendarView({
                       setSelectedDay(null);
                     }}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded px-2.5 py-1 font-medium transition-colors",
+                      "relative inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1 transition-colors",
                       calendarMode === "due"
-                        ? "bg-[#635BDB] text-white"
-                        : "text-[#525866] hover:text-[#20232B]"
+                        ? "font-semibold text-[#20232B] dark:text-white"
+                        : "font-medium text-[#737987] hover:text-[#20232B] dark:text-[#9AA3B2] dark:hover:text-white"
                     )}
                   >
-                    <CalendarIcon className="h-3 w-3" />
-                    Due Dates
+                    {calendarMode === "due" && (
+                      <motion.span
+                        layoutId="calendar-mode-pill"
+                        transition={{
+                          type: "spring",
+                          stiffness: 450,
+                          damping: 32,
+                        }}
+                        className="absolute inset-0 rounded-[7px] bg-white dark:bg-[#383F4E] shadow-xs"
+                      />
+                    )}
+                    <CalendarIcon className="relative z-10 h-3 w-3" />
+                    <span className="relative z-10">Due Dates</span>
                   </button>
                   <button
                     type="button"
@@ -437,14 +485,25 @@ export function TaskCalendarView({
                       setSelectedDay(null);
                     }}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded px-2.5 py-1 font-medium transition-colors",
+                      "relative inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1 transition-colors",
                       calendarMode === "completed"
-                        ? "bg-[#16A34A] text-white"
-                        : "text-[#525866] hover:text-[#20232B]"
+                        ? "font-semibold text-[#16A34A] dark:text-emerald-400"
+                        : "font-medium text-[#737987] hover:text-[#20232B] dark:text-[#9AA3B2] dark:hover:text-white"
                     )}
                   >
-                    <CheckCircle2 className="h-3 w-3" />
-                    Completed
+                    {calendarMode === "completed" && (
+                      <motion.span
+                        layoutId="calendar-mode-pill"
+                        transition={{
+                          type: "spring",
+                          stiffness: 450,
+                          damping: 32,
+                        }}
+                        className="absolute inset-0 rounded-[7px] bg-white dark:bg-[#383F4E] shadow-xs"
+                      />
+                    )}
+                    <CheckCircle2 className="relative z-10 h-3 w-3" />
+                    <span className="relative z-10">Completed</span>
                   </button>
                 </div>
 
