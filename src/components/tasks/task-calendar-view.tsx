@@ -10,26 +10,52 @@ import {
   format,
   isSameDay,
   isSameMonth,
-  isToday,
+  setMonth,
+  setYear,
   startOfMonth,
   startOfWeek,
   subMonths,
 } from "date-fns";
 import {
   Calendar as CalendarIcon,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Columns3,
   FolderKanban,
   Grid,
+  History,
   Users,
 } from "lucide-react";
 import type { TaskListItem } from "@/types";
 import { cn, getServerNow, isTaskOverdue } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { PriorityBadge, TaskStatusBadge } from "@/components/shared/badges";
 
 const DAYS_OF_WEEK = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const MONTH_OPTIONS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+type CalendarMode = "due" | "completed";
 
 interface CalendarDayCell {
   key: string;
@@ -39,6 +65,7 @@ interface CalendarDayCell {
   isTodayDate: boolean;
   tasks: TaskListItem[];
   hasOverdue: boolean;
+  allDone: boolean;
 }
 
 interface DayTileProps {
@@ -113,7 +140,11 @@ const DayTile: React.FC<DayTileProps> = ({
         <motion.div
           className={cn(
             "absolute bottom-1.5 right-1.5 flex size-5 items-center justify-center rounded-full p-1 text-[10px] font-bold text-white shadow-xs",
-            day.hasOverdue ? "bg-[#EF4444]" : "bg-[#635BDB]"
+            day.hasOverdue
+              ? "bg-[#EF4444]"
+              : day.allDone
+              ? "bg-[#16A34A]"
+              : "bg-[#635BDB]"
           )}
           layoutId={`day-${day.key}-task-count`}
           style={{ borderRadius: 999 }}
@@ -129,7 +160,11 @@ const DayTile: React.FC<DayTileProps> = ({
             <motion.div
               className={cn(
                 "flex size-10 items-center justify-center p-1 text-xs font-bold text-white shadow-md",
-                day.hasOverdue ? "bg-[#EF4444]" : "bg-[#635BDB]"
+                day.hasOverdue
+                  ? "bg-[#EF4444]"
+                  : day.allDone
+                  ? "bg-[#16A34A]"
+                  : "bg-[#635BDB]"
               )}
               layoutId={`day-${day.key}-task-count`}
               style={{ borderRadius: 999 }}
@@ -151,13 +186,43 @@ export function TaskCalendarView({
   onSelectTask: (id: string) => void;
 }) {
   const [cursorDate, setCursorDate] = useState(() => getServerNow());
+  const [calendarMode, setCalendarMode] = useState<CalendarMode>("due");
   const [moreView, setMoreView] = useState(true);
   const [hoveredDay, setHoveredDay] = useState<string | null>(null);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
+  const serverNow = getServerNow();
+  const lastMonthDate = subMonths(serverNow, 1);
+  const isViewingLastMonth = isSameMonth(cursorDate, lastMonthDate);
+  const isViewingCurrentMonth = isSameMonth(cursorDate, serverNow);
+
+  const yearOptions = useMemo(() => {
+    const currentYear = serverNow.getFullYear();
+    const years = new Set<number>([currentYear - 2, currentYear - 1, currentYear, currentYear + 1]);
+    for (const t of tasks) {
+      if (t.dueDate) years.add(new Date(t.dueDate).getFullYear());
+      if (t.completedAt) years.add(new Date(t.completedAt).getFullYear());
+    }
+    return Array.from(years).sort((a, b) => b - a);
+  }, [tasks, serverNow]);
+
+  const getTaskCalendarDate = (t: TaskListItem): string | null => {
+    if (calendarMode === "completed") {
+      if (t.status !== "DONE") return null;
+      return t.completedAt || t.dueDate || t.updatedAt;
+    }
+    return t.dueDate || (t.status === "DONE" ? t.completedAt : null);
+  };
+
   const tasksWithDates = useMemo(
-    () => tasks.filter((t) => Boolean(t.dueDate)),
-    [tasks]
+    () =>
+      tasks
+        .map((t) => ({ task: t, dateStr: getTaskCalendarDate(t) }))
+        .filter((item): item is { task: TaskListItem; dateStr: string } =>
+          Boolean(item.dateStr)
+        ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tasks, calendarMode]
   );
 
   const days = useMemo<CalendarDayCell[]>(() => {
@@ -167,12 +232,14 @@ export function TaskCalendarView({
 
     return eachDayOfInterval({ start, end }).map((date) => {
       const isCurrentMonth = isSameMonth(date, cursorDate);
-      const dayTasks = tasksWithDates.filter(
-        (t) => t.dueDate && isSameDay(new Date(t.dueDate), date)
-      );
-      const hasOverdue = dayTasks.some((t) =>
-        isTaskOverdue(t.dueDate, t.status)
-      );
+      const dayTasks = tasksWithDates
+        .filter(({ dateStr }) => isSameDay(new Date(dateStr), date))
+        .map(({ task }) => task);
+      const hasOverdue =
+        calendarMode === "due" &&
+        dayTasks.some((t) => isTaskOverdue(t.dueDate, t.status));
+      const allDone =
+        dayTasks.length > 0 && dayTasks.every((t) => t.status === "DONE");
 
       return {
         key: format(date, "yyyy-MM-dd"),
@@ -182,9 +249,10 @@ export function TaskCalendarView({
         isTodayDate: isSameDay(date, serverToday),
         tasks: dayTasks,
         hasOverdue,
+        allDone,
       };
     });
-  }, [cursorDate, tasksWithDates]);
+  }, [cursorDate, tasksWithDates, calendarMode]);
 
   const activeFocusDay = hoveredDay ?? selectedDay;
 
@@ -198,13 +266,18 @@ export function TaskCalendarView({
     });
   }, [days, activeFocusDay]);
 
-  const monthTaskCount = useMemo(
-    () =>
-      days
-        .filter((d) => d.isCurrentMonth)
-        .reduce((sum, d) => sum + d.tasks.length, 0),
-    [days]
-  );
+  const monthStats = useMemo(() => {
+    const monthTasks = days
+      .filter((d) => d.isCurrentMonth)
+      .flatMap((d) => d.tasks);
+    const total = monthTasks.length;
+    const done = monthTasks.filter((t) => t.status === "DONE").length;
+    const overdue = monthTasks.filter((t) =>
+      isTaskOverdue(t.dueDate, t.status)
+    ).length;
+    const rate = total > 0 ? Math.round((done / total) * 100) : 0;
+    return { total, done, open: total - done, overdue, rate };
+  }, [days]);
 
   const goPrev = () => {
     setSelectedDay(null);
@@ -222,6 +295,12 @@ export function TaskCalendarView({
     setSelectedDay(null);
     setHoveredDay(null);
     setCursorDate(getServerNow());
+  };
+
+  const goLastMonth = () => {
+    setSelectedDay(null);
+    setHoveredDay(null);
+    setCursorDate(subMonths(getServerNow(), 1));
   };
 
   const handleToggleSelect = (key: string) => {
@@ -249,9 +328,9 @@ export function TaskCalendarView({
               className="flex w-full flex-col gap-4"
             >
               {/* Header */}
-              <div className="flex flex-wrap w-full items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <motion.h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#20232B]">
+              <div className="flex flex-wrap w-full items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <motion.h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#20232B] mr-1">
                     {format(cursorDate, "MMM").toUpperCase()}{" "}
                     <span className="text-[#635BDB]/75 font-semibold">
                       {format(cursorDate, "yyyy")}
@@ -264,16 +343,27 @@ export function TaskCalendarView({
                       className="h-7 w-7"
                       onClick={goPrev}
                       aria-label="Previous month"
+                      title="Previous month"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" />
                     </Button>
                     <Button
-                      variant="outline"
+                      variant={isViewingLastMonth ? "default" : "outline"}
+                      size="sm"
+                      className="h-7 px-2 text-xs gap-1"
+                      onClick={goLastMonth}
+                      title={`Jump to ${format(lastMonthDate, "MMMM yyyy")}`}
+                    >
+                      <History className="h-3 w-3" />
+                      Last Month
+                    </Button>
+                    <Button
+                      variant={isViewingCurrentMonth ? "secondary" : "outline"}
                       size="sm"
                       className="h-7 px-2.5 text-xs"
                       onClick={goToday}
                     >
-                      Today
+                      This Month
                     </Button>
                     <Button
                       variant="outline"
@@ -281,6 +371,7 @@ export function TaskCalendarView({
                       className="h-7 w-7"
                       onClick={goNext}
                       aria-label="Next month"
+                      title="Next month"
                     >
                       <ChevronRight className="h-3.5 w-3.5" />
                     </Button>
@@ -320,6 +411,84 @@ export function TaskCalendarView({
                 </button>
               </div>
 
+              {/* Month/Year Jump + Due Dates vs Completed Mode Toggle */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#EAECF0] bg-[#F7F8FA] px-2.5 py-2">
+                <div className="inline-flex items-center rounded-md border border-[#E2E6EE] bg-white p-0.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCalendarMode("due");
+                      setSelectedDay(null);
+                    }}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded px-2.5 py-1 font-medium transition-colors",
+                      calendarMode === "due"
+                        ? "bg-[#635BDB] text-white"
+                        : "text-[#525866] hover:text-[#20232B]"
+                    )}
+                  >
+                    <CalendarIcon className="h-3 w-3" />
+                    Due Dates
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCalendarMode("completed");
+                      setSelectedDay(null);
+                    }}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded px-2.5 py-1 font-medium transition-colors",
+                      calendarMode === "completed"
+                        ? "bg-[#16A34A] text-white"
+                        : "text-[#525866] hover:text-[#20232B]"
+                    )}
+                  >
+                    <CheckCircle2 className="h-3 w-3" />
+                    Completed
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <Select
+                    value={String(cursorDate.getMonth())}
+                    onValueChange={(v) => {
+                      setSelectedDay(null);
+                      setCursorDate((d) => setMonth(d, Number(v)));
+                    }}
+                  >
+                    <SelectTrigger className="h-7 w-[115px] text-xs bg-white">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MONTH_OPTIONS.map((name, idx) => (
+                        <SelectItem key={name} value={String(idx)}>
+                          {name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Select
+                    value={String(cursorDate.getFullYear())}
+                    onValueChange={(v) => {
+                      setSelectedDay(null);
+                      setCursorDate((d) => setYear(d, Number(v)));
+                    }}
+                  >
+                    <SelectTrigger className="h-7 w-[82px] text-xs bg-white">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {yearOptions.map((y) => (
+                        <SelectItem key={y} value={String(y)}>
+                          {y}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
               {/* Weekday Headers */}
               <div className="grid grid-cols-7 gap-2">
                 {DAYS_OF_WEEK.map((day) => (
@@ -345,22 +514,26 @@ export function TaskCalendarView({
                 ))}
               </div>
 
-              {/* Legend */}
+              {/* Legend & Monthly Done Summary */}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-[#737987]">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#635BDB]" />
-                    Scheduled tasks
+                    Scheduled
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#16A34A]" />
+                    All done
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#EF4444]" />
                     Includes overdue
                   </span>
                 </div>
-                <span>
-                  {monthTaskCount}{" "}
-                  {monthTaskCount === 1 ? "task" : "tasks"} in{" "}
+                <span className="font-medium text-[#525866]">
+                  {monthStats.done}/{monthStats.total} done in{" "}
                   {format(cursorDate, "MMMM")}
+                  {monthStats.total > 0 ? ` (${monthStats.rate}%)` : ""}
                 </span>
               </div>
             </motion.div>
@@ -379,11 +552,16 @@ export function TaskCalendarView({
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <h3 className="text-xl font-bold tracking-tight text-[#20232B]">
-                      Schedule
+                      {calendarMode === "completed"
+                        ? `Completed in ${format(cursorDate, "MMMM yyyy")}`
+                        : `Schedule · ${format(cursorDate, "MMMM yyyy")}`}
                     </h3>
                     <p className="text-xs text-[#737987]">
-                      Hover or click any highlighted date to bring its tasks to
-                      the top.
+                      {calendarMode === "completed"
+                        ? `${monthStats.done} ${
+                            monthStats.done === 1 ? "task" : "tasks"
+                          } marked Done in ${format(cursorDate, "MMMM")}.`
+                        : `${monthStats.done} of ${monthStats.total} done (${monthStats.rate}%) · Hover or click any date to focus.`}
                     </p>
                   </div>
                   {selectedDay && (
@@ -406,10 +584,14 @@ export function TaskCalendarView({
                     <div className="flex h-full flex-col items-center justify-center p-8 text-center">
                       <CalendarIcon className="h-8 w-8 text-[#CBD5E1] mb-2" />
                       <p className="text-sm font-medium text-[#20232B]">
-                        No deadlines in {format(cursorDate, "MMMM yyyy")}
+                        {calendarMode === "completed"
+                          ? `No completed tasks in ${format(cursorDate, "MMMM yyyy")}`
+                          : `No deadlines in ${format(cursorDate, "MMMM yyyy")}`}
                       </p>
                       <p className="mt-1 text-xs text-[#737987]">
-                        Tasks with due dates in this month will appear here.
+                        {calendarMode === "completed"
+                          ? "Tasks marked Done in this month will appear here."
+                          : "Tasks with due dates in this month will appear here."}
                       </p>
                     </div>
                   ) : (
@@ -462,8 +644,12 @@ export function TaskCalendarView({
                                           : "text-[#525866]"
                                       )}
                                     >
-                                      {format(day.date, "EEE, d MMM")}
-                                      {overdue ? " · Overdue" : ""}
+                                      {calendarMode === "completed"
+                                        ? `Done ${format(day.date, "EEE, d MMM")}`
+                                        : format(day.date, "EEE, d MMM")}
+                                      {calendarMode === "due" && overdue
+                                        ? " · Overdue"
+                                        : ""}
                                     </span>
                                     <div className="flex items-center gap-1.5">
                                       <TaskStatusBadge status={task.status} />
