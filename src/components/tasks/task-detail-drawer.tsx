@@ -1169,6 +1169,9 @@ export function TaskDetailDrawer({
                         <SelectItem value="MEDIUM">Medium</SelectItem>
                         <SelectItem value="HIGH">High</SelectItem>
                         <SelectItem value="URGENT">Urgent</SelectItem>
+                        <SelectItem value="MAYDAY" className="text-red-600 font-semibold">
+                          Mayday (Same-day)
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -1719,6 +1722,9 @@ export function TaskDetailDrawer({
                               <SelectItem value="MEDIUM">Medium</SelectItem>
                               <SelectItem value="HIGH">High</SelectItem>
                               <SelectItem value="URGENT">Urgent</SelectItem>
+                              <SelectItem value="MAYDAY" className="text-red-600 font-semibold">
+                                Mayday (Same-day)
+                              </SelectItem>
                             </SelectContent>
                           </Select>
 

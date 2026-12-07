@@ -396,6 +396,7 @@ export function MyTasksClient({
           <SelectContent>
             <SelectItem value="ALL">All Priorities</SelectItem>
             <SelectItem value="URGENT">Urgent</SelectItem>
+            <SelectItem value="MAYDAY">Mayday</SelectItem>
             <SelectItem value="HIGH">High</SelectItem>
             <SelectItem value="MEDIUM">Medium</SelectItem>
             <SelectItem value="LOW">Low</SelectItem>

@@ -336,6 +336,9 @@ export function ProjectFormDialog({
                   <SelectItem value="MEDIUM">Medium</SelectItem>
                   <SelectItem value="HIGH">High</SelectItem>
                   <SelectItem value="URGENT">Urgent</SelectItem>
+                  <SelectItem value="MAYDAY" className="text-red-600 font-semibold">
+                    Mayday
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>

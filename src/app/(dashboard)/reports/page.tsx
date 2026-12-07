@@ -107,6 +107,11 @@ export default async function ReportsPage() {
 
   const priorityBreakdown = [
     {
+      name: "Mayday",
+      count: tasks.filter((t) => t.priority === "MAYDAY").length,
+      color: "#B91C1C",
+    },
+    {
       name: "Urgent",
       count: tasks.filter((t) => t.priority === "URGENT").length,
       color: "#EF4444",

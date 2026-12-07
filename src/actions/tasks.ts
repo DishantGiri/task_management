@@ -176,7 +176,11 @@ export async function createTaskAction(values: unknown) {
         position: (maxPos._max.position ?? -1) + 1,
         progress: initialProgress,
         startDate: data.startDate ? new Date(data.startDate) : null,
-        dueDate: data.dueDate ? new Date(data.dueDate) : null,
+        dueDate: data.dueDate
+          ? new Date(data.dueDate)
+          : data.priority === "MAYDAY"
+          ? new Date()
+          : null,
         completedAt: data.status === "DONE" ? new Date() : null,
         assigneeId: data.assigneeId || null,
         creatorId: user.id,
@@ -429,7 +433,16 @@ export async function updateTaskAction(values: unknown) {
       if (data.title !== undefined) updateData.title = data.title.trim();
       if (data.description !== undefined)
         updateData.description = data.description?.trim() || null;
-      if (data.priority !== undefined) updateData.priority = data.priority;
+      if (data.priority !== undefined) {
+        updateData.priority = data.priority;
+        if (
+          data.priority === "MAYDAY" &&
+          data.dueDate === undefined &&
+          !existing.dueDate
+        ) {
+          updateData.dueDate = new Date();
+        }
+      }
       if (data.assigneeId !== undefined)
         updateData.assigneeId = data.assigneeId || null;
       if (data.startDate !== undefined)

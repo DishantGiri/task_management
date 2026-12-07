@@ -268,6 +268,11 @@ export const PRIORITY_CONFIG = {
     color: "#EF4444",
     bg: "bg-red-50 text-red-700 border-red-200",
   },
+  MAYDAY: {
+    label: "Mayday",
+    color: "#B91C1C",
+    bg: "bg-red-600 text-white border-red-700 font-semibold",
+  },
 } as const;
 
 export const PROJECT_STATUS_CONFIG = {

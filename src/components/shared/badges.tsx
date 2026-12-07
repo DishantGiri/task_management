@@ -57,7 +57,7 @@ export function PriorityBadge({
 }) {
   const cfg = PRIORITY_CONFIG[priority];
   const Icon =
-    priority === "URGENT"
+    priority === "MAYDAY" || priority === "URGENT"
       ? AlertCircle
       : priority === "HIGH"
       ? ArrowUp
@@ -71,9 +71,18 @@ export function PriorityBadge({
         "inline-flex items-center gap-1 rounded-[5px] border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap",
         cfg.bg
       )}
-      title={`Priority: ${cfg.label}`}
+      title={
+        priority === "MAYDAY"
+          ? "Mayday — Must be resolved today (blocks HRMS clock-out)"
+          : `Priority: ${cfg.label}`
+      }
     >
-      <Icon className="h-3 w-3 shrink-0" />
+      <Icon
+        className={cn(
+          "h-3 w-3 shrink-0",
+          priority === "MAYDAY" && "animate-pulse"
+        )}
+      />
       {showLabel ? cfg.label : null}
     </span>
   );

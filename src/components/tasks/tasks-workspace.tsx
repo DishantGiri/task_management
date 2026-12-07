@@ -44,6 +44,7 @@ type ViewMode = "kanban" | "list" | "calendar" | "timeline";
 type SortField = "updated" | "dueDate" | "priority" | "title" | "progress";
 
 const PRIORITY_WEIGHT: Record<Priority, number> = {
+  MAYDAY: 5,
   URGENT: 4,
   HIGH: 3,
   MEDIUM: 2,
@@ -459,6 +460,7 @@ export function TasksWorkspace({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">All Priorities</SelectItem>
+              <SelectItem value="MAYDAY">Mayday (Same-day)</SelectItem>
               <SelectItem value="URGENT">Urgent</SelectItem>
               <SelectItem value="HIGH">High</SelectItem>
               <SelectItem value="MEDIUM">Medium</SelectItem>

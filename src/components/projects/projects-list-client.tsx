@@ -172,6 +172,7 @@ export function ProjectsListClient({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">All Priorities</SelectItem>
+            <SelectItem value="MAYDAY">Mayday</SelectItem>
             <SelectItem value="URGENT">Urgent</SelectItem>
             <SelectItem value="HIGH">High</SelectItem>
             <SelectItem value="MEDIUM">Medium</SelectItem>

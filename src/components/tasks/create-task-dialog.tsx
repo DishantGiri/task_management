@@ -385,6 +385,9 @@ export function CreateTaskDialog({
                   <SelectItem value="MEDIUM">Medium</SelectItem>
                   <SelectItem value="HIGH">High</SelectItem>
                   <SelectItem value="URGENT">Urgent</SelectItem>
+                  <SelectItem value="MAYDAY" className="text-red-600 font-semibold">
+                    Mayday (Must resolve today)
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
