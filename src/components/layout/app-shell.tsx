@@ -15,6 +15,16 @@ import {
   ChevronRight,
   FolderKanban,
   Inbox,
+  LayeredBookmarkCheck,
+  LayeredChartBar,
+  LayeredFolder,
+  LayeredInbox,
+  LayeredLayoutDashboard,
+  LayeredListChecks,
+  LayeredNotebookPen,
+  LayeredSettings,
+  LayeredStickyNote,
+  LayeredUsers,
   Layers,
   LayoutDashboard,
   ListTodo,
@@ -27,7 +37,7 @@ import {
   Settings,
   StickyNote,
   Users,
-} from "lucide-react";
+} from "@/components/icons";
 import { cn, formatRelativeTime } from "@/lib/utils";
 import { toast } from "sonner";
 import {
@@ -105,7 +115,7 @@ interface SearchResults {
 interface NavItem {
   label: string;
   href: string;
-  icon: typeof LayoutDashboard;
+  icon: typeof LayeredLayoutDashboard;
   showBadge?: boolean;
   matchPrefixes?: string[];
   roles?: ("ADMIN" | "MANAGER" | "EMPLOYEE")[];
@@ -120,23 +130,23 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: "Workspace",
     items: [
-      { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
-      { label: "Projects", href: "/projects", icon: FolderKanban },
+      { label: "Overview", href: "/dashboard", icon: LayeredLayoutDashboard },
+      { label: "Projects", href: "/projects", icon: LayeredFolder },
       {
         label: "Tasks",
         href: "/tasks",
-        icon: ListTodo,
+        icon: LayeredListChecks,
         matchPrefixes: ["/my-tasks", "/calendar"],
       },
-      { label: "Inbox", href: "/inbox", icon: Inbox, showBadge: true },
+      { label: "Inbox", href: "/inbox", icon: LayeredInbox, showBadge: true },
     ],
   },
   {
     title: "Personal",
     items: [
-      { label: "My To-Dos", href: "/personal-tasks", icon: BookmarkCheck },
-      { label: "Sticky Notes", href: "/sticky-notes", icon: StickyNote },
-      { label: "Notes", href: "/notes", icon: NotebookPen },
+      { label: "My To-Dos", href: "/personal-tasks", icon: LayeredBookmarkCheck },
+      { label: "Sticky Notes", href: "/sticky-notes", icon: LayeredStickyNote },
+      { label: "Notes", href: "/notes", icon: LayeredNotebookPen },
     ],
   },
   {
@@ -145,16 +155,16 @@ const NAV_SECTIONS: NavSection[] = [
       {
         label: "Team",
         href: "/team",
-        icon: Users,
+        icon: LayeredUsers,
         matchPrefixes: ["/departments"],
       },
       {
         label: "Reports",
         href: "/reports",
-        icon: BarChart3,
+        icon: LayeredChartBar,
         roles: ["ADMIN", "MANAGER"],
       },
-      { label: "Settings", href: "/settings", icon: Settings },
+      { label: "Settings", href: "/settings", icon: LayeredSettings },
     ],
   },
 ];
@@ -500,7 +510,7 @@ export function AppShell({
   const canCreateTasks = user.role === "ADMIN" || user.role === "MANAGER";
 
   const renderSidebarNav = (isMobile = false) => (
-    <div className="flex h-full flex-col bg-white">
+    <div className="flex h-full flex-col bg-white dark:bg-[#0D0E11]">
       {/* Brand Header */}
       <div
         className={cn(
@@ -583,28 +593,30 @@ export function AppShell({
                     key={item.href}
                     href={item.href}
                     prefetch={true}
+                    data-kubai-trigger
                     onClick={() => isMobile && setMobileOpen(false)}
                     className={cn(
-                      "group flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
+                      "group flex items-center gap-2.5 rounded-full px-3.5 py-2 text-[13px] font-medium transition-all duration-150",
                       collapsed && !isMobile ? "justify-center px-2" : "",
                       isActive
-                        ? "bg-[#F0EFFF] text-[#5148C9]"
-                        : "text-[#525866] hover:bg-[#F7F8FA] hover:text-[#20232B]"
+                        ? "bg-[#FBF2EC] text-[#9E4F1E] dark:border dark:border-[#E29763]/28 dark:bg-[#E29763]/[0.13] dark:text-[#F0B489] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                        : "border border-transparent text-[#525866] hover:bg-[#F7F8FA] hover:text-[#20232B] dark:text-[#989EAA] dark:hover:bg-white/[0.045] dark:hover:border-white/[0.06] dark:hover:text-[#ECEEF2]"
                     )}
                   >
                     <Icon
+                      size={20}
                       className={cn(
-                        "h-4 w-4 shrink-0",
+                        "h-5 w-5 shrink-0 transition-colors duration-200",
                         isActive
-                          ? "text-[#635BDB]"
-                          : "text-[#737987] group-hover:text-[#20232B]"
+                          ? "text-[#B55E27] dark:text-[#E8A677]"
+                          : "text-[#8B93A5] group-hover:text-[#B55E27] dark:text-[#7D8494] dark:group-hover:text-[#F0B98F]"
                       )}
                     />
                     {(!collapsed || isMobile) && (
                       <>
                         <span className="flex-1 truncate">{item.label}</span>
                         {item.showBadge && unreadCount > 0 && (
-                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#635BDB] px-1.5 text-[10px] font-semibold text-white">
+                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#B55E27] dark:bg-[#E29763]/20 dark:border dark:border-[#E29763]/35 dark:text-[#F0B489] px-1.5 text-[10px] font-semibold text-white tabular-nums">
                             {unreadCount > 99 ? "99+" : unreadCount}
                           </span>
                         )}
@@ -637,7 +649,7 @@ export function AppShell({
               </span>
               <Link
                 href="/projects"
-                className="text-[11px] text-[#737987] hover:text-[#635BDB]"
+                className="text-[11px] text-[#737987] hover:text-[#B55E27]"
               >
                 All
               </Link>
@@ -653,12 +665,12 @@ export function AppShell({
                     className={cn(
                       "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[12.5px] transition-colors",
                       active
-                        ? "bg-[#F0EFFF] font-medium text-[#5148C9]"
+                        ? "bg-[#FBF2EC] font-medium text-[#9E4F1E]"
                         : "text-[#525866] hover:bg-[#F7F8FA] hover:text-[#20232B]"
                     )}
                   >
                     <span
-                      className="h-2 w-2 shrink-0 rounded-[2px]"
+                      className="h-2 w-2 shrink-0 rounded-full"
                       style={{ backgroundColor: p.color }}
                     />
                     <span className="truncate flex-1">{p.name}</span>
@@ -681,7 +693,7 @@ export function AppShell({
               </span>
               <Link
                 href="/notes"
-                className="text-[11px] text-[#737987] hover:text-[#635BDB]"
+                className="text-[11px] text-[#737987] hover:text-[#B55E27]"
               >
                 All
               </Link>
@@ -699,7 +711,7 @@ export function AppShell({
                     onClick={() => isMobile && setMobileOpen(false)}
                     className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[12.5px] text-[#525866] hover:bg-[#F7F8FA] hover:text-[#20232B] transition-colors"
                   >
-                    <Pin className="h-3 w-3 shrink-0 text-[#635BDB]" />
+                    <Pin className="h-3 w-3 shrink-0 text-[#B55E27]" />
                     <span className="truncate flex-1">
                       {note.title || "Untitled Note"}
                     </span>
@@ -744,7 +756,7 @@ export function AppShell({
       {/* Desktop Sticky / Fixed-Viewport Sidebar */}
       <aside
         className={cn(
-          "hidden lg:flex h-screen shrink-0 flex-col border-r border-[#EAECF0] bg-white transition-[width] duration-200 z-30",
+          "hidden lg:flex h-screen shrink-0 flex-col border-r border-[#EAECF0] bg-white dark:bg-[#0D0E11] dark:border-white/[0.07] transition-[width] duration-200 z-30",
           collapsed ? "w-[68px]" : "w-[264px]"
         )}
       >
@@ -762,7 +774,7 @@ export function AppShell({
       {/* Main Content Area (independently scrollable so sidebar stays locked) */}
       <div className="flex flex-1 flex-col min-w-0 h-screen overflow-y-auto">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 flex h-[60px] shrink-0 items-center justify-between gap-3 border-b border-[#EAECF0] bg-white/95 backdrop-blur px-4 lg:px-7">
+        <header className="sticky top-0 z-30 flex h-[60px] shrink-0 items-center justify-between gap-3 border-b border-[#EAECF0] bg-white/95 dark:bg-[#0B0C0F]/85 dark:border-white/[0.07] backdrop-blur-md px-4 lg:px-7">
           <div className="flex items-center gap-3 flex-1 max-w-md">
             <Button
               variant="ghost"
@@ -776,7 +788,7 @@ export function AppShell({
 
             {/* Global Search */}
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF]" />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -785,14 +797,14 @@ export function AppShell({
                 onFocus={() => searchResults && setSearchOpen(true)}
                 onBlur={() => setTimeout(() => setSearchOpen(false), 180)}
                 placeholder="Search tasks, projects, teammates..."
-                className="h-8 w-full rounded-md border border-[#EAECF0] bg-[#F7F8FA] pl-8 pr-12 text-[12.5px] text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#635BDB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#635BDB]/15 transition-all"
+                className="dm-well h-9 w-full rounded-full border border-[#EAECF0] bg-[#F7F8FA] pl-9 pr-12 text-[12.5px] text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#B55E27] dark:focus:border-[#E29763]/55 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B55E27]/15 dark:focus:ring-[#E29763]/20 transition-all"
               />
-              <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-[#E2E6EE] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#9CA3AF] sm:inline-block">
+              <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded-full border border-[#E2E6EE] bg-white dark:bg-[#17191E] dark:border-white/[0.09] px-2 py-0.5 text-[10px] font-medium text-[#9CA3AF] sm:inline-block">
                 ⌘K
               </kbd>
 
               {searchOpen && searchResults && (
-                <div className="absolute left-0 right-0 top-10 z-50 rounded-lg border border-[#EAECF0] bg-white p-2 shadow-lg space-y-2">
+                <div className="dm-card absolute left-0 right-0 top-11 z-50 rounded-[24px] border border-[#EAECF0] bg-white p-2.5 shadow-lg space-y-2">
                   {searchResults.tasks.length === 0 &&
                   searchResults.projects.length === 0 &&
                   searchResults.people.length === 0 ? (
@@ -824,7 +836,7 @@ export function AppShell({
                                 {t.title}
                               </span>
                               {(t.matchType === "phonetic" || t.matchType === "fuzzy") && (
-                                <span className="rounded bg-[#F0EFFF] px-1.5 py-0.5 text-[9.5px] font-medium text-[#5148C9] shrink-0">
+                                <span className="rounded bg-[#FBF2EC] px-1.5 py-0.5 text-[9.5px] font-medium text-[#9E4F1E] shrink-0">
                                   {t.matchType === "phonetic" ? "Phonetic" : "Fuzzy"}
                                 </span>
                               )}
@@ -862,7 +874,7 @@ export function AppShell({
                                 {p.code}
                               </span>
                               {(p.matchType === "phonetic" || p.matchType === "fuzzy") && (
-                                <span className="ml-auto rounded bg-[#F0EFFF] px-1.5 py-0.5 text-[9.5px] font-medium text-[#5148C9] shrink-0">
+                                <span className="ml-auto rounded bg-[#FBF2EC] px-1.5 py-0.5 text-[9.5px] font-medium text-[#9E4F1E] shrink-0">
                                   {p.matchType === "phonetic" ? "Phonetic" : "Fuzzy"}
                                 </span>
                               )}
@@ -889,7 +901,7 @@ export function AppShell({
                               <span className="flex items-center gap-1.5 font-medium text-[#20232B]">
                                 {person.name}
                                 {(person.matchType === "phonetic" || person.matchType === "fuzzy") && (
-                                  <span className="rounded bg-[#F0EFFF] px-1.5 py-0.5 text-[9.5px] font-medium text-[#5148C9]">
+                                  <span className="rounded bg-[#FBF2EC] px-1.5 py-0.5 text-[9.5px] font-medium text-[#9E4F1E]">
                                     {person.matchType === "phonetic" ? "Phonetic" : "Fuzzy"}
                                   </span>
                                 )}
@@ -945,7 +957,7 @@ export function AppShell({
                       Notifications
                     </span>
                     {unreadCount > 0 && (
-                      <span className="rounded-full bg-[#F0EFFF] px-1.5 py-0.5 text-[10px] font-semibold text-[#5148C9]">
+                      <span className="rounded-full bg-[#FBF2EC] px-1.5 py-0.5 text-[10px] font-semibold text-[#9E4F1E]">
                         {unreadCount} new
                       </span>
                     )}
@@ -954,7 +966,7 @@ export function AppShell({
                     <button
                       type="button"
                       onClick={markAllRead}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#635BDB] hover:text-[#5148C9]"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#B55E27] hover:text-[#9E4F1E]"
                     >
                       <CheckCheck className="h-3.5 w-3.5" />
                       Mark all read
@@ -975,13 +987,13 @@ export function AppShell({
                         onClick={() => markAsRead(n.id, n.link)}
                         className={cn(
                           "flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors hover:bg-[#F7F8FA]",
-                          !n.isRead && "bg-[#F0EFFF]/40"
+                          !n.isRead && "bg-[#FBF2EC]/40"
                         )}
                       >
                         <div
                           className={cn(
                             "mt-1.5 h-2 w-2 shrink-0 rounded-full",
-                            n.isRead ? "bg-transparent" : "bg-[#635BDB]"
+                            n.isRead ? "bg-transparent" : "bg-[#B55E27]"
                           )}
                         />
                         <div className="min-w-0 flex-1">
@@ -1004,7 +1016,7 @@ export function AppShell({
                   <Link
                     href="/inbox"
                     onClick={() => setNotifOpen(false)}
-                    className="text-xs font-medium text-[#635BDB] hover:text-[#5148C9]"
+                    className="text-xs font-medium text-[#B55E27] hover:text-[#9E4F1E]"
                   >
                     View all in Inbox
                   </Link>

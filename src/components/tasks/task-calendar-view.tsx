@@ -24,8 +24,9 @@ import {
   Columns3,
   FolderKanban,
   Grid,
+  LayeredCalendar,
   Users,
-} from "lucide-react";
+} from "@/components/icons";
 import type { TaskListItem } from "@/types";
 import { cn, getServerNow, isTaskOverdue } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -93,17 +94,17 @@ const DayTile: React.FC<DayTileProps> = ({
         }
       }}
       className={cn(
-        "relative flex items-center justify-center py-1 transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BDB]/40",
+        "relative flex items-center justify-center py-1 transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/40",
         day.isCurrentMonth
           ? hasTasks
-            ? "bg-[#F8F7FF] border-[#DFDCFF] hover:border-[#635BDB] hover:bg-[#F0EFFF] cursor-pointer"
+            ? "bg-[#FDF8F4] border-[#F2D8C4] hover:border-[#B55E27] hover:bg-[#FBF2EC] cursor-pointer"
             : "bg-white border-[#EAECF0] hover:bg-[#F7F8FA] hover:border-[#D5D9E2]"
           : "bg-[#FAFBFC] border-[#F1F3F7] opacity-45 cursor-default",
         day.isTodayDate &&
           day.isCurrentMonth &&
-          "border-[#635BDB] bg-[#F0EFFF] ring-1 ring-[#635BDB]/25",
+          "border-[#B55E27] bg-[#FBF2EC] ring-1 ring-[#B55E27]/25",
         isSelected &&
-          "border-[#635BDB] bg-[#E8E6FF] ring-2 ring-[#635BDB]/30"
+          "border-[#B55E27] bg-[#F7E6D8] ring-2 ring-[#B55E27]/30"
       )}
       style={{ height: "4.25rem", borderRadius: 16 }}
       onMouseEnter={() => {
@@ -121,14 +122,14 @@ const DayTile: React.FC<DayTileProps> = ({
           <span
             className={cn(
               "text-sm font-semibold",
-              day.isTodayDate ? "text-[#5148C9]" : "text-[#20232B]"
+              day.isTodayDate ? "text-[#9E4F1E]" : "text-[#20232B]"
             )}
           >
             {day.label}
           </span>
         )}
         {day.isCurrentMonth && day.isTodayDate && (
-          <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#635BDB]">
+          <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#B55E27]">
             Today
           </span>
         )}
@@ -143,7 +144,7 @@ const DayTile: React.FC<DayTileProps> = ({
               ? "bg-[#EF4444]"
               : day.allDone
               ? "bg-[#16A34A]"
-              : "bg-[#635BDB]"
+              : "bg-[#B55E27]"
           )}
           layoutId={`day-${day.key}-task-count`}
           style={{ borderRadius: 999 }}
@@ -163,7 +164,7 @@ const DayTile: React.FC<DayTileProps> = ({
                   ? "bg-[#EF4444]"
                   : day.allDone
                   ? "bg-[#16A34A]"
-                  : "bg-[#635BDB]"
+                  : "bg-[#B55E27]"
               )}
               layoutId={`day-${day.key}-task-count`}
               style={{ borderRadius: 999 }}
@@ -331,7 +332,7 @@ export function TaskCalendarView({
                 <div className="flex flex-wrap items-center gap-2">
                   <motion.h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#20232B] mr-1">
                     {format(cursorDate, "MMM").toUpperCase()}{" "}
-                    <span className="text-[#635BDB]/75 font-semibold">
+                    <span className="text-[#B55E27]/75 font-semibold">
                       {format(cursorDate, "yyyy")}
                     </span>
                   </motion.h2>
@@ -350,14 +351,14 @@ export function TaskCalendarView({
                     <div
                       role="group"
                       aria-label="Quick month navigation"
-                      className="inline-flex items-center rounded-lg bg-[#F1F3F7] dark:bg-[#282D37] p-0.5"
+                      className="dm-well inline-flex items-center rounded-full bg-[#F1F3F7] dark:bg-[#0C0D10] p-1"
                     >
                       <button
                         type="button"
                         onClick={goLastMonth}
                         title={`Jump to ${format(lastMonthDate, "MMMM yyyy")}`}
                         className={cn(
-                          "relative rounded-[7px] px-2.5 py-1 text-xs transition-colors",
+                          "relative rounded-full px-2.5 py-1 text-xs transition-colors",
                           isViewingLastMonth
                             ? "font-semibold text-[#20232B] dark:text-white"
                             : "font-medium text-[#737987] hover:text-[#20232B] dark:text-[#9AA3B2] dark:hover:text-white"
@@ -371,7 +372,7 @@ export function TaskCalendarView({
                               stiffness: 450,
                               damping: 32,
                             }}
-                            className="absolute inset-0 rounded-[7px] bg-white dark:bg-[#383F4E] shadow-xs"
+                            className="absolute inset-0 rounded-full bg-white dark:bg-[#383F4E] shadow-xs"
                           />
                         )}
                         <span className="relative z-10">Last Month</span>
@@ -382,7 +383,7 @@ export function TaskCalendarView({
                         onClick={goToday}
                         title={`Jump to ${format(serverNow, "MMMM yyyy")}`}
                         className={cn(
-                          "relative rounded-[7px] px-2.5 py-1 text-xs transition-colors",
+                          "relative rounded-full px-2.5 py-1 text-xs transition-colors",
                           isViewingCurrentMonth
                             ? "font-semibold text-[#20232B] dark:text-white"
                             : "font-medium text-[#737987] hover:text-[#20232B] dark:text-[#9AA3B2] dark:hover:text-white"
@@ -396,7 +397,7 @@ export function TaskCalendarView({
                               stiffness: 450,
                               damping: 32,
                             }}
-                            className="absolute inset-0 rounded-[7px] bg-white dark:bg-[#383F4E] shadow-xs"
+                            className="absolute inset-0 rounded-full bg-white dark:bg-[#383F4E] shadow-xs"
                           />
                         )}
                         <span className="relative z-10">This Month</span>
@@ -427,13 +428,13 @@ export function TaskCalendarView({
                   <Grid
                     className={cn(
                       "z-[2] h-4 w-4 transition-colors",
-                      !moreView ? "text-[#635BDB]" : "text-[#737987]"
+                      !moreView ? "text-[#B55E27]" : "text-[#737987]"
                     )}
                   />
                   <Columns3
                     className={cn(
                       "z-[2] h-4 w-4 transition-colors",
-                      moreView ? "text-[#635BDB]" : "text-[#737987]"
+                      moreView ? "text-[#B55E27]" : "text-[#737987]"
                     )}
                   />
                   <div
@@ -450,7 +451,7 @@ export function TaskCalendarView({
 
               {/* Month/Year Jump + Due Dates vs Completed Mode Toggle */}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center rounded-lg bg-[#F1F3F7] dark:bg-[#282D37] p-0.5 text-xs">
+                <div className="dm-well inline-flex items-center rounded-full bg-[#F1F3F7] dark:bg-[#0C0D10] p-1 text-xs">
                   <button
                     type="button"
                     onClick={() => {
@@ -458,7 +459,7 @@ export function TaskCalendarView({
                       setSelectedDay(null);
                     }}
                     className={cn(
-                      "relative inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1 transition-colors",
+                      "relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 transition-colors",
                       calendarMode === "due"
                         ? "font-semibold text-[#20232B] dark:text-white"
                         : "font-medium text-[#737987] hover:text-[#20232B] dark:text-[#9AA3B2] dark:hover:text-white"
@@ -472,7 +473,7 @@ export function TaskCalendarView({
                           stiffness: 450,
                           damping: 32,
                         }}
-                        className="absolute inset-0 rounded-[7px] bg-white dark:bg-[#383F4E] shadow-xs"
+                        className="absolute inset-0 rounded-full bg-white dark:bg-[#383F4E] shadow-xs"
                       />
                     )}
                     <CalendarIcon className="relative z-10 h-3 w-3" />
@@ -485,7 +486,7 @@ export function TaskCalendarView({
                       setSelectedDay(null);
                     }}
                     className={cn(
-                      "relative inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1 transition-colors",
+                      "relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 transition-colors",
                       calendarMode === "completed"
                         ? "font-semibold text-[#16A34A] dark:text-emerald-400"
                         : "font-medium text-[#737987] hover:text-[#20232B] dark:text-[#9AA3B2] dark:hover:text-white"
@@ -499,7 +500,7 @@ export function TaskCalendarView({
                           stiffness: 450,
                           damping: 32,
                         }}
-                        className="absolute inset-0 rounded-[7px] bg-white dark:bg-[#383F4E] shadow-xs"
+                        className="absolute inset-0 rounded-full bg-white dark:bg-[#383F4E] shadow-xs"
                       />
                     )}
                     <CheckCircle2 className="relative z-10 h-3 w-3" />
@@ -553,7 +554,7 @@ export function TaskCalendarView({
                 {DAYS_OF_WEEK.map((day) => (
                   <div
                     key={day}
-                    className="rounded-xl border border-[#E4E2FF] bg-[#F0EFFF]/80 py-1.5 text-center text-[11px] font-semibold tracking-wider text-[#5148C9]"
+                    className="rounded-xl border border-[#E4E2FF] bg-[#FBF2EC]/80 py-1.5 text-center text-[11px] font-semibold tracking-wider text-[#9E4F1E]"
                   >
                     {day}
                   </div>
@@ -577,7 +578,7 @@ export function TaskCalendarView({
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-[#737987]">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#635BDB]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#B55E27]" />
                     Scheduled
                   </span>
                   <span className="inline-flex items-center gap-1.5">
@@ -627,7 +628,7 @@ export function TaskCalendarView({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-7 text-xs text-[#635BDB]"
+                      className="h-7 text-xs text-[#B55E27]"
                       onClick={() => setSelectedDay(null)}
                     >
                       Clear filter
@@ -640,8 +641,14 @@ export function TaskCalendarView({
                   layout
                 >
                   {sortedTaskDays.length === 0 ? (
-                    <div className="flex h-full flex-col items-center justify-center p-8 text-center">
-                      <CalendarIcon className="h-8 w-8 text-[#CBD5E1] mb-2" />
+                    <div
+                      data-kubai-trigger
+                      className="flex h-full flex-col items-center justify-center p-8 text-center"
+                    >
+                      <LayeredCalendar
+                        size={36}
+                        className="h-9 w-9 text-[#B55E27] dark:text-[#E8A677] mb-2.5"
+                      />
                       <p className="text-sm font-medium text-[#20232B]">
                         {calendarMode === "completed"
                           ? `No completed tasks in ${format(cursorDate, "MMMM yyyy")}`
@@ -664,7 +671,7 @@ export function TaskCalendarView({
                             className={cn(
                               "w-full border-b border-[#EAECF0] last:border-b-0 transition-colors",
                               isHighlighted
-                                ? "bg-[#F5F4FF] border-l-2 border-l-[#635BDB]"
+                                ? "bg-[#FBF2EC] border-l-2 border-l-[#B55E27]"
                                 : "bg-white"
                             )}
                           >
@@ -699,7 +706,7 @@ export function TaskCalendarView({
                                         overdue
                                           ? "text-[#EF4444]"
                                           : isHighlighted
-                                          ? "text-[#5148C9]"
+                                          ? "text-[#9E4F1E]"
                                           : "text-[#525866]"
                                       )}
                                     >

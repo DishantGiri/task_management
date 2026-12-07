@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "@/components/icons";
 import { DayPicker, getDefaultClassNames } from "react-day-picker";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
@@ -56,7 +56,7 @@ function Calendar({
           defaultClassNames.dropdowns
         ),
         dropdown_root: cn(
-          "relative inline-flex items-center rounded-md border border-[#E2E6EE] bg-white px-2 py-1 text-xs font-medium text-[#20232B] hover:bg-[#F7F8FA] focus-within:ring-2 focus-within:ring-[#635BDB]/30",
+          "relative inline-flex items-center rounded-md border border-[#E2E6EE] bg-white px-2 py-1 text-xs font-medium text-[#20232B] hover:bg-[#F7F8FA] focus-within:ring-2 focus-within:ring-[#B55E27]/30",
           defaultClassNames.dropdown_root
         ),
         dropdown: cn(
@@ -79,15 +79,15 @@ function Calendar({
           defaultClassNames.day
         ),
         day_button: cn(
-          "inline-flex h-8 w-8 items-center justify-center rounded-md text-xs font-normal text-[#20232B] transition-colors hover:bg-[#F0EFFF] hover:text-[#5148C9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BDB]/40 cursor-pointer",
+          "inline-flex h-8 w-8 items-center justify-center rounded-md text-xs font-normal text-[#20232B] transition-colors hover:bg-[#FBF2EC] hover:text-[#9E4F1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/40 cursor-pointer",
           defaultClassNames.day_button
         ),
         selected: cn(
-          "[&>button]:bg-[#635BDB] [&>button]:text-white [&>button]:font-semibold [&>button]:hover:bg-[#5148C9] [&>button]:hover:text-white",
+          "[&>button]:bg-[#B55E27] [&>button]:text-white [&>button]:font-semibold [&>button]:hover:bg-[#9E4F1E] [&>button]:hover:text-white",
           defaultClassNames.selected
         ),
         today: cn(
-          "[&>button]:bg-[#F0EFFF] [&>button]:text-[#5148C9] [&>button]:font-semibold",
+          "[&>button]:bg-[#FBF2EC] [&>button]:text-[#9E4F1E] [&>button]:font-semibold",
           defaultClassNames.today
         ),
         outside: cn(

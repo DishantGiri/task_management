@@ -27,7 +27,9 @@ const cachedPrisma =
   "projectPost" in globalForPrisma.prisma &&
   "personalNote" in globalForPrisma.prisma &&
   "personalNoteShare" in globalForPrisma.prisma &&
-  "stickyNote" in globalForPrisma.prisma
+  "stickyNote" in globalForPrisma.prisma &&
+  "projectCustomField" in globalForPrisma.prisma &&
+  "pushSubscription" in globalForPrisma.prisma
     ? globalForPrisma.prisma
     : undefined;
 

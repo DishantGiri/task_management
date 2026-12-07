@@ -33,7 +33,7 @@ import {
   Upload,
   Users,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import { toast } from "sonner";
 import type { Priority, Role, TaskStatus } from "@prisma/client";
 import type { TagSummary, TaskDetailData, UserSummary } from "@/types";
@@ -826,7 +826,7 @@ export function TaskDetailDrawer({
       part.startsWith("@") ? (
         <span
           key={i}
-          className="rounded bg-[#F0EFFF] px-1 py-0.5 font-medium text-[#5148C9]"
+          className="rounded bg-[#FBF2EC] px-1 py-0.5 font-medium text-[#9E4F1E]"
         >
           {part}
         </span>
@@ -849,7 +849,7 @@ export function TaskDetailDrawer({
 
           {loading || !task ? (
             <div className="flex h-full items-center justify-center">
-              <Loader2 className="h-5 w-5 animate-spin text-[#635BDB]" />
+              <Loader2 className="h-5 w-5 animate-spin text-[#B55E27]" />
             </div>
           ) : (
             <>
@@ -857,7 +857,7 @@ export function TaskDetailDrawer({
               <div className="flex items-center justify-between gap-3 border-b border-[#EAECF0] px-6 py-3.5 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: task.project.color }}
                   />
                   <span className="text-xs font-medium text-[#737987] truncate">
@@ -896,7 +896,7 @@ export function TaskDetailDrawer({
                         className={cn(
                           "h-7 gap-1.5 px-2.5 text-[11px] font-medium",
                           isWatching
-                            ? "bg-[#F0EFFF] text-[#5148C9] hover:bg-[#E4E2FF]"
+                            ? "bg-[#FBF2EC] text-[#9E4F1E] hover:bg-[#E4E2FF]"
                             : "text-[#737987] hover:text-[#20232B]"
                         )}
                       >
@@ -1026,8 +1026,8 @@ export function TaskDetailDrawer({
 
               {/* Sticky Unsaved Changes Banner */}
               {canUpdateStatus && hasUnsavedChanges && (
-                <div className="flex items-center justify-between gap-3 border-b border-[#DFDCFF] bg-[#F5F4FF] px-6 py-2 shrink-0">
-                  <span className="text-xs font-medium text-[#5148C9]">
+                <div className="flex items-center justify-between gap-3 border-b border-[#F2D8C4] bg-[#FBF2EC] px-6 py-2 shrink-0">
+                  <span className="text-xs font-medium text-[#9E4F1E]">
                     You have unsaved changes
                   </span>
                   <div className="flex items-center gap-2">
@@ -1080,7 +1080,7 @@ export function TaskDetailDrawer({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                     activeSection === "comments"
-                      ? "bg-white text-[#5148C9] shadow-subtle border border-[#DFDCFF]"
+                      ? "bg-white text-[#9E4F1E] shadow-subtle border border-[#F2D8C4]"
                       : "text-[#737987] hover:text-[#20232B] hover:bg-white/60"
                   )}
                 >
@@ -1090,7 +1090,7 @@ export function TaskDetailDrawer({
                     className={cn(
                       "rounded-full px-1.5 py-0.2 text-[10.5px] font-semibold",
                       activeSection === "comments"
-                        ? "bg-[#F0EFFF] text-[#5148C9]"
+                        ? "bg-[#FBF2EC] text-[#9E4F1E]"
                         : "bg-[#EAECF0] text-[#525866]"
                     )}
                   >
@@ -1107,7 +1107,7 @@ export function TaskDetailDrawer({
                   <button
                     type="button"
                     onClick={() => loadTask(task.parent!.id)}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2.5 py-1 text-xs text-[#525866] hover:text-[#635BDB]"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2.5 py-1 text-xs text-[#525866] hover:text-[#B55E27]"
                   >
                     <GitBranch className="h-3.5 w-3.5" />
                     Parent: <span className="font-mono">{task.parent.taskKey}</span>{" "}
@@ -1122,7 +1122,7 @@ export function TaskDetailDrawer({
                       value={title}
                       maxLength={200}
                       onChange={(e) => setTitle(e.target.value)}
-                      className="w-full text-[20px] font-semibold tracking-tight text-[#20232B] bg-transparent border border-transparent rounded px-1 -mx-1 hover:border-[#EAECF0] focus:border-[#635BDB] focus:bg-white focus:outline-none py-0.5"
+                      className="w-full text-[20px] font-semibold tracking-tight text-[#20232B] bg-transparent border border-transparent rounded px-1 -mx-1 hover:border-[#EAECF0] focus:border-[#B55E27] focus:bg-white focus:outline-none py-0.5"
                     />
                   ) : (
                     <h2 className="text-[20px] font-semibold tracking-tight text-[#20232B]">
@@ -1350,9 +1350,9 @@ export function TaskDetailDrawer({
                             disabled={!canFullEdit}
                             onClick={() => toggleTag(tag.id)}
                             className={cn(
-                              "inline-flex items-center gap-1.5 rounded-[5px] border px-2 py-0.5 text-[11px] font-medium transition-colors",
+                              "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors",
                               active
-                                ? "border-[#635BDB]/50 bg-[#F0EFFF] text-[#5148C9]"
+                                ? "border-[#B55E27]/50 bg-[#FBF2EC] text-[#9E4F1E]"
                                 : "border-[#EAECF0] bg-white text-[#737987] hover:bg-[#F7F8FA]"
                             )}
                           >
@@ -1390,7 +1390,7 @@ export function TaskDetailDrawer({
                   <div className="space-y-2.5 rounded-lg border border-[#EAECF0] bg-[#FAFBFC] p-3.5">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#737987]">
-                        <SlidersHorizontal className="h-3.5 w-3.5 text-[#635BDB]" />
+                        <SlidersHorizontal className="h-3.5 w-3.5 text-[#B55E27]" />
                         Custom Fields
                       </h3>
                       {canUpdateStatus && (
@@ -1458,7 +1458,7 @@ export function TaskDetailDrawer({
                                         : "false",
                                     }))
                                   }
-                                  className="h-3.5 w-3.5 accent-[#635BDB]"
+                                  className="h-3.5 w-3.5 accent-[#B55E27]"
                                 />
                                 <span>{val === "true" ? "Yes" : "No"}</span>
                               </label>
@@ -1517,7 +1517,7 @@ export function TaskDetailDrawer({
                       <button
                         type="button"
                         onClick={() => setEditingDesc(true)}
-                        className="text-xs font-medium text-[#635BDB] hover:text-[#5148C9]"
+                        className="text-xs font-medium text-[#B55E27] hover:text-[#9E4F1E]"
                       >
                         Edit
                       </button>
@@ -1536,7 +1536,7 @@ export function TaskDetailDrawer({
                         <button
                           type="button"
                           onClick={() => setEditingDesc(false)}
-                          className="font-medium text-[#635BDB] hover:text-[#5148C9]"
+                          className="font-medium text-[#B55E27] hover:text-[#9E4F1E]"
                         >
                           Done editing
                         </button>
@@ -1667,7 +1667,7 @@ export function TaskDetailDrawer({
                     {showSubtaskForm && (
                       <form
                         onSubmit={handleAddSubtask}
-                        className="rounded-lg border border-[#635BDB]/30 bg-[#F0EFFF]/30 p-3 space-y-2.5"
+                        className="rounded-lg border border-[#B55E27]/30 bg-[#FBF2EC]/30 p-3 space-y-2.5"
                       >
                         <div className="space-y-1">
                           <Input
@@ -1809,7 +1809,7 @@ export function TaskDetailDrawer({
                                 onClick={() =>
                                   handleSubtaskStatusToggle(sub.id, sub.status)
                                 }
-                                className="shrink-0 text-[#737987] hover:text-[#635BDB]"
+                                className="shrink-0 text-[#737987] hover:text-[#B55E27]"
                                 title={
                                   isDone
                                     ? "Reopen as To Do"
@@ -1830,7 +1830,7 @@ export function TaskDetailDrawer({
                                   type="button"
                                   onClick={() => loadTask(sub.id)}
                                   className={cn(
-                                    "text-left text-[13px] font-medium hover:text-[#635BDB] truncate block w-full",
+                                    "text-left text-[13px] font-medium hover:text-[#B55E27] truncate block w-full",
                                     isDone
                                       ? "line-through text-[#9CA3AF]"
                                       : "text-[#20232B]"
@@ -1983,7 +1983,7 @@ export function TaskDetailDrawer({
                                 </div>
                               )}
                               <div className="min-w-0">
-                                <p className="truncate text-xs font-medium text-[#20232B] group-hover:text-[#635BDB] transition-colors">
+                                <p className="truncate text-xs font-medium text-[#20232B] group-hover:text-[#B55E27] transition-colors">
                                   {att.fileName}
                                 </p>
                                 <p className="text-[11px] text-[#9CA3AF]">
@@ -1997,7 +1997,7 @@ export function TaskDetailDrawer({
                               <button
                                 type="button"
                                 onClick={() => openAttachmentPreview(att)}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#737987] hover:bg-[#F0EFFF] hover:text-[#635BDB]"
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#737987] hover:bg-[#FBF2EC] hover:text-[#B55E27]"
                                 title="Preview"
                               >
                                 <Eye className="h-3.5 w-3.5" />
@@ -2160,7 +2160,7 @@ export function TaskDetailDrawer({
                                             authorName: c.author.name,
                                           })
                                         }
-                                        className="inline-flex items-center gap-1 hover:text-[#635BDB] transition-colors"
+                                        className="inline-flex items-center gap-1 hover:text-[#B55E27] transition-colors"
                                       >
                                         <CornerDownRight className="h-3 w-3" />
                                         Reply
@@ -2216,7 +2216,7 @@ export function TaskDetailDrawer({
                   {/* Sticky Agile Comment Composer */}
                   <div className="border-t border-[#EAECF0] bg-white px-6 py-3.5 shrink-0 space-y-2.5">
                     {replyingTo && (
-                      <div className="flex items-center justify-between gap-2 rounded-md border border-[#DFDCFF] bg-[#F5F4FF] px-2.5 py-1.5 text-xs text-[#5148C9]">
+                      <div className="flex items-center justify-between gap-2 rounded-md border border-[#F2D8C4] bg-[#FBF2EC] px-2.5 py-1.5 text-xs text-[#9E4F1E]">
                         <span className="inline-flex items-center gap-1.5">
                           <CornerDownRight className="h-3.5 w-3.5" />
                           Replying to <strong>{replyingTo.authorName}</strong>
@@ -2247,7 +2247,7 @@ export function TaskDetailDrawer({
                               prev ? `${prev} ${snippet}` : snippet
                             )
                           }
-                          className="rounded-full border border-[#E2E6EE] bg-[#F7F8FA] px-2.5 py-0.5 text-[11px] font-medium text-[#525866] hover:border-[#635BDB]/50 hover:bg-[#F0EFFF] hover:text-[#5148C9] transition-colors"
+                          className="rounded-full border border-[#E2E6EE] bg-[#F7F8FA] px-2.5 py-0.5 text-[11px] font-medium text-[#525866] hover:border-[#B55E27]/50 hover:bg-[#FBF2EC] hover:text-[#9E4F1E] transition-colors"
                         >
                           + {snippet}
                         </button>
@@ -2438,7 +2438,7 @@ export function TaskDetailDrawer({
                   className="w-full max-w-md"
                 />
               ) : loadingPreviewText ? (
-                <Loader2 className="h-5 w-5 animate-spin text-[#635BDB]" />
+                <Loader2 className="h-5 w-5 animate-spin text-[#B55E27]" />
               ) : previewTextContent !== null ? (
                 <pre className="w-full max-h-[65vh] overflow-auto rounded bg-white p-4 text-xs font-mono text-[#20232B] whitespace-pre-wrap">
                   {previewTextContent}

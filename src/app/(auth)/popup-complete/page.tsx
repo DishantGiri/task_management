@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { LayeredCheckCircle } from "@/components/icons";
 
 export default function PopupCompletePage() {
   useEffect(() => {
@@ -23,8 +23,11 @@ export default function PopupCompletePage() {
   }, []);
 
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-[#EAECF0] bg-white p-8 text-center shadow-card">
-      <CheckCircle2 className="h-7 w-7 text-[#16A34A]" />
+    <div
+      data-kubai-trigger
+      className="flex flex-col items-center justify-center gap-3 rounded-xl border border-[#EAECF0] bg-white p-8 text-center shadow-card"
+    >
+      <LayeredCheckCircle size={36} className="h-9 w-9 text-[#16A34A]" />
       <div>
         <p className="text-sm font-semibold text-[#20232B]">
           Signed in successfully

@@ -12,7 +12,7 @@ import {
   ShieldAlert,
   SlidersHorizontal,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import type { Priority, Role, TaskStatus } from "@prisma/client";
 import type {
   ProjectSummary,
@@ -23,6 +23,11 @@ import type {
 import { cn, getDisplayTaskProgress } from "@/lib/utils";
 import { matchesPhoneticQuery } from "@/lib/search/phonetic";
 import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -271,15 +276,42 @@ export function TasksWorkspace({
     { id: "timeline", label: "Timeline", icon: GanttChartSquare },
   ];
 
+  const activeFilterCount =
+    (!fixedProjectId && projectFilter !== "ALL" ? 1 : 0) +
+    (statusFilter !== "ALL" ? 1 : 0) +
+    (priorityFilter !== "ALL" ? 1 : 0) +
+    (assigneeFilter !== "ALL" ? 1 : 0) +
+    (flaggedOnly ? 1 : 0);
+
+  const statusLabels: Record<string, string> = {
+    TODO: "To Do",
+    IN_PROGRESS: "In Progress",
+    IN_REVIEW: "In Review",
+    DONE: "Done",
+  };
+  const priorityLabels: Record<string, string> = {
+    MAYDAY: "Mayday",
+    URGENT: "Urgent",
+    HIGH: "High",
+    MEDIUM: "Medium",
+    LOW: "Low",
+  };
+
   return (
     <div className="space-y-4">
       {/* Optional Page Title Header */}
       {title && (
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-[24px] font-semibold tracking-tight text-[#20232B]">
-              {title}
-            </h1>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-[24px] font-semibold tracking-tight text-[#20232B]">
+                {title}
+              </h1>
+              <span className="dm-pill inline-flex items-center rounded-full border border-[#EAECF0] bg-white px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-[#737987] shadow-subtle">
+                {filteredTasks.length}{" "}
+                {filteredTasks.length === 1 ? "task" : "tasks"}
+              </span>
+            </div>
             {subtitle && (
               <p className="text-[13px] text-[#737987] mt-0.5">{subtitle}</p>
             )}
@@ -299,29 +331,29 @@ export function TasksWorkspace({
         </div>
       )}
 
-      {/* View Switcher + Filter Toolbar */}
-      <div className="flex flex-col gap-3 rounded-lg border border-[#EAECF0] bg-white p-3 shadow-subtle">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Clean Single-Row Categorized Toolbar */}
+      <div className="space-y-2.5">
+        <div className="dm-card flex flex-wrap items-center justify-between gap-2.5 rounded-[24px] border border-[#EAECF0] bg-white px-3 py-2.5 shadow-subtle">
+          {/* Left Category: Scope & View */}
           <div className="flex flex-wrap items-center gap-2">
-            {/* Optional My Tasks / All Tasks Scope Toggle */}
             {showScopeToggle && (
-              <div className="inline-flex items-center rounded-md border border-[#EAECF0] bg-[#F7F8FA] p-0.5">
+              <div className="dm-well inline-flex items-center rounded-full border border-[#EAECF0] bg-[#F7F8FA] p-1">
                 <button
                   type="button"
                   onClick={() => setScope("mine")}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-xs font-medium transition-all",
+                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
                     scope === "mine"
-                      ? "bg-[#635BDB] text-white shadow-subtle"
+                      ? "bg-[#FBF2EC] text-[#9E4F1E] shadow-subtle dark:border dark:border-[#E29763]/30 dark:bg-[#E29763]/[0.15] dark:text-[#F0B489] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                       : "text-[#737987] hover:text-[#20232B]"
                   )}
                 >
                   My Tasks
                   <span
                     className={cn(
-                      "rounded-full px-1.5 py-0 text-[10px]",
+                      "rounded-full px-1.5 py-0 text-[10px] tabular-nums",
                       scope === "mine"
-                        ? "bg-white/20 text-white"
+                        ? "bg-[#B55E27]/15 text-[#9E4F1E] dark:bg-[#E29763]/20 dark:text-[#F0B489]"
                         : "bg-[#EAECF0] text-[#525866]"
                     )}
                   >
@@ -332,18 +364,18 @@ export function TasksWorkspace({
                   type="button"
                   onClick={() => setScope("all")}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-xs font-medium transition-all",
+                    "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
                     scope === "all"
-                      ? "bg-[#635BDB] text-white shadow-subtle"
+                      ? "bg-[#FBF2EC] text-[#9E4F1E] shadow-subtle dark:border dark:border-[#E29763]/30 dark:bg-[#E29763]/[0.15] dark:text-[#F0B489] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                       : "text-[#737987] hover:text-[#20232B]"
                   )}
                 >
                   All Tasks
                   <span
                     className={cn(
-                      "rounded-full px-1.5 py-0 text-[10px]",
+                      "rounded-full px-1.5 py-0 text-[10px] tabular-nums",
                       scope === "all"
-                        ? "bg-white/20 text-white"
+                        ? "bg-[#B55E27]/15 text-[#9E4F1E] dark:bg-[#E29763]/20 dark:text-[#F0B489]"
                         : "bg-[#EAECF0] text-[#525866]"
                     )}
                   >
@@ -353,8 +385,7 @@ export function TasksWorkspace({
               </div>
             )}
 
-            {/* View Tabs */}
-            <div className="inline-flex items-center rounded-md border border-[#EAECF0] bg-[#F7F8FA] p-0.5">
+            <div className="dm-well inline-flex items-center rounded-full border border-[#EAECF0] bg-[#F7F8FA] p-1">
               {viewTabs.map((tab) => {
                 const Icon = tab.icon;
                 return (
@@ -363,9 +394,9 @@ export function TasksWorkspace({
                     type="button"
                     onClick={() => setView(tab.id)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-xs font-medium transition-all",
+                      "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
                       view === tab.id
-                        ? "bg-white text-[#20232B] shadow-subtle"
+                        ? "bg-white text-[#20232B] shadow-subtle dark:bg-[#1C1F26] dark:text-[#ECEEF2] dark:border dark:border-white/[0.08] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                         : "text-[#737987] hover:text-[#20232B]"
                     )}
                   >
@@ -377,40 +408,216 @@ export function TasksWorkspace({
             </div>
           </div>
 
-          {/* Search & Sort */}
+          {/* Right Category: Search + Categorized Filter & Sort Popover */}
           <div className="flex flex-wrap items-center gap-2 flex-1 justify-end">
-            <div className="relative min-w-[200px] max-w-xs flex-1">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF]" />
+            <div className="relative min-w-[190px] max-w-[260px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF]" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Filter by title, key, subtask..."
-                className="h-8 w-full rounded-md border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#635BDB] focus:outline-none"
+                placeholder="Search tasks..."
+                className="dm-well h-9 w-full rounded-full border border-[#E2E6EE] bg-white pl-9 pr-7 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#B55E27] dark:focus:border-[#E29763]/55 focus:outline-none"
               />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-[#9CA3AF] hover:text-[#20232B]"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
             </div>
 
-            <Select
-              value={sortBy}
-              onValueChange={(v) => setSortBy(v as SortField)}
-            >
-              <SelectTrigger className="h-8 w-[145px] text-xs">
-                <SlidersHorizontal className="h-3.5 w-3.5 mr-1 text-[#737987]" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="updated">Recently Updated</SelectItem>
-                <SelectItem value="dueDate">Due Date</SelectItem>
-                <SelectItem value="priority">Priority</SelectItem>
-                <SelectItem value="progress">Progress</SelectItem>
-                <SelectItem value="title">Title (A-Z)</SelectItem>
-              </SelectContent>
-            </Select>
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  data-kubai-trigger
+                  className={cn(
+                    "dm-pill inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-all",
+                    activeFilterCount > 0 || sortBy !== "updated"
+                      ? "border-[#B55E27]/40 bg-[#FBF2EC] text-[#9E4F1E] dark:border-[#E29763]/35 dark:bg-[#E29763]/[0.14] dark:text-[#F0B489]"
+                      : "border-[#E2E6EE] bg-white text-[#525866] hover:text-[#20232B]"
+                  )}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  <span>Filter &amp; Sort</span>
+                  {activeFilterCount > 0 && (
+                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#B55E27] dark:bg-[#E29763]/30 px-1 text-[10px] font-semibold text-white dark:text-[#F0B489] tabular-nums">
+                      {activeFilterCount}
+                    </span>
+                  )}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-[340px] p-4 space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[#20232B]">
+                    Filter &amp; Display
+                  </span>
+                  {(hasActiveFilters || sortBy !== "updated") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearFilters();
+                        setSortBy("updated");
+                      }}
+                      className="text-[11px] font-medium text-[#B55E27] hover:underline"
+                    >
+                      Reset all
+                    </button>
+                  )}
+                </div>
+
+                {/* Category: Filter By */}
+                <div className="space-y-2.5">
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                    Filter by
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {!fixedProjectId && (
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-medium text-[#737987]">
+                          Project
+                        </label>
+                        <Select
+                          value={projectFilter}
+                          onValueChange={setProjectFilter}
+                        >
+                          <SelectTrigger className="h-8 w-full text-xs">
+                            <SelectValue placeholder="All Projects" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="ALL">All Projects</SelectItem>
+                            {projects.map((p) => (
+                              <SelectItem key={p.id} value={p.id}>
+                                {p.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-medium text-[#737987]">
+                        Status
+                      </label>
+                      <Select
+                        value={statusFilter}
+                        onValueChange={setStatusFilter}
+                      >
+                        <SelectTrigger className="h-8 w-full text-xs">
+                          <SelectValue placeholder="All Statuses" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="ALL">All Statuses</SelectItem>
+                          <SelectItem value="TODO">To Do</SelectItem>
+                          <SelectItem value="IN_PROGRESS">
+                            In Progress
+                          </SelectItem>
+                          <SelectItem value="IN_REVIEW">In Review</SelectItem>
+                          <SelectItem value="DONE">Done</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-medium text-[#737987]">
+                        Priority
+                      </label>
+                      <Select
+                        value={priorityFilter}
+                        onValueChange={setPriorityFilter}
+                      >
+                        <SelectTrigger className="h-8 w-full text-xs">
+                          <SelectValue placeholder="All Priorities" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="ALL">All Priorities</SelectItem>
+                          <SelectItem value="MAYDAY">
+                            Mayday (Same-day)
+                          </SelectItem>
+                          <SelectItem value="URGENT">Urgent</SelectItem>
+                          <SelectItem value="HIGH">High</SelectItem>
+                          <SelectItem value="MEDIUM">Medium</SelectItem>
+                          <SelectItem value="LOW">Low</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-medium text-[#737987]">
+                        Assignee
+                      </label>
+                      <Select
+                        value={assigneeFilter}
+                        onValueChange={setAssigneeFilter}
+                      >
+                        <SelectTrigger className="h-8 w-full text-xs">
+                          <SelectValue placeholder="All Assignees" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="ALL">All Assignees</SelectItem>
+                          <SelectItem value="UNASSIGNED">Unassigned</SelectItem>
+                          {users.map((u) => (
+                            <SelectItem key={u.id} value={u.id}>
+                              {u.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {(flaggedCount > 0 || flaggedOnly) && (
+                    <button
+                      type="button"
+                      onClick={() => setFlaggedOnly((prev) => !prev)}
+                      className={cn(
+                        "inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
+                        flaggedOnly
+                          ? "border-red-600 bg-red-600 text-white"
+                          : "border-red-300 bg-red-50 text-red-700 hover:bg-red-100"
+                      )}
+                      title="Filter tickets forcefully marked Done without QA / Testing"
+                    >
+                      <ShieldAlert className="h-3.5 w-3.5" />
+                      QA Bypassed ({flaggedCount})
+                    </button>
+                  )}
+                </div>
+
+                {/* Category: Sort By */}
+                <div className="space-y-2 border-t border-[#EAECF0] pt-3">
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                    Sort by
+                  </p>
+                  <Select
+                    value={sortBy}
+                    onValueChange={(v) => setSortBy(v as SortField)}
+                  >
+                    <SelectTrigger className="h-8 w-full text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="updated">Recently Updated</SelectItem>
+                      <SelectItem value="dueDate">Due Date</SelectItem>
+                      <SelectItem value="priority">Priority</SelectItem>
+                      <SelectItem value="progress">Progress</SelectItem>
+                      <SelectItem value="title">Title (A-Z)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </PopoverContent>
+            </Popover>
 
             {!title && canCreate && projects.length > 0 && (
               <Button
                 size="sm"
-                className="h-8"
+                className="h-9"
                 onClick={() => {
                   setQuickStatus("TODO");
                   setCreateOpen(true);
@@ -423,99 +630,80 @@ export function TasksWorkspace({
           </div>
         </div>
 
-        {/* Filter Dropdowns */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F1F3F7]">
-          {!fixedProjectId && (
-            <Select value={projectFilter} onValueChange={setProjectFilter}>
-              <SelectTrigger className="h-7 w-auto min-w-[130px] text-xs">
-                <SelectValue placeholder="All Projects" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">All Projects</SelectItem>
-                {projects.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="h-7 w-auto min-w-[120px] text-xs">
-              <SelectValue placeholder="All Statuses" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Statuses</SelectItem>
-              <SelectItem value="TODO">To Do</SelectItem>
-              <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-              <SelectItem value="IN_REVIEW">In Review</SelectItem>
-              <SelectItem value="DONE">Done</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-            <SelectTrigger className="h-7 w-auto min-w-[120px] text-xs">
-              <SelectValue placeholder="All Priorities" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Priorities</SelectItem>
-              <SelectItem value="MAYDAY">Mayday (Same-day)</SelectItem>
-              <SelectItem value="URGENT">Urgent</SelectItem>
-              <SelectItem value="HIGH">High</SelectItem>
-              <SelectItem value="MEDIUM">Medium</SelectItem>
-              <SelectItem value="LOW">Low</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select value={assigneeFilter} onValueChange={setAssigneeFilter}>
-            <SelectTrigger className="h-7 w-auto min-w-[135px] text-xs">
-              <SelectValue placeholder="All Assignees" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Assignees</SelectItem>
-              <SelectItem value="UNASSIGNED">Unassigned</SelectItem>
-              {users.map((u) => (
-                <SelectItem key={u.id} value={u.id}>
-                  {u.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {(flaggedCount > 0 || flaggedOnly) && (
-            <button
-              type="button"
-              onClick={() => setFlaggedOnly((prev) => !prev)}
-              className={cn(
-                "inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors",
-                flaggedOnly
-                  ? "border-red-600 bg-red-600 text-white"
-                  : "border-red-300 bg-red-50 text-red-700 hover:bg-red-100"
-              )}
-              title="Filter tickets forcefully marked Done without QA / Testing"
-            >
-              <ShieldAlert className="h-3.5 w-3.5" />
-              QA Bypassed ({flaggedCount})
-            </button>
-          )}
-
-          {hasActiveFilters && (
+        {/* Contextual Active Filter Chips (only visible when filters are active) */}
+        {activeFilterCount > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 px-1">
+            {!fixedProjectId && projectFilter !== "ALL" && (
+              <button
+                type="button"
+                onClick={() => setProjectFilter("ALL")}
+                className="dm-pill inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#525866] hover:text-[#20232B]"
+              >
+                <span>
+                  Project:{" "}
+                  {projects.find((p) => p.id === projectFilter)?.name ||
+                    "Selected"}
+                </span>
+                <X className="h-3 w-3 text-[#9CA3AF]" />
+              </button>
+            )}
+            {statusFilter !== "ALL" && (
+              <button
+                type="button"
+                onClick={() => setStatusFilter("ALL")}
+                className="dm-pill inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#525866] hover:text-[#20232B]"
+              >
+                <span>Status: {statusLabels[statusFilter] || statusFilter}</span>
+                <X className="h-3 w-3 text-[#9CA3AF]" />
+              </button>
+            )}
+            {priorityFilter !== "ALL" && (
+              <button
+                type="button"
+                onClick={() => setPriorityFilter("ALL")}
+                className="dm-pill inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#525866] hover:text-[#20232B]"
+              >
+                <span>
+                  Priority: {priorityLabels[priorityFilter] || priorityFilter}
+                </span>
+                <X className="h-3 w-3 text-[#9CA3AF]" />
+              </button>
+            )}
+            {assigneeFilter !== "ALL" && (
+              <button
+                type="button"
+                onClick={() => setAssigneeFilter("ALL")}
+                className="dm-pill inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#525866] hover:text-[#20232B]"
+              >
+                <span>
+                  Assignee:{" "}
+                  {assigneeFilter === "UNASSIGNED"
+                    ? "Unassigned"
+                    : users.find((u) => u.id === assigneeFilter)?.name ||
+                      "Selected"}
+                </span>
+                <X className="h-3 w-3 text-[#9CA3AF]" />
+              </button>
+            )}
+            {flaggedOnly && (
+              <button
+                type="button"
+                onClick={() => setFlaggedOnly(false)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-2.5 py-1 text-[11px] font-medium text-red-700"
+              >
+                <span>QA Bypassed</span>
+                <X className="h-3 w-3" />
+              </button>
+            )}
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[#635BDB] hover:bg-[#F0EFFF]"
+              className="rounded-full px-2 py-1 text-[11px] font-medium text-[#B55E27] hover:bg-[#FBF2EC]"
             >
-              <X className="h-3 w-3" />
-              Reset filters
+              Clear all
             </button>
-          )}
-
-          <span className="ml-auto text-[11.5px] text-[#737987]">
-            {filteredTasks.length}{" "}
-            {filteredTasks.length === 1 ? "task" : "tasks"}
-          </span>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Active View */}

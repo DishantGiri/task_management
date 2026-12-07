@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Building2, Check, Loader2, Search, Users } from "lucide-react";
+import { Building2, Check, Loader2, Search, Users } from "@/components/icons";
 import { toast } from "sonner";
 import { z } from "zod";
 import type { Priority, ProjectStatus, Role } from "@prisma/client";
@@ -37,7 +37,7 @@ import {
 type ProjectFormValues = z.input<typeof projectCreateSchema>;
 
 const COLOR_SWATCHES = [
-  "#635BDB",
+  "#B55E27",
   "#0EA5E9",
   "#16A34A",
   "#F59E0B",
@@ -129,7 +129,7 @@ export function ProjectFormDialog({
       name: "",
       code: "",
       description: "",
-      color: "#635BDB",
+      color: "#B55E27",
       status: "ACTIVE",
       priority: "MEDIUM",
       managerId: currentUserId,
@@ -166,7 +166,7 @@ export function ProjectFormDialog({
         name: "",
         code: "",
         description: "",
-        color: "#635BDB",
+        color: "#B55E27",
         status: "ACTIVE",
         priority: "MEDIUM",
         managerId: currentUserId,
@@ -423,7 +423,7 @@ export function ProjectFormDialog({
           <div className="space-y-2 rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 text-[#635BDB]" />
+                <Users className="h-3.5 w-3.5 text-[#B55E27]" />
                 <Label className="text-xs font-semibold text-[#20232B]">
                   Team Members ({selectedMembers.length} selected)
                 </Label>
@@ -432,7 +432,7 @@ export function ProjectFormDialog({
                 <button
                   type="button"
                   onClick={selectAllFiltered}
-                  className="font-medium text-[#635BDB] hover:text-[#5148C9]"
+                  className="font-medium text-[#B55E27] hover:text-[#9E4F1E]"
                 >
                   Select all shown ({filteredMemberCandidates.length})
                 </button>
@@ -456,7 +456,7 @@ export function ProjectFormDialog({
                   value={memberSearch}
                   onChange={(e) => setMemberSearch(e.target.value)}
                   placeholder="Search members by name, email..."
-                  className="h-8 w-full rounded-md border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#635BDB] focus:outline-none"
+                  className="h-8 w-full rounded-full border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#B55E27] focus:outline-none"
                 />
               </div>
 
@@ -497,7 +497,7 @@ export function ProjectFormDialog({
                       onClick={() => toggleMember(u.id)}
                       className={cn(
                         "flex w-full items-center justify-between gap-2.5 px-3 py-2 text-left transition-colors hover:bg-[#F7F8FA]",
-                        active && "bg-[#F0EFFF]/45"
+                        active && "bg-[#FBF2EC]/45"
                       )}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -505,7 +505,7 @@ export function ProjectFormDialog({
                           className={cn(
                             "flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors",
                             active
-                              ? "border-[#635BDB] bg-[#635BDB] text-white"
+                              ? "border-[#B55E27] bg-[#B55E27] text-white"
                               : "border-[#D1D5DB] bg-white"
                           )}
                         >
@@ -520,7 +520,7 @@ export function ProjectFormDialog({
                           <p className="truncate text-xs font-medium text-[#20232B]">
                             {u.name}
                             {isManager && (
-                              <span className="ml-1.5 text-[10px] text-[#635BDB]">
+                              <span className="ml-1.5 text-[10px] text-[#B55E27]">
                                 (Lead)
                               </span>
                             )}
@@ -532,7 +532,7 @@ export function ProjectFormDialog({
                       </div>
 
                       {u.department?.name ? (
-                        <span className="shrink-0 rounded-[4px] border border-[#EAECF0] bg-[#F7F8FA] px-2 py-0.5 text-[10.5px] font-medium text-[#525866]">
+                        <span className="shrink-0 rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-2 py-0.5 text-[10.5px] font-medium text-[#525866]">
                           {u.department.name}
                         </span>
                       ) : (

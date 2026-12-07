@@ -7,10 +7,16 @@ import {
   CheckCircle2,
   Clock,
   FolderKanban,
+  LayeredAlertTriangle,
+  LayeredCheckCircle,
+  LayeredClock,
+  LayeredFolder,
+  LayeredListChecks,
+  LayeredUsers,
   ListTodo,
   ShieldAlert,
   Users,
-} from "lucide-react";
+} from "@/components/icons";
 import { getCurrentUser } from "@/lib/permissions";
 import { getDashboardData } from "@/lib/queries";
 import { prisma } from "@/lib/prisma";
@@ -61,45 +67,45 @@ export default async function DashboardPage() {
           {
             label: isAdmin ? "Total Employees" : "Project Members",
             value: data.stats.totalEmployees,
-            icon: Users,
+            icon: LayeredUsers,
             href: "/team",
-            accent: "text-[#635BDB]",
+            accent: "text-[#B55E27] dark:text-[#E8A677]",
           },
         ]
       : []),
     {
       label: isAdmin ? "Active Projects" : "My Active Projects",
       value: data.stats.activeProjects,
-      icon: FolderKanban,
+      icon: LayeredFolder,
       href: "/projects",
       accent: "text-[#3B82F6]",
     },
     {
       label: isEmployee ? "My Tasks" : isAdmin ? "Total Tasks" : "Project Tasks",
       value: data.stats.totalTasks,
-      icon: ListTodo,
+      icon: LayeredListChecks,
       href: isEmployee ? "/tasks?scope=mine" : "/tasks",
-      accent: "text-[#20232B]",
+      accent: "text-[#B55E27] dark:text-[#E8A677]",
     },
     {
       label: "Completed",
       value: data.stats.completedTasks,
       sub: `${data.stats.completionRate}% rate`,
-      icon: CheckCircle2,
+      icon: LayeredCheckCircle,
       href: isEmployee ? "/tasks?scope=mine&status=DONE" : "/tasks?status=DONE",
       accent: "text-[#16A34A]",
     },
     {
       label: "Pending Tasks",
       value: data.stats.pendingTasks,
-      icon: Clock,
+      icon: LayeredClock,
       href: isEmployee ? "/tasks?scope=mine" : "/tasks",
       accent: "text-[#F59E0B]",
     },
     {
       label: "Overdue",
       value: data.stats.overdueTasks,
-      icon: AlertTriangle,
+      icon: LayeredAlertTriangle,
       href: isEmployee ? "/tasks?scope=mine" : "/tasks",
       accent: data.stats.overdueTasks > 0 ? "text-[#EF4444]" : "text-[#737987]",
     },
@@ -179,7 +185,8 @@ export default async function DashboardPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/tasks?scope=mine"
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#EAECF0] bg-white px-3 text-xs font-medium text-[#20232B] hover:bg-[#F7F8FA] transition-colors"
+            data-kubai-trigger
+            className="dm-pill inline-flex h-9 items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-4 text-xs font-medium text-[#20232B] hover:bg-[#F7F8FA] transition-all"
           >
             My Tasks
             <ArrowRight className="h-3.5 w-3.5 text-[#737987]" />
@@ -187,7 +194,7 @@ export default async function DashboardPage() {
           {!isEmployee && (
             <Link
               href="/reports"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#EAECF0] bg-white px-3 text-xs font-medium text-[#20232B] hover:bg-[#F7F8FA] transition-colors"
+              className="dm-pill-accent inline-flex h-9 items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-4 text-xs font-medium text-[#20232B] hover:bg-[#F7F8FA] transition-all"
             >
               {isAdmin ? "Full Reports" : "Project Reports"}
             </Link>
@@ -208,16 +215,17 @@ export default async function DashboardPage() {
             <Link
               key={kpi.label}
               href={kpi.href}
-              className="group rounded-lg border border-[#EAECF0] bg-white p-4 shadow-subtle transition-colors hover:border-[#D5D9E2]"
+              data-kubai-trigger
+              className="dm-card dm-card-interactive group rounded-2xl border border-[#EAECF0] bg-white p-4 shadow-subtle transition-all hover:border-[#D5D9E2]"
             >
               <div className="flex items-center justify-between">
                 <span className="text-[12px] font-medium text-[#737987]">
                   {kpi.label}
                 </span>
-                <Icon className={cn("h-4 w-4", kpi.accent)} />
+                <Icon size={24} className={cn("h-6 w-6", kpi.accent)} />
               </div>
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-[22px] font-semibold tracking-tight text-[#20232B]">
+              <div className="mt-2.5 flex items-baseline gap-2">
+                <span className="text-[22px] font-semibold tracking-tight tabular-nums text-[#20232B]">
                   {kpi.value}
                 </span>
                 {kpi.sub && (
@@ -243,11 +251,11 @@ export default async function DashboardPage() {
             </div>
             <div className="flex items-center gap-3 text-[11px] text-[#737987]">
               <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#C7C4F8]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#E9C6AC]" />
                 Created
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#635BDB]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#B55E27]" />
                 Completed
               </span>
             </div>
@@ -283,7 +291,7 @@ export default async function DashboardPage() {
             </div>
             <Link
               href="/projects"
-              className="text-xs font-medium text-[#635BDB] hover:text-[#5148C9]"
+              className="text-xs font-medium text-[#B55E27] hover:text-[#9E4F1E]"
             >
               View all
             </Link>
@@ -304,7 +312,7 @@ export default async function DashboardPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
                           style={{ backgroundColor: project.color }}
                         />
                         <span className="truncate text-[13px] font-medium text-[#20232B]">
@@ -350,7 +358,7 @@ export default async function DashboardPage() {
         <Card className="lg:col-span-5">
           <CardHeader className="flex flex-row items-center justify-between pb-3">
             <div className="flex items-center gap-2">
-              <CalendarClock className="h-4 w-4 text-[#635BDB]" />
+              <CalendarClock className="h-4 w-4 text-[#B55E27]" />
               <div>
                 <CardTitle>Upcoming Deadlines</CardTitle>
                 <p className="text-xs text-[#737987] mt-0.5">
@@ -360,7 +368,7 @@ export default async function DashboardPage() {
             </div>
             <Link
               href="/calendar"
-              className="text-xs font-medium text-[#635BDB] hover:text-[#5148C9]"
+              className="text-xs font-medium text-[#B55E27] hover:text-[#9E4F1E]"
             >
               Calendar
             </Link>
@@ -442,7 +450,7 @@ export default async function DashboardPage() {
               {isAdmin && (
                 <Link
                   href="/team"
-                  className="text-xs font-medium text-[#635BDB] hover:text-[#5148C9]"
+                  className="text-xs font-medium text-[#B55E27] hover:text-[#9E4F1E]"
                 >
                   Manage team
                 </Link>

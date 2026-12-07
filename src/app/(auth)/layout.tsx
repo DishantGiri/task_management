@@ -29,7 +29,7 @@ export default function AuthLayout({
               href="https://fishtailinfosolutions.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-[#20232B] hover:text-[#635BDB] transition-colors underline-offset-2 hover:underline"
+              className="font-semibold text-[#20232B] hover:text-[#B55E27] transition-colors underline-offset-2 hover:underline"
             >
               Fishtail Infosolutions
             </a>
@@ -41,7 +41,7 @@ export default function AuthLayout({
               href="https://dishantgiri.com.np"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-[#20232B] hover:text-[#635BDB] transition-colors underline-offset-2 hover:underline"
+              className="font-semibold text-[#20232B] hover:text-[#B55E27] transition-colors underline-offset-2 hover:underline"
             >
               Dishant Giri
             </a>

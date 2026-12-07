@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Activity, Search, X } from "lucide-react";
+import { Activity, Search, X } from "@/components/icons";
 import { cn, formatRelativeTime } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { UserAvatar } from "@/components/ui/avatar";
@@ -180,7 +180,7 @@ export function RecentActivityCard({
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[#635BDB] hover:bg-[#F0EFFF] transition-colors shrink-0"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[#B55E27] hover:bg-[#FBF2EC] transition-colors shrink-0"
             >
               <X className="h-3 w-3" />
               Clear
@@ -203,7 +203,7 @@ export function RecentActivityCard({
                 className={cn(
                   "rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors",
                   category === tab.key
-                    ? "border-[#635BDB] bg-[#F0EFFF] text-[#5148C9]"
+                    ? "border-[#B55E27] bg-[#FBF2EC] text-[#9E4F1E]"
                     : "border-[#EAECF0] bg-[#F7F8FA] text-[#525866] hover:bg-white"
                 )}
               >
@@ -224,7 +224,7 @@ export function RecentActivityCard({
                   setPage(1);
                 }}
                 placeholder="Search activity..."
-                className="h-7 w-full rounded-md border border-[#E2E6EE] bg-white pl-7 pr-2.5 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#635BDB] focus:outline-none"
+                className="h-7 w-full rounded-full border border-[#E2E6EE] bg-white pl-7 pr-2.5 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#B55E27] focus:outline-none"
               />
             </div>
 

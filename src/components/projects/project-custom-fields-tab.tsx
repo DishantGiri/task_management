@@ -13,7 +13,7 @@ import {
   SlidersHorizontal,
   Trash2,
   Type,
-} from "lucide-react";
+} from "@/components/icons";
 import { toast } from "sonner";
 import type { ProjectCustomFieldItem } from "@/types";
 import {
@@ -21,6 +21,7 @@ import {
   deleteProjectCustomFieldAction,
 } from "@/actions/custom-fields";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -186,7 +187,7 @@ export function ProjectCustomFieldsTab({
               type="checkbox"
               checked={required}
               onChange={(e) => setRequired(e.target.checked)}
-              className="h-3.5 w-3.5 accent-[#635BDB]"
+              className="h-3.5 w-3.5 accent-[#B55E27]"
             />
             <span>Mark as required when saving custom fields</span>
           </label>
@@ -227,17 +228,18 @@ export function ProjectCustomFieldsTab({
         </div>
 
         {fields.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-[#D9DEE7] py-10 text-center">
-            <SlidersHorizontal className="mx-auto h-6 w-6 text-[#9CA3AF] mb-2" />
-            <p className="text-sm font-medium text-[#20232B]">
-              No custom fields yet
-            </p>
-            <p className="mt-1 text-xs text-[#737987]">
-              {canManage
+          <EmptyState
+            compact
+            icon={
+              <SlidersHorizontal className="h-6 w-6 text-[#B55E27] dark:text-[#E8A677]" />
+            }
+            title="No custom fields yet"
+            description={
+              canManage
                 ? "Add a custom field on the left to capture project-specific metadata on tasks."
-                : "Project managers can configure custom task fields for this project."}
-            </p>
-          </div>
+                : "Project managers can configure custom task fields for this project."
+            }
+          />
         ) : (
           <div className="divide-y divide-[#EAECF0] rounded-lg border border-[#EAECF0]">
             {fields.map((field) => {
@@ -249,7 +251,7 @@ export function ProjectCustomFieldsTab({
                   className="flex items-center justify-between gap-3 px-3.5 py-2.5"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#F0EFFF] text-[#635BDB]">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#FBF2EC] text-[#B55E27]">
                       <Icon className="h-3.5 w-3.5" />
                     </span>
                     <div className="min-w-0">

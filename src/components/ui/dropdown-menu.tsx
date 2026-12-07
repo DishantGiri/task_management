@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { Check, ChevronRight, Circle } from "lucide-react";
+import { Check, ChevronRight, Circle } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 const DropdownMenu = DropdownMenuPrimitive.Root;
@@ -21,7 +21,7 @@ const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        "z-50 min-w-[10rem] overflow-hidden rounded-md border border-[#EAECF0] bg-white p-1 text-[#20232B] shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+        "dm-card z-50 min-w-[10rem] overflow-hidden rounded-[22px] border border-[#EAECF0] bg-white p-1.5 text-[#20232B] shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
         className
       )}
       {...props}
@@ -39,7 +39,7 @@ const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex cursor-pointer select-none items-center gap-2 rounded-[4px] px-2.5 py-1.5 text-[13px] outline-none transition-colors focus:bg-[#F7F8FA] focus:text-[#20232B] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      "relative flex cursor-pointer select-none items-center gap-2 rounded-[12px] px-2.5 py-1.5 text-[13px] outline-none transition-colors focus:bg-[#F7F8FA] focus:text-[#20232B] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       inset && "pl-8",
       className
     )}
@@ -55,7 +55,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
   <DropdownMenuPrimitive.CheckboxItem
     ref={ref}
     className={cn(
-      "relative flex cursor-pointer select-none items-center rounded-[4px] py-1.5 pl-8 pr-2 text-[13px] outline-none transition-colors focus:bg-[#F7F8FA]",
+      "relative flex cursor-pointer select-none items-center rounded-[12px] py-1.5 pl-8 pr-2.5 text-[13px] outline-none transition-colors focus:bg-[#F7F8FA]",
       className
     )}
     checked={checked}
@@ -63,7 +63,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
   >
     <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
       <DropdownMenuPrimitive.ItemIndicator>
-        <Check className="h-3.5 w-3.5 text-[#635BDB]" />
+        <Check className="h-3.5 w-3.5 text-[#B55E27]" />
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
     {children}

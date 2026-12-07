@@ -6,12 +6,13 @@ import { useRouter } from "next/navigation";
 import {
   Calendar,
   FolderKanban,
+  LayeredFolder,
   MoreHorizontal,
   Pencil,
   Plus,
   Search,
   Trash2,
-} from "lucide-react";
+} from "@/components/icons";
 import { toast } from "sonner";
 import type { Role } from "@prisma/client";
 import type { ProjectListItem, UserSummary } from "@/types";
@@ -48,6 +49,7 @@ import {
 } from "@/components/ui/dialog";
 import { ProjectFormDialog } from "@/components/projects/project-form-dialog";
 import { PaginationBar } from "@/components/shared/pagination-bar";
+import { EmptyState } from "@/components/shared/empty-state";
 
 export function ProjectsListClient({
   projects,
@@ -148,7 +150,7 @@ export function ProjectsListClient({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search projects by name or code..."
-            className="h-8 w-full rounded-md border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#635BDB] focus:outline-none"
+            className="h-8 w-full rounded-full border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#B55E27] focus:outline-none"
           />
         </div>
 
@@ -183,15 +185,20 @@ export function ProjectsListClient({
 
       {/* Projects Grid */}
       {filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#D9DEE7] bg-white py-16 text-center">
-          <FolderKanban className="mx-auto h-6 w-6 text-[#9CA3AF] mb-2" />
-          <p className="text-sm font-medium text-[#20232B]">No projects found</p>
-          <p className="mt-1 text-xs text-[#737987]">
-            {canCreate
+        <EmptyState
+          icon={
+            <LayeredFolder
+              size={30}
+              className="h-7 w-7 text-[#B55E27] dark:text-[#E8A677]"
+            />
+          }
+          title="No projects found"
+          description={
+            canCreate
               ? "Create a project to organize tasks, milestones, and team members."
-              : "You have not been assigned to any projects yet."}
-          </p>
-        </div>
+              : "You have not been assigned to any projects yet."
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {paginatedProjects.map((project) => {
@@ -220,7 +227,7 @@ export function ProjectsListClient({
                       {project.code.slice(0, 3)}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="truncate text-[15px] font-semibold text-[#20232B] group-hover:text-[#5148C9] transition-colors">
+                      <h3 className="truncate text-[15px] font-semibold text-[#20232B] group-hover:text-[#9E4F1E] transition-colors">
                         {project.name}
                       </h3>
                       <p className="text-[11px] font-mono text-[#9CA3AF]">

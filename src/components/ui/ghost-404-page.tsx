@@ -181,7 +181,7 @@ export function NotFound() {
           <motion.div className="mt-10" variants={itemVariants}>
             <Link
               href="/tasks"
-              className="text-sm text-[#737987] hover:text-[#635BDB] transition-colors underline underline-offset-4 select-none"
+              className="text-sm text-[#737987] hover:text-[#B55E27] transition-colors underline underline-offset-4 select-none"
             >
               Go to All Tasks
             </Link>

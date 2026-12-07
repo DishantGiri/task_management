@@ -8,9 +8,10 @@ import {
   CalendarClock,
   CheckCheck,
   FolderKanban,
+  LayeredBell,
   ListTodo,
   MessageSquare,
-} from "lucide-react";
+} from "@/components/icons";
 import { toast } from "sonner";
 import {
   markAllNotificationsReadAction,
@@ -20,6 +21,7 @@ import { cn, formatRelativeTime } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/ui/avatar";
 import { PaginationBar } from "@/components/shared/pagination-bar";
+import { EmptyState } from "@/components/shared/empty-state";
 
 interface InboxNotification {
   id: string;
@@ -132,7 +134,7 @@ export function InboxClient({
   };
 
   return (
-    <div className="space-y-5 max-w-4xl">
+    <div className="space-y-5 w-full">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-[24px] font-semibold tracking-tight text-[#20232B]">
@@ -144,14 +146,14 @@ export function InboxClient({
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-md border border-[#EAECF0] bg-white p-0.5">
+          <div className="dm-well inline-flex rounded-full border border-[#EAECF0] bg-white p-1">
             <button
               type="button"
               onClick={() => navigateInbox(1, "all")}
               className={cn(
-                "rounded-[4px] px-3 py-1 text-xs font-medium",
+                "rounded-full px-3 py-1 text-xs font-medium",
                 filter === "all"
-                  ? "bg-[#F0EFFF] text-[#5148C9]"
+                  ? "bg-[#FBF2EC] text-[#9E4F1E]"
                   : "text-[#737987] hover:text-[#20232B]"
               )}
             >
@@ -161,9 +163,9 @@ export function InboxClient({
               type="button"
               onClick={() => navigateInbox(1, "unread")}
               className={cn(
-                "rounded-[4px] px-3 py-1 text-xs font-medium",
+                "rounded-full px-3 py-1 text-xs font-medium",
                 filter === "unread"
-                  ? "bg-[#F0EFFF] text-[#5148C9]"
+                  ? "bg-[#FBF2EC] text-[#9E4F1E]"
                   : "text-[#737987] hover:text-[#20232B]"
               )}
             >
@@ -181,17 +183,22 @@ export function InboxClient({
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#D9DEE7] bg-white py-16 text-center">
-          <Bell className="mx-auto h-6 w-6 text-[#9CA3AF] mb-2" />
-          <p className="text-sm font-medium text-[#20232B]">Inbox is clear</p>
-          <p className="mt-1 text-xs text-[#737987]">
-            {filter === "unread"
+        <EmptyState
+          icon={
+            <LayeredBell
+              size={30}
+              className="h-7 w-7 text-[#B55E27] dark:text-[#E8A677]"
+            />
+          }
+          title="Inbox is clear"
+          description={
+            filter === "unread"
               ? "You have read all your notifications."
-              : "Notifications for assignments, @mentions, and deadlines will appear here."}
-          </p>
-        </div>
+              : "Notifications for assignments, @mentions, and deadlines will appear here."
+          }
+        />
       ) : (
-        <div className="divide-y divide-[#EAECF0] rounded-lg border border-[#EAECF0] bg-white shadow-subtle overflow-hidden">
+        <div className="dm-card divide-y divide-[#EAECF0] rounded-[26px] border border-[#EAECF0] bg-white shadow-subtle overflow-hidden">
           {items.map((item) => {
             const Icon = getTypeIcon(item.type);
             return (
@@ -201,7 +208,7 @@ export function InboxClient({
                 onClick={() => handleOpen(item)}
                 className={cn(
                   "flex w-full items-start gap-3.5 px-5 py-4 text-left transition-colors hover:bg-[#F7F8FA]",
-                  !item.isRead && "bg-[#F0EFFF]/35"
+                  !item.isRead && "bg-[#FBF2EC]/35"
                 )}
               >
                 <div className="mt-0.5 shrink-0">
@@ -212,7 +219,7 @@ export function InboxClient({
                       size="md"
                     />
                   ) : (
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F0EFFF] text-[#635BDB]">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FBF2EC] text-[#B55E27]">
                       <Icon className="h-4 w-4" />
                     </div>
                   )}
@@ -222,7 +229,7 @@ export function InboxClient({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       {!item.isRead && (
-                        <span className="h-2 w-2 shrink-0 rounded-full bg-[#635BDB]" />
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-[#B55E27]" />
                       )}
                       <p className="truncate text-[13.5px] font-semibold text-[#20232B]">
                         {item.title}

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { format, startOfDay } from "date-fns";
-import { Calendar as CalendarIcon, X } from "lucide-react";
+import { Calendar as CalendarIcon, X } from "@/components/icons";
 import { cn, getServerNow } from "@/lib/utils";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -68,7 +68,7 @@ export function DatePicker({
           type="button"
           disabled={disabled}
           className={cn(
-            "inline-flex h-10 w-full items-center justify-between gap-2 rounded-md border border-[#E2E6EE] bg-white px-3 text-left text-xs font-normal transition-colors hover:border-[#C7CDD8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BDB]/30 focus-visible:border-[#635BDB] disabled:cursor-not-allowed disabled:bg-[#F7F8FA] disabled:opacity-60",
+            "dm-well inline-flex h-10 w-full items-center justify-between gap-2 rounded-full border border-[#E2E6EE] bg-white px-3.5 text-left text-xs font-normal transition-colors hover:border-[#C7CDD8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/30 focus-visible:border-[#B55E27] disabled:cursor-not-allowed disabled:bg-[#F7F8FA] disabled:opacity-60",
             selectedDate ? "text-[#20232B]" : "text-[#9CA3AF]",
             className
           )}
@@ -88,7 +88,7 @@ export function DatePicker({
                 e.stopPropagation();
                 onChange("");
               }}
-              className="rounded p-0.5 text-[#9CA3AF] hover:bg-[#F3F4F6] hover:text-[#20232B]"
+              className="rounded-full p-0.5 text-[#9CA3AF] hover:bg-[#F3F4F6] hover:text-[#20232B]"
             >
               <X className="h-3 w-3" />
             </span>
@@ -97,7 +97,7 @@ export function DatePicker({
       </PopoverTrigger>
       <PopoverContent
         align={align}
-        className="z-[100] w-auto p-0 rounded-lg border border-[#EAECF0] bg-white shadow-lg"
+        className="z-[100] w-auto p-0 rounded-[24px] border border-[#EAECF0] bg-white shadow-lg"
       >
         <Calendar
           mode="single"
@@ -138,7 +138,7 @@ export function DatePicker({
                 onChange(toDateString(today));
                 setOpen(false);
               }}
-              className="font-medium text-[#635BDB] hover:text-[#5148C9]"
+              className="font-medium text-[#B55E27] hover:text-[#9E4F1E]"
             >
               Today
             </button>

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AtSign,
+  LayeredMegaphone,
   Lightbulb,
   Loader2,
   Megaphone,
@@ -11,7 +12,8 @@ import {
   Search,
   Send,
   Trash2,
-} from "lucide-react";
+} from "@/components/icons";
+import { EmptyState } from "@/components/shared/empty-state";
 import { toast } from "sonner";
 import type { ProjectPostItem, UserSummary } from "@/types";
 import {
@@ -107,7 +109,7 @@ export function ProjectPostsTab({
       part.startsWith("@") ? (
         <span
           key={idx}
-          className="rounded bg-[#F0EFFF] px-1 py-0.5 font-medium text-[#5148C9]"
+          className="rounded bg-[#FBF2EC] px-1 py-0.5 font-medium text-[#9E4F1E]"
         >
           {part}
         </span>
@@ -200,7 +202,7 @@ export function ProjectPostsTab({
               className={cn(
                 "flex-1 inline-flex items-center justify-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
                 postType === "ANNOUNCEMENT"
-                  ? "border-[#635BDB] bg-[#F0EFFF] text-[#5148C9]"
+                  ? "border-[#B55E27] bg-[#FBF2EC] text-[#9E4F1E]"
                   : "border-[#EAECF0] bg-[#F7F8FA] text-[#525866] hover:bg-white"
               )}
             >
@@ -250,7 +252,7 @@ export function ProjectPostsTab({
                   value={mentionSearch}
                   onChange={(e) => setMentionSearch(e.target.value)}
                   placeholder="Search teammate to @mention..."
-                  className="h-7 w-full rounded border border-[#E2E6EE] pl-7 pr-2 text-xs focus:border-[#635BDB] focus:outline-none"
+                  className="h-7 w-full rounded border border-[#E2E6EE] pl-7 pr-2 text-xs focus:border-[#B55E27] focus:outline-none"
                   autoFocus
                 />
               </div>
@@ -265,7 +267,7 @@ export function ProjectPostsTab({
                       key={u.id}
                       type="button"
                       onClick={() => insertMention(u.name)}
-                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-[#F0EFFF]/60 transition-colors"
+                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-[#FBF2EC]/60 transition-colors"
                     >
                       <UserAvatar
                         name={u.name}
@@ -299,7 +301,7 @@ export function ProjectPostsTab({
               className="h-7 px-2 text-xs"
               onClick={() => setShowMentionPicker((v) => !v)}
             >
-              <AtSign className="h-3.5 w-3.5 text-[#635BDB]" />
+              <AtSign className="h-3.5 w-3.5 text-[#B55E27]" />
               Mention user
             </Button>
 
@@ -310,7 +312,7 @@ export function ProjectPostsTab({
                 className={cn(
                   "inline-flex h-7 items-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors",
                   isPinned
-                    ? "border-[#635BDB] bg-[#F0EFFF] text-[#5148C9]"
+                    ? "border-[#B55E27] bg-[#FBF2EC] text-[#9E4F1E]"
                     : "border-[#EAECF0] bg-white text-[#737987] hover:bg-[#F7F8FA]"
                 )}
               >
@@ -339,7 +341,7 @@ export function ProjectPostsTab({
       <div className="lg:col-span-7 space-y-3">
         {/* Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-md border border-[#EAECF0] bg-white p-0.5">
+          <div className="dm-well inline-flex rounded-full border border-[#EAECF0] bg-white p-1">
             {(
               [
                 { key: "ALL", label: `All (${posts.length})` },
@@ -365,9 +367,9 @@ export function ProjectPostsTab({
                   setPage(1);
                 }}
                 className={cn(
-                  "rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors",
+                  "rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
                   typeFilter === t.key
-                    ? "bg-[#F0EFFF] text-[#5148C9]"
+                    ? "bg-[#FBF2EC] text-[#9E4F1E]"
                     : "text-[#737987] hover:text-[#20232B]"
                 )}
               >
@@ -385,22 +387,23 @@ export function ProjectPostsTab({
                 setPage(1);
               }}
               placeholder="Search posts..."
-              className="h-8 w-full rounded-md border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#635BDB] focus:outline-none"
+              className="h-8 w-full rounded-full border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#B55E27] focus:outline-none"
             />
           </div>
         </div>
 
         {/* Posts List */}
         {paginatedPosts.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-[#D9DEE7] bg-white py-14 text-center">
-            <Megaphone className="mx-auto h-6 w-6 text-[#9CA3AF] mb-2" />
-            <p className="text-sm font-medium text-[#20232B]">
-              No announcements or suggestions yet
-            </p>
-            <p className="mt-1 text-xs text-[#737987]">
-              Post an update or share an improvement idea with the project team.
-            </p>
-          </div>
+          <EmptyState
+            icon={
+              <LayeredMegaphone
+                size={30}
+                className="h-7 w-7 text-[#B55E27] dark:text-[#E8A677]"
+              />
+            }
+            title="No announcements or suggestions yet"
+            description="Post an update or share an improvement idea with the project team."
+          />
         ) : (
           <div className="space-y-3">
             {paginatedPosts.map((post) => {
@@ -412,7 +415,7 @@ export function ProjectPostsTab({
                   className={cn(
                     "rounded-lg border bg-white p-4 shadow-subtle",
                     post.isPinned
-                      ? "border-[#DFDCFF] bg-[#FBFBFF]"
+                      ? "border-[#F2D8C4] bg-[#FBFBFF]"
                       : "border-[#EAECF0]"
                   )}
                 >
@@ -430,7 +433,7 @@ export function ProjectPostsTab({
                             className={cn(
                               "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold",
                               isAnnouncement
-                                ? "border-[#DFDCFF] bg-[#F0EFFF] text-[#5148C9]"
+                                ? "border-[#F2D8C4] bg-[#FBF2EC] text-[#9E4F1E]"
                                 : "border-amber-200 bg-amber-50 text-amber-800"
                             )}
                           >
@@ -442,7 +445,7 @@ export function ProjectPostsTab({
                             {isAnnouncement ? "Announcement" : "Suggestion"}
                           </span>
                           {post.isPinned && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-[#DFDCFF] bg-white px-2 py-0.5 text-[10.5px] font-medium text-[#635BDB]">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#F2D8C4] bg-white px-2 py-0.5 text-[10.5px] font-medium text-[#B55E27]">
                               <Pin className="h-2.5 w-2.5" />
                               Pinned
                             </span>
@@ -477,7 +480,7 @@ export function ProjectPostsTab({
                           className={cn(
                             "h-7 w-7",
                             post.isPinned
-                              ? "text-[#635BDB]"
+                              ? "text-[#B55E27]"
                               : "text-[#737987] hover:text-[#20232B]"
                           )}
                           onClick={() => handleTogglePin(post)}

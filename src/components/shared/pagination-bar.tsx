@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -84,7 +84,7 @@ export function PaginationBar({
               className={cn(
                 "inline-flex h-7 min-w-[28px] items-center justify-center rounded-md px-2 text-xs font-medium transition-colors",
                 p === safePage
-                  ? "bg-[#635BDB] text-white shadow-subtle"
+                  ? "bg-[#B55E27] text-white shadow-subtle"
                   : "text-[#525866] hover:bg-[#F3F4F6] hover:text-[#20232B]"
               )}
             >

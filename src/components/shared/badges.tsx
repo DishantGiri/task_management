@@ -7,7 +7,7 @@ import {
   Circle,
   Clock,
   Eye,
-} from "lucide-react";
+} from "@/components/icons";
 import {
   cn,
   PRIORITY_CONFIG,
@@ -37,7 +37,7 @@ export function TaskStatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-[5px] border font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full border font-medium whitespace-nowrap",
         compact ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-0.5 text-[11px]",
         cfg.bg
       )}
@@ -68,7 +68,7 @@ export function PriorityBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-[5px] border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap",
         cfg.bg
       )}
       title={
@@ -93,7 +93,7 @@ export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-[5px] border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
         cfg.bg
       )}
     >
@@ -108,7 +108,7 @@ export function RoleBadge({ role }: { role: Role }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-[5px] border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+        "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
         cfg.bg
       )}
     >

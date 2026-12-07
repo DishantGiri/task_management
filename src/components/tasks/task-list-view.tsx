@@ -9,10 +9,12 @@ import {
   ChevronRight,
   Circle,
   GitBranch,
+  LayeredListChecks,
   MessageSquare,
   Paperclip,
   ShieldAlert,
-} from "lucide-react";
+} from "@/components/icons";
+import { EmptyState } from "@/components/shared/empty-state";
 import { toast } from "sonner";
 import type { TaskStatus } from "@prisma/client";
 import type { TaskListItem } from "@/types";
@@ -147,12 +149,16 @@ export function TaskListView({
 
   if (tasks.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-[#D9DEE7] bg-white py-14 text-center">
-        <p className="text-sm font-medium text-[#20232B]">No tasks found</p>
-        <p className="mt-1 text-xs text-[#737987]">
-          Try adjusting your filters or create a new task.
-        </p>
-      </div>
+      <EmptyState
+        icon={
+          <LayeredListChecks
+            size={30}
+            className="h-7 w-7 text-[#B55E27] dark:text-[#E8A677]"
+          />
+        }
+        title="No tasks found"
+        description="Try adjusting your filters or create a new task."
+      />
     );
   }
 
@@ -218,7 +224,7 @@ export function TaskListView({
                             </span>
                             <span
                               className={cn(
-                                "truncate font-medium group-hover:text-[#5148C9] transition-colors",
+                                "truncate font-medium group-hover:text-[#9E4F1E] transition-colors",
                                 task.status === "DONE"
                                   ? "line-through text-[#9CA3AF]"
                                   : "text-[#20232B]"
@@ -236,7 +242,7 @@ export function TaskListView({
                                     ? ` by ${task.qaBypassedBy.name}`
                                     : ""
                                 }`}
-                                className="inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-red-300 bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-700"
+                                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-red-300 bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-700"
                               >
                                 <ShieldAlert className="h-3 w-3 shrink-0 text-red-600" />
                                 No QA
@@ -272,7 +278,7 @@ export function TaskListView({
                       <td className="py-2.5 px-3">
                         <span className="inline-flex items-center gap-1.5 text-xs text-[#525866] whitespace-nowrap">
                           <span
-                            className="h-2 w-2 rounded-[2px]"
+                            className="h-2 w-2 rounded-full"
                             style={{ backgroundColor: task.project.color }}
                           />
                           {task.project.name}
@@ -378,7 +384,7 @@ export function TaskListView({
                                     task.id
                                   )
                                 }
-                                className="shrink-0 text-[#737987] hover:text-[#635BDB]"
+                                className="shrink-0 text-[#737987] hover:text-[#B55E27]"
                               >
                                 {subDone ? (
                                   <CheckCircle2 className="h-3.5 w-3.5 text-[#16A34A]" />

@@ -49,7 +49,7 @@ const nextConfig: NextConfig = {
       static: 180,
     },
     optimizePackageImports: [
-      "lucide-react",
+      "kubai-icons-react",
       "recharts",
       "date-fns",
       "@dnd-kit/core",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, CheckCircle2, Plus, Search, X } from "lucide-react";
+import { Check, CheckCircle2, Plus, Search, X } from "@/components/icons";
 import { cn, STATUS_CONFIG } from "@/lib/utils";
 import {
   Popover,
@@ -104,7 +104,7 @@ export function BlockerPicker({
             key={dep.id}
             title={`${dep.taskKey}: ${dep.title}`}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-[5px] border px-2 py-0.5 text-[11px] font-medium max-w-[240px]",
+              "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium max-w-[240px]",
               isResolved
                 ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                 : "border-amber-300 bg-amber-50 text-amber-900"
@@ -140,7 +140,7 @@ export function BlockerPicker({
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="inline-flex items-center gap-1 rounded-[5px] border border-dashed border-[#D5D9E2] bg-white px-2 py-0.5 text-[11px] font-medium text-[#525866] hover:border-[#635BDB] hover:bg-[#F0EFFF]/60 hover:text-[#5148C9] transition-colors"
+              className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#D5D9E2] bg-white px-2 py-0.5 text-[11px] font-medium text-[#525866] hover:border-[#B55E27] hover:bg-[#FBF2EC]/60 hover:text-[#9E4F1E] transition-colors"
             >
               <Plus className="h-3 w-3" />
               Add blocker
@@ -191,7 +191,7 @@ export function BlockerPicker({
                         className={cn(
                           "w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors",
                           active
-                            ? "bg-[#F0EFFF] text-[#5148C9]"
+                            ? "bg-[#FBF2EC] text-[#9E4F1E]"
                             : "text-[#20232B] hover:bg-[#F7F8FA]"
                         )}
                       >
@@ -199,7 +199,7 @@ export function BlockerPicker({
                           className={cn(
                             "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
                             active
-                              ? "border-[#635BDB] bg-[#635BDB] text-white"
+                              ? "border-[#B55E27] bg-[#B55E27] text-white"
                               : "border-[#D5D9E2] bg-white"
                           )}
                         >

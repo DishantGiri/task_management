@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Building2, Check, Loader2, Plus } from "lucide-react";
+import { Building2, Check, Loader2, Plus } from "@/components/icons";
 import { toast } from "sonner";
 import { z } from "zod";
 import { taskCreateSchema } from "@/lib/validations";
@@ -465,9 +465,9 @@ export function CreateTaskDialog({
                       onClick={() =>
                         toggleItem(tag.id, selectedTags, setSelectedTags)
                       }
-                      className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors ${
                         active
-                          ? "border-[#635BDB] bg-[#F0EFFF] text-[#5148C9]"
+                          ? "border-[#B55E27] bg-[#FBF2EC] text-[#9E4F1E]"
                           : "border-[#EAECF0] bg-white text-[#4B5563] hover:bg-[#F7F8FA]"
                       }`}
                     >

@@ -31,6 +31,7 @@ import {
   Circle,
   GripVertical,
   Kanban,
+  LayeredListChecks,
   List,
   ListChecks,
   Loader2,
@@ -42,7 +43,7 @@ import {
   StickyNote,
   Trash2,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import { toast } from "sonner";
 import type { Priority, TaskStatus } from "@prisma/client";
 import type { PersonalTaskItem } from "@/types";
@@ -66,6 +67,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { ReminderPicker } from "@/components/shared/reminder-picker";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
@@ -89,7 +91,7 @@ const CATEGORIES = [
 ] as const;
 
 const CATEGORY_STYLES: Record<string, string> = {
-  Focus: "bg-[#F0EFFF] text-[#5148C9] border-[#D9D6FE]",
+  Focus: "bg-[#FBF2EC] text-[#9E4F1E] border-[#D9D6FE]",
   General: "bg-slate-100 text-slate-700 border-slate-200",
   "Follow-up": "bg-amber-50 text-amber-700 border-amber-200",
   Learning: "bg-sky-50 text-sky-700 border-sky-200",
@@ -149,9 +151,9 @@ function PersonalKanbanCard({
       className={cn(
         "group relative rounded-lg border border-[#EAECF0] bg-white p-3.5 shadow-subtle hover:border-[#C7CBE0] hover:shadow-card transition-all select-none touch-none",
         isOverlay
-          ? "cursor-grabbing shadow-xl border-[#635BDB] ring-2 ring-[#635BDB]/20 rotate-[1.5deg] scale-[1.02]"
+          ? "cursor-grabbing shadow-xl border-[#B55E27] ring-2 ring-[#B55E27]/20 rotate-[1.5deg] scale-[1.02]"
           : "cursor-grab active:cursor-grabbing",
-        isDragging && "opacity-30 border-dashed border-[#635BDB]"
+        isDragging && "opacity-30 border-dashed border-[#B55E27]"
       )}
     >
       <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -164,7 +166,7 @@ function PersonalKanbanCard({
           </span>
           <span
             className={cn(
-              "rounded-[4px] border px-1.5 py-0.5 text-[10px] font-medium",
+              "rounded-full border px-1.5 py-0.5 text-[10px] font-medium",
               CATEGORY_STYLES[task.category] || CATEGORY_STYLES.General
             )}
           >
@@ -172,7 +174,7 @@ function PersonalKanbanCard({
           </span>
         </div>
         <div className="flex items-center gap-1">
-          {task.isPinned && <Pin className="h-3 w-3 text-[#635BDB]" />}
+          {task.isPinned && <Pin className="h-3 w-3 text-[#B55E27]" />}
           <PriorityBadge priority={task.priority} showLabel={false} />
         </div>
       </div>
@@ -247,7 +249,7 @@ function PersonalKanbanColumn({
       ref={setNodeRef}
       className={cn(
         "flex flex-col rounded-lg border border-[#EAECF0] bg-[#F3F5F8]/70 min-h-[440px] transition-colors",
-        isOver && "border-[#635BDB] bg-[#F0EFFF]/50 ring-2 ring-[#635BDB]/15"
+        isOver && "border-[#B55E27] bg-[#FBF2EC]/50 ring-2 ring-[#B55E27]/15"
       )}
     >
       <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[#EAECF0]/80">
@@ -272,7 +274,7 @@ function PersonalKanbanColumn({
               className={cn(
                 "flex h-28 items-center justify-center rounded-md border border-dashed text-xs transition-colors",
                 isOver
-                  ? "border-[#635BDB] bg-[#F0EFFF]/60 text-[#5148C9] font-medium"
+                  ? "border-[#B55E27] bg-[#FBF2EC]/60 text-[#9E4F1E] font-medium"
                   : "border-[#D9DEE7] text-[#9CA3AF]"
               )}
             >
@@ -322,6 +324,7 @@ export function PersonalTasksClient({
   const [quickDueDate, setQuickDueDate] = useState("");
   const [quickReminderAt, setQuickReminderAt] = useState<string | null>(null);
   const [quickPinned, setQuickPinned] = useState(false);
+  const [composerExpanded, setComposerExpanded] = useState(false);
   const [creating, setCreating] = useState(false);
 
   // Filters
@@ -585,23 +588,64 @@ export function PersonalTasksClient({
   const completionPct =
     totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
+  const hasQuickOptions =
+    quickCategory !== "Focus" ||
+    quickPriority !== "MEDIUM" ||
+    Boolean(quickDueDate) ||
+    Boolean(quickReminderAt) ||
+    quickPinned;
+  const showComposerOptions =
+    composerExpanded || Boolean(quickTitle.trim()) || hasQuickOptions;
+  const isCategoryPreset =
+    categoryFilter !== "ALL" && categoryFilter !== "PINNED";
+
   return (
     <div className="space-y-5">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      {/* Clean Page Header with Inline Metrics + View Switcher */}
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-[24px] font-semibold tracking-tight text-[#20232B]">
               My To-Dos
             </h1>
-            <span className="inline-flex items-center gap-1 rounded-md border border-[#EAECF0] bg-white px-2 py-0.5 text-[11px] font-medium text-[#737987] shadow-subtle">
-              <Lock className="h-3 w-3 text-[#635BDB]" />
-              Private to you
+            <span className="dm-pill inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#737987] shadow-subtle">
+              <Lock className="h-3 w-3 text-[#B55E27]" />
+              Private
             </span>
           </div>
-          <p className="text-[13px] text-[#737987] mt-0.5">
-            Your private checklist and daily focus board — separate from company project tasks.
-          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-[#737987] tabular-nums">
+            <span>
+              <strong className="font-semibold text-[#20232B]">
+                {totalCount - completedCount}
+              </strong>{" "}
+              open
+            </span>
+            <span className="text-[#D1D5DB] dark:text-white/15">·</span>
+            <span>
+              <strong className="font-semibold text-[#20232B]">
+                {pinnedCount}
+              </strong>{" "}
+              pinned
+            </span>
+            <span className="text-[#D1D5DB] dark:text-white/15">·</span>
+            <span>
+              <strong className="font-semibold text-[#20232B]">
+                {inProgressCount}
+              </strong>{" "}
+              active
+            </span>
+            {totalCount > 0 && (
+              <>
+                <span className="text-[#D1D5DB] dark:text-white/15">·</span>
+                <span className="inline-flex items-center gap-2">
+                  <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                    {completionPct}% done
+                  </span>
+                  <Progress value={completionPct} className="h-1.5 w-16" />
+                </span>
+              </>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -613,72 +657,92 @@ export function PersonalTasksClient({
               className="text-xs"
             >
               <Trash2 className="h-3.5 w-3.5 text-[#737987]" />
-              Clear Completed ({completedCount})
+              Clear Done ({completedCount})
             </Button>
           )}
+
+          <div className="dm-well inline-flex rounded-full border border-[#EAECF0] bg-white p-1">
+            <button
+              type="button"
+              onClick={() => setView("list")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all",
+                view === "list"
+                  ? "bg-[#FBF2EC] text-[#9E4F1E] dark:border dark:border-[#E29763]/30 dark:bg-[#E29763]/[0.15] dark:text-[#F0B489]"
+                  : "text-[#737987] hover:text-[#20232B]"
+              )}
+            >
+              <List className="h-3.5 w-3.5" />
+              List
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("board")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all",
+                view === "board"
+                  ? "bg-[#FBF2EC] text-[#9E4F1E] dark:border dark:border-[#E29763]/30 dark:bg-[#E29763]/[0.15] dark:text-[#F0B489]"
+                  : "text-[#737987] hover:text-[#20232B]"
+              )}
+            >
+              <Kanban className="h-3.5 w-3.5" />
+              Board
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-lg border border-[#EAECF0] bg-white p-3.5 shadow-subtle">
-          <div className="flex items-center justify-between text-xs text-[#737987]">
-            <span>Pinned Focus</span>
-            <Pin className="h-3.5 w-3.5 text-[#635BDB]" />
-          </div>
-          <p className="mt-1.5 text-xl font-semibold text-[#20232B]">
-            {pinnedCount}
-          </p>
-        </div>
-        <div className="rounded-lg border border-[#EAECF0] bg-white p-3.5 shadow-subtle">
-          <div className="flex items-center justify-between text-xs text-[#737987]">
-            <span>Active / In Progress</span>
-            <ListChecks className="h-3.5 w-3.5 text-[#3B82F6]" />
-          </div>
-          <p className="mt-1.5 text-xl font-semibold text-[#20232B]">
-            {inProgressCount}
-          </p>
-        </div>
-        <div className="rounded-lg border border-[#EAECF0] bg-white p-3.5 shadow-subtle">
-          <div className="flex items-center justify-between text-xs text-[#737987]">
-            <span>Total Personal Tasks</span>
-            <Bookmark className="h-3.5 w-3.5 text-[#F59E0B]" />
-          </div>
-          <p className="mt-1.5 text-xl font-semibold text-[#20232B]">
-            {totalCount}
-          </p>
-        </div>
-        <div className="rounded-lg border border-[#EAECF0] bg-white p-3.5 shadow-subtle">
-          <div className="flex items-center justify-between text-xs mb-1.5">
-            <span className="text-[#737987]">Completion</span>
-            <span className="font-semibold text-[#16A34A]">
-              {completedCount}/{totalCount} ({completionPct}%)
-            </span>
-          </div>
-          <Progress value={completionPct} className="h-1.5 mt-2" />
-        </div>
-      </div>
-
-      {/* Quick Capture Bar */}
+      {/* Serene Progressive-Disclosure Capture Composer */}
       <form
         onSubmit={handleQuickAdd}
-        className="rounded-lg border border-[#EAECF0] bg-white p-3.5 shadow-subtle space-y-3"
+        className="dm-card rounded-[26px] border border-[#EAECF0] bg-white p-2.5 shadow-subtle transition-all"
       >
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <div className="relative flex-1">
-            <Plus className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#635BDB]" />
+            <Plus className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#B55E27] dark:text-[#E8A677]" />
             <input
               type="text"
               value={quickTitle}
+              onFocus={() => setComposerExpanded(true)}
               onChange={(e) => setQuickTitle(e.target.value)}
-              placeholder="Add a personal task, reminder, or goal... (Press Enter to save)"
-              className="h-9 w-full rounded-md border border-[#E2E6EE] bg-[#F7F8FA] pl-9 pr-3 text-[13px] text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#635BDB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#635BDB]/15 transition-all"
+              placeholder="Add a personal task, reminder, or goal..."
+              className="h-10 w-full rounded-full border border-transparent bg-transparent pl-10 pr-3 text-[13.5px] text-[#20232B] placeholder:text-[#9CA3AF] focus:outline-none"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setComposerExpanded((v) => !v)}
+            className={cn(
+              "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors shrink-0",
+              showComposerOptions || hasQuickOptions
+                ? "border-[#B55E27]/35 bg-[#FBF2EC] text-[#9E4F1E] dark:border-[#E29763]/30 dark:bg-[#E29763]/[0.12] dark:text-[#F0B489]"
+                : "border-transparent text-[#737987] hover:bg-[#F7F8FA] hover:text-[#20232B]"
+            )}
+          >
+            <Calendar className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Details</span>
+          </button>
+
+          <Button
+            type="submit"
+            size="sm"
+            className="h-9 px-4 shrink-0"
+            disabled={creating || !quickTitle.trim()}
+          >
+            {creating ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Plus className="h-3.5 w-3.5" />
+            )}
+            Add
+          </Button>
+        </div>
+
+        {showComposerOptions && (
+          <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-[#EAECF0] pt-2.5 px-1.5 pb-0.5">
             <Select value={quickCategory} onValueChange={setQuickCategory}>
-              <SelectTrigger className="h-9 w-[124px] text-xs">
+              <SelectTrigger className="h-8 w-[124px] text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -694,7 +758,7 @@ export function PersonalTasksClient({
               value={quickPriority}
               onValueChange={(v) => setQuickPriority(v as Priority)}
             >
-              <SelectTrigger className="h-9 w-[112px] text-xs">
+              <SelectTrigger className="h-8 w-[112px] text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -713,22 +777,23 @@ export function PersonalTasksClient({
               value={quickDueDate}
               placeholder="Due date"
               onChange={setQuickDueDate}
-              className="h-9 w-[150px] text-xs"
+              className="h-8 w-[146px] text-xs"
             />
 
             <ReminderPicker
               value={quickReminderAt}
               dueDate={quickDueDate || null}
               onChange={setQuickReminderAt}
+              compact
             />
 
             <button
               type="button"
               onClick={() => setQuickPinned((v) => !v)}
               className={cn(
-                "inline-flex h-9 items-center gap-1 rounded-md border px-2.5 text-xs font-medium transition-colors",
+                "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors",
                 quickPinned
-                  ? "border-[#635BDB] bg-[#F0EFFF] text-[#5148C9]"
+                  ? "border-[#B55E27] bg-[#FBF2EC] text-[#9E4F1E]"
                   : "border-[#E2E6EE] bg-white text-[#737987] hover:bg-[#F7F8FA]"
               )}
               title="Pin to top"
@@ -737,62 +802,64 @@ export function PersonalTasksClient({
               Pin
             </button>
 
-            <Button
-              type="submit"
-              size="sm"
-              className="h-9 px-4"
-              disabled={creating || !quickTitle.trim()}
-            >
-              {creating ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Plus className="h-3.5 w-3.5" />
-              )}
-              Add Task
-            </Button>
+            <span className="ml-auto hidden sm:inline text-[11px] text-[#9CA3AF]">
+              Press Enter to save
+            </span>
           </div>
-        </div>
+        )}
       </form>
 
-      {/* Toolbar: View Switcher + Category Pills + Search */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {[
-            { id: "ALL", label: "All" },
-            { id: "PINNED", label: "Pinned" },
-            ...CATEGORIES.map((c) => ({ id: c, label: c })),
-          ].map((pill) => (
+      {/* Calm Single-Row Filter Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="dm-well inline-flex rounded-full border border-[#EAECF0] bg-white p-1">
             <button
-              key={pill.id}
               type="button"
-              onClick={() => setCategoryFilter(pill.id)}
+              onClick={() => setCategoryFilter("ALL")}
               className={cn(
-                "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
-                categoryFilter === pill.id
-                  ? "border-[#635BDB] bg-[#F0EFFF] text-[#5148C9]"
-                  : "border-[#EAECF0] bg-white text-[#525866] hover:bg-[#F7F8FA]"
+                "rounded-full px-3 py-1 text-xs font-medium transition-all",
+                categoryFilter === "ALL"
+                  ? "bg-[#FBF2EC] text-[#9E4F1E] dark:border dark:border-[#E29763]/30 dark:bg-[#E29763]/[0.15] dark:text-[#F0B489]"
+                  : "text-[#737987] hover:text-[#20232B]"
               )}
             >
-              {pill.label}
+              All
             </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div className="relative w-48 sm:w-56">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search personal tasks..."
-              className="h-8 w-full rounded-md border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#635BDB] focus:outline-none"
-            />
+            <button
+              type="button"
+              onClick={() => setCategoryFilter("PINNED")}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-all",
+                categoryFilter === "PINNED"
+                  ? "bg-[#FBF2EC] text-[#9E4F1E] dark:border dark:border-[#E29763]/30 dark:bg-[#E29763]/[0.15] dark:text-[#F0B489]"
+                  : "text-[#737987] hover:text-[#20232B]"
+              )}
+            >
+              <Pin className="h-3 w-3" />
+              Pinned
+            </button>
           </div>
 
+          <Select
+            value={isCategoryPreset ? categoryFilter : "ALL"}
+            onValueChange={(v) => setCategoryFilter(v)}
+          >
+            <SelectTrigger className="h-8 w-auto min-w-[132px] text-xs">
+              <SelectValue placeholder="All Categories" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Categories</SelectItem>
+              {CATEGORIES.map((cat) => (
+                <SelectItem key={cat} value={cat}>
+                  {cat}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="h-8 w-[124px] text-xs">
-              <SelectValue placeholder="All Status" />
+            <SelectTrigger className="h-8 w-auto min-w-[124px] text-xs">
+              <SelectValue placeholder="All Statuses" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">All Statuses</SelectItem>
@@ -803,48 +870,55 @@ export function PersonalTasksClient({
             </SelectContent>
           </Select>
 
-          <div className="inline-flex rounded-md border border-[#EAECF0] bg-white p-0.5">
+          {(categoryFilter !== "ALL" || statusFilter !== "ALL" || search) && (
             <button
               type="button"
-              onClick={() => setView("list")}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-[4px] px-2.5 py-1 text-xs font-medium",
-                view === "list"
-                  ? "bg-[#F0EFFF] text-[#5148C9]"
-                  : "text-[#737987] hover:text-[#20232B]"
-              )}
+              onClick={() => {
+                setCategoryFilter("ALL");
+                setStatusFilter("ALL");
+                setSearch("");
+              }}
+              className="rounded-full px-2.5 py-1 text-xs font-medium text-[#B55E27] hover:bg-[#FBF2EC]"
             >
-              <List className="h-3.5 w-3.5" />
-              List
+              Reset
             </button>
+          )}
+        </div>
+
+        <div className="relative w-full sm:w-56">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF]" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search to-dos..."
+            className="dm-well h-8 w-full rounded-full border border-[#E2E6EE] bg-white pl-9 pr-7 text-xs focus:border-[#B55E27] dark:focus:border-[#E29763]/55 focus:outline-none"
+          />
+          {search && (
             <button
               type="button"
-              onClick={() => setView("board")}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-[4px] px-2.5 py-1 text-xs font-medium",
-                view === "board"
-                  ? "bg-[#F0EFFF] text-[#5148C9]"
-                  : "text-[#737987] hover:text-[#20232B]"
-              )}
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-[#9CA3AF] hover:text-[#20232B]"
             >
-              <Kanban className="h-3.5 w-3.5" />
-              Board
+              <X className="h-3 w-3" />
             </button>
-          </div>
+          )}
         </div>
       </div>
 
       {/* Main Content: List View or Board View */}
       {filteredTasks.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#D9DEE7] bg-white py-14 text-center">
-          <ListChecks className="mx-auto h-6 w-6 text-[#9CA3AF] mb-2" />
-          <p className="text-sm font-medium text-[#20232B]">
-            No personal tasks match your view
-          </p>
-          <p className="mt-1 text-xs text-[#737987]">
-            Use the quick capture bar above to add a personal to-do or focus goal.
-          </p>
-        </div>
+        <EmptyState
+          icon={
+            <LayeredListChecks
+              size={30}
+              className="h-7 w-7 text-[#B55E27] dark:text-[#E8A677]"
+            />
+          }
+          title="No personal tasks match your view"
+          description="Use the quick capture bar above to add a personal to-do or focus goal."
+        />
       ) : view === "list" ? (
         <div className="divide-y divide-[#EAECF0] rounded-lg border border-[#EAECF0] bg-white shadow-subtle overflow-hidden">
           {filteredTasks.map((task) => {
@@ -868,7 +942,7 @@ export function PersonalTasksClient({
                 className={cn(
                   "transition-colors",
                   task.isPinned && !isDone
-                    ? "bg-[#F0EFFF]/25"
+                    ? "bg-[#FBF2EC]/25"
                     : "bg-white hover:bg-[#F7F8FA]/80"
                 )}
               >
@@ -897,7 +971,7 @@ export function PersonalTasksClient({
                           status: isDone ? "TODO" : "DONE",
                         })
                       }
-                      className="mt-0.5 shrink-0 text-[#737987] hover:text-[#635BDB]"
+                      className="mt-0.5 shrink-0 text-[#737987] hover:text-[#B55E27]"
                     >
                       {isDone ? (
                         <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
@@ -913,7 +987,7 @@ export function PersonalTasksClient({
                           type="button"
                           onClick={() => openTaskDrawer(task)}
                           className={cn(
-                            "text-left text-[13.5px] font-medium hover:text-[#5148C9] transition-colors",
+                            "text-left text-[13.5px] font-medium hover:text-[#9E4F1E] transition-colors",
                             isDone
                               ? "line-through text-[#9CA3AF]"
                               : "text-[#20232B]"
@@ -924,7 +998,7 @@ export function PersonalTasksClient({
 
                         <span
                           className={cn(
-                            "rounded-[4px] border px-1.5 py-0.5 text-[10.5px] font-medium",
+                            "rounded-full border px-1.5 py-0.5 text-[10.5px] font-medium",
                             CATEGORY_STYLES[task.category] ||
                               CATEGORY_STYLES.General
                           )}
@@ -962,7 +1036,7 @@ export function PersonalTasksClient({
                       className={cn(
                         "rounded p-1 transition-colors",
                         task.isPinned
-                          ? "text-[#635BDB] bg-[#F0EFFF]"
+                          ? "text-[#B55E27] bg-[#FBF2EC]"
                           : "text-[#9CA3AF] hover:text-[#20232B] hover:bg-[#F3F4F6]"
                       )}
                       title={task.isPinned ? "Unpin" : "Pin to top"}
@@ -1246,7 +1320,7 @@ export function PersonalTasksClient({
             <>
               <div className="flex items-center justify-between border-b border-[#EAECF0] px-6 py-3.5">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded bg-[#F0EFFF] px-2 py-0.5 text-[11px] font-medium text-[#5148C9]">
+                  <span className="inline-flex items-center gap-1 rounded bg-[#FBF2EC] px-2 py-0.5 text-[11px] font-medium text-[#9E4F1E]">
                     <Lock className="h-3 w-3" />
                     Personal Task
                   </span>
@@ -1264,7 +1338,7 @@ export function PersonalTasksClient({
                     className={cn(
                       "h-8 w-8",
                       selectedTask.isPinned
-                        ? "text-[#635BDB] bg-[#F0EFFF]"
+                        ? "text-[#B55E27] bg-[#FBF2EC]"
                         : "text-[#737987]"
                     )}
                     onClick={() =>

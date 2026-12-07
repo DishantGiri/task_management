@@ -55,7 +55,7 @@ const projectBaseSchema = z.object({
     .regex(/^[A-Za-z0-9]+$/, "Only letters and numbers allowed")
     .transform((v) => v.toUpperCase()),
   description: z.string().max(5000).nullable().optional(),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default("#635BDB"),
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default("#B55E27"),
   status: z.enum(["PLANNING", "ACTIVE", "ON_HOLD", "COMPLETED", "ARCHIVED"]).default("ACTIVE"),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT", "MAYDAY"]).default("MEDIUM"),
   managerId: z.string().min(1, "Project manager is required"),
@@ -243,7 +243,7 @@ export const departmentUpdateSchema = z.object({
 
 export const tagCreateSchema = z.object({
   name: z.string().min(1, "Tag name is required").max(40),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default("#635BDB"),
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default("#B55E27"),
 });
 
 export const profileUpdateSchema = z.object({

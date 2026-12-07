@@ -56,8 +56,8 @@ function applyResolvedTheme(resolved: "light" | "dark") {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>("system");
-  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("light");
+  const [theme, setThemeState] = useState<ThemeMode>("dark");
+  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("dark");
   const isTransitioningRef = useRef(false);
   const activeAnimRef = useRef<Animation | null>(null);
 
@@ -83,7 +83,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const initial: ThemeMode =
         saved === "dark" || saved === "light" || saved === "system"
           ? saved
-          : "system";
+          : "dark";
       const resolved = resolveTheme(initial);
       setThemeState(initial);
       setResolvedTheme(resolved);

@@ -2,7 +2,12 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Loader2, Lock, ShieldCheck, UserCheck } from "lucide-react";
+import {
+  LayeredShieldCheck,
+  Loader2,
+  Lock,
+  UserCheck,
+} from "@/components/icons";
 import { toast } from "sonner";
 import { googleLoginAction } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
@@ -147,12 +152,12 @@ function LoginCard() {
         <Button
           type="button"
           variant="outline"
-          className="w-full h-10 gap-2.5 border-[#D5D9E2] bg-white text-[13.5px] font-medium text-[#20232B] hover:bg-[#F7F8FA]"
+          className="dm-pill w-full h-11 rounded-full gap-2.5 border-[#D5D9E2] bg-white text-[13.5px] font-medium text-[#20232B] hover:bg-[#F7F8FA]"
           onClick={handleGoogleSignIn}
           disabled={loading}
         >
           {loading ? (
-            <Loader2 className="h-4 w-4 animate-spin text-[#635BDB]" />
+            <Loader2 className="h-4 w-4 animate-spin text-[#B55E27]" />
           ) : (
             <svg className="h-4 w-4" viewBox="0 0 24 24">
               <path
@@ -180,23 +185,26 @@ function LoginCard() {
         <div className="pt-3 border-t border-[#EAECF0]">
           <Button
             type="button"
-            variant="ghost"
-            className="w-full h-9 gap-2 border border-dashed border-[#D5D9E2] bg-[#F7F8FA] text-xs font-medium text-[#525866] hover:border-[#635BDB]/50 hover:bg-[#F0EFFF]/60 hover:text-[#20232B]"
+            variant="default"
+            className="w-full h-10 rounded-full gap-2 text-xs font-medium"
             onClick={handleMockEmployeeLogin}
             disabled={loading || mockLoading}
           >
             {mockLoading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#635BDB]" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <UserCheck className="h-3.5 w-3.5 text-[#16A34A]" />
+              <UserCheck className="h-3.5 w-3.5" />
             )}
             {mockLoading ? "Signing in..." : "Mock Login as Test Employee"}
           </Button>
         </div>
 
-        <div className="rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-3 text-[11.5px] text-[#525866] space-y-1.5">
-          <div className="flex items-center gap-1.5 font-medium text-[#20232B]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#635BDB]" />
+        <div
+          data-kubai-trigger
+          className="dm-well rounded-xl border border-[#EAECF0] bg-[#F7F8FA] p-3.5 text-[11.5px] text-[#525866] space-y-1.5"
+        >
+          <div className="flex items-center gap-2 font-medium text-[#20232B]">
+            <LayeredShieldCheck size={20} className="h-5 w-5 text-[#B55E27] dark:text-[#E8A677]" />
             Admin-Controlled Workspace Access
           </div>
           <p className="text-[#737987] leading-relaxed">

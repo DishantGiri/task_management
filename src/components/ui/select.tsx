@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 const Select = SelectPrimitive.Root;
@@ -16,7 +16,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-9 w-full items-center justify-between rounded-md border border-[#E2E6EE] bg-white px-3 py-1.5 text-[13px] text-[#20232B] shadow-subtle placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#635BDB] focus:ring-2 focus:ring-[#635BDB]/15 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+      "dm-well flex h-9 w-full items-center justify-between rounded-full border border-[#E2E6EE] bg-white px-3.5 py-1.5 text-[13px] text-[#20232B] shadow-subtle placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#B55E27] dark:focus:border-[#E29763]/60 focus:ring-2 focus:ring-[#B55E27]/15 dark:focus:ring-[#E29763]/20 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
       className
     )}
     {...props}
@@ -37,7 +37,7 @@ const SelectContent = React.forwardRef<
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        "relative z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-md border border-[#EAECF0] bg-white text-[#20232B] shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+        "dm-card relative z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-[22px] border border-[#EAECF0] bg-white text-[#20232B] shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
         position === "popper" &&
           "data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1",
         className
@@ -66,14 +66,14 @@ const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex w-full cursor-pointer select-none items-center rounded-[4px] py-1.5 pl-7 pr-2 text-[13px] outline-none focus:bg-[#F7F8FA] focus:text-[#20232B] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      "relative flex w-full cursor-pointer select-none items-center rounded-[12px] py-1.5 pl-7 pr-2.5 text-[13px] outline-none focus:bg-[#F7F8FA] focus:text-[#20232B] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className
     )}
     {...props}
   >
     <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
       <SelectPrimitive.ItemIndicator>
-        <Check className="h-3.5 w-3.5 text-[#635BDB]" />
+        <Check className="h-3.5 w-3.5 text-[#B55E27]" />
       </SelectPrimitive.ItemIndicator>
     </span>
     <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>

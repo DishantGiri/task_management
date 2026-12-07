@@ -13,7 +13,7 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      "inline-flex h-9 items-center justify-center rounded-md border border-[#EAECF0] bg-[#F7F8FA] p-0.5 text-[#737987]",
+      "dm-well inline-flex h-10 items-center justify-center rounded-full border border-[#EAECF0] bg-[#F7F8FA] p-1 text-[#737987]",
       className
     )}
     {...props}
@@ -28,7 +28,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] px-3 py-1 text-xs font-medium transition-all focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-white data-[state=active]:text-[#20232B] data-[state=active]:shadow-subtle dark:data-[state=active]:bg-[#2D3340] dark:data-[state=active]:text-[#F1F4F9]",
+      "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-all focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-white data-[state=active]:text-[#20232B] data-[state=active]:shadow-subtle dark:data-[state=active]:bg-[#1C1F26] dark:data-[state=active]:text-[#F0B489] dark:data-[state=active]:border dark:data-[state=active]:border-white/[0.09] dark:data-[state=active]:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_4px_12px_-4px_rgba(0,0,0,0.7)]",
       className
     )}
     {...props}

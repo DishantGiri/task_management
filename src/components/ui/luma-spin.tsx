@@ -7,8 +7,8 @@ export function LumaSpin({ className }: { className?: string }) {
       role="status"
       aria-label="Loading"
     >
-      <span className="absolute rounded-[50px] animate-luma-loader shadow-[inset_0_0_0_3px] shadow-[#635BDB]" />
-      <span className="absolute rounded-[50px] animate-luma-loader luma-animation-delay shadow-[inset_0_0_0_3px] shadow-[#635BDB]/75" />
+      <span className="absolute rounded-[50px] animate-luma-loader shadow-[inset_0_0_0_3px] shadow-[#B55E27]" />
+      <span className="absolute rounded-[50px] animate-luma-loader luma-animation-delay shadow-[inset_0_0_0_3px] shadow-[#B55E27]/75" />
     </div>
   );
 }
