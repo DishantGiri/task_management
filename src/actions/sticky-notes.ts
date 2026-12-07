@@ -11,6 +11,9 @@ const createStickySchema = z.object({
   title: z.string().max(120).optional(),
   content: z.string().max(10000).optional(),
   color: z.enum(STICKY_COLORS).default("amber"),
+  posX: z.number().int().min(0).max(5000).optional(),
+  posY: z.number().int().min(0).max(10000).optional(),
+  zIndex: z.number().int().min(1).max(100000).optional(),
 });
 
 const updateStickySchema = z.object({
@@ -19,6 +22,9 @@ const updateStickySchema = z.object({
   content: z.string().max(10000).optional(),
   color: z.enum(STICKY_COLORS).optional(),
   isPinned: z.boolean().optional(),
+  posX: z.number().int().min(0).max(5000).optional(),
+  posY: z.number().int().min(0).max(10000).optional(),
+  zIndex: z.number().int().min(1).max(100000).optional(),
 });
 
 export async function createStickyNoteAction(values?: unknown) {
@@ -29,10 +35,16 @@ export async function createStickyNoteAction(values?: unknown) {
       return { error: "Invalid sticky note data." };
     }
 
-    const minPos = await prisma.stickyNote.aggregate({
-      where: { userId: user.id },
-      _min: { position: true },
-    });
+    const [minPos, maxZ] = await Promise.all([
+      prisma.stickyNote.aggregate({
+        where: { userId: user.id },
+        _min: { position: true },
+      }),
+      prisma.stickyNote.aggregate({
+        where: { userId: user.id },
+        _max: { zIndex: true },
+      }),
+    ]);
 
     const note = await prisma.stickyNote.create({
       data: {
@@ -41,6 +53,9 @@ export async function createStickyNoteAction(values?: unknown) {
         content: parsed.data.content || "",
         color: parsed.data.color,
         position: (minPos._min.position ?? 1) - 1,
+        posX: parsed.data.posX ?? null,
+        posY: parsed.data.posY ?? null,
+        zIndex: parsed.data.zIndex ?? (maxZ._max.zIndex ?? 0) + 1,
       },
     });
 
@@ -54,6 +69,9 @@ export async function createStickyNoteAction(values?: unknown) {
         color: note.color as (typeof STICKY_COLORS)[number],
         isPinned: note.isPinned,
         position: note.position,
+        posX: note.posX,
+        posY: note.posY,
+        zIndex: note.zIndex,
         createdAt: note.createdAt.toISOString(),
         updatedAt: note.updatedAt.toISOString(),
       },
@@ -90,6 +108,9 @@ export async function updateStickyNoteAction(values: unknown) {
     if (parsed.data.color !== undefined) updateData.color = parsed.data.color;
     if (parsed.data.isPinned !== undefined)
       updateData.isPinned = parsed.data.isPinned;
+    if (parsed.data.posX !== undefined) updateData.posX = parsed.data.posX;
+    if (parsed.data.posY !== undefined) updateData.posY = parsed.data.posY;
+    if (parsed.data.zIndex !== undefined) updateData.zIndex = parsed.data.zIndex;
 
     const updated = await prisma.stickyNote.update({
       where: { id: existing.id },
@@ -128,18 +149,23 @@ export async function deleteStickyNoteAction(id: string) {
   }
 }
 
-export async function reorderStickyNotesAction(orderedIds: string[]) {
+export async function saveStickyLayoutAction(
+  items: { id: string; posX: number; posY: number; zIndex: number }[]
+) {
   try {
     const user = await requireAuth();
-    const cleanIds = Array.from(new Set(orderedIds.filter(Boolean)));
-    if (cleanIds.length === 0) return { success: true };
+    if (items.length === 0) return { success: true };
 
-    // Verify all IDs belong to this user and update positions atomically
     await prisma.$transaction(
-      cleanIds.map((id, index) =>
+      items.map((item, idx) =>
         prisma.stickyNote.updateMany({
-          where: { id, userId: user.id },
-          data: { position: index },
+          where: { id: item.id, userId: user.id },
+          data: {
+            posX: Math.max(0, Math.round(item.posX)),
+            posY: Math.max(0, Math.round(item.posY)),
+            zIndex: Math.max(1, Math.round(item.zIndex)),
+            position: idx,
+          },
         })
       )
     );
@@ -147,6 +173,6 @@ export async function reorderStickyNotesAction(orderedIds: string[]) {
     revalidatePath("/sticky-notes");
     return { success: true };
   } catch {
-    return { error: "Failed to save sticky note positions." };
+    return { error: "Failed to save sticky note layout." };
   }
 }

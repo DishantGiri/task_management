@@ -44,44 +44,26 @@ export async function requestDesktopNotificationPermission(): Promise<DesktopPer
   }
 }
 
+let cachedNotificationAudio: HTMLAudioElement | null = null;
+
 /**
- * Plays a gentle, modern two-tone notification chime via Web Audio API.
- * Silently no-ops if AudioContext is unavailable or blocked before user gesture.
+ * Plays /notification.mp3 when a new notification arrives.
+ * Silently no-ops if browser autoplay policy blocks audio before user interaction.
  */
 export function playNotificationChime(): void {
   if (typeof window === "undefined") return;
   try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
-
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-
-    const playTone = (freq: number, start: number, duration: number) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.06, start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + duration);
-    };
-
-    playTone(880, now, 0.14); // A5
-    playTone(1174.66, now + 0.09, 0.22); // D6
-
-    setTimeout(() => {
-      ctx.close().catch(() => {});
-    }, 500);
+    if (!cachedNotificationAudio) {
+      cachedNotificationAudio = new Audio("/notification.mp3");
+      cachedNotificationAudio.preload = "auto";
+      cachedNotificationAudio.volume = 0.75;
+    }
+    cachedNotificationAudio.currentTime = 0;
+    void cachedNotificationAudio.play().catch(() => {
+      // ignore browser autoplay restriction before first user gesture
+    });
   } catch {
-    // ignore audio restrictions
+    // ignore audio errors
   }
 }
 

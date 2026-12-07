@@ -16,7 +16,7 @@ import { startOfDay, subDays, format } from "date-fns";
 
 export const getPersonalTasks = cache(
   async (userId: string): Promise<PersonalTaskItem[]> => {
-    return withCache(`meridian:personal:${userId}`, 60, async () => {
+    return withCache(`meridian:personal:v2:${userId}`, 60, async () => {
       const rows = await prisma.personalTask.findMany({
         where: { userId },
         orderBy: [
@@ -46,6 +46,7 @@ export const getPersonalTasks = cache(
           priority: row.priority,
           category: row.category,
           dueDate: row.dueDate?.toISOString() ?? null,
+          reminderAt: row.reminderAt?.toISOString() ?? null,
           isPinned: row.isPinned,
           checklist,
           completedAt: row.completedAt?.toISOString() ?? null,

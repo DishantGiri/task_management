@@ -55,6 +55,7 @@ export async function createPersonalTaskAction(values: unknown) {
         priority: data.priority,
         category: data.category.trim() || "General",
         dueDate: data.dueDate ? new Date(data.dueDate) : null,
+        reminderAt: data.reminderAt ? new Date(data.reminderAt) : null,
         isPinned: data.isPinned,
         checklist: data.checklist as unknown as Prisma.InputJsonValue,
         completedAt: data.status === "DONE" ? new Date() : null,
@@ -69,6 +70,7 @@ export async function createPersonalTaskAction(values: unknown) {
         ...created,
         checklist: parseChecklist(created.checklist),
         dueDate: created.dueDate?.toISOString() ?? null,
+        reminderAt: created.reminderAt?.toISOString() ?? null,
         completedAt: created.completedAt?.toISOString() ?? null,
         createdAt: created.createdAt.toISOString(),
         updatedAt: created.updatedAt.toISOString(),
@@ -113,6 +115,12 @@ export async function updatePersonalTaskAction(values: unknown) {
       updatePayload.category = data.category.trim() || "General";
     if (data.dueDate !== undefined) {
       updatePayload.dueDate = data.dueDate ? new Date(data.dueDate) : null;
+    }
+    if (data.reminderAt !== undefined) {
+      updatePayload.reminderAt = data.reminderAt
+        ? new Date(data.reminderAt)
+        : null;
+      updatePayload.reminderSentAt = null;
     }
     if (data.isPinned !== undefined) updatePayload.isPinned = data.isPinned;
     if (data.checklist !== undefined) {

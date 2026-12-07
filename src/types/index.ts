@@ -83,6 +83,7 @@ export interface TaskListItem {
   startDate: string | null;
   dueDate: string | null;
   completedAt: string | null;
+  reminderAt?: string | null;
   qaBypassed?: boolean;
   qaBypassedAt?: string | null;
   qaBypassReason?: string | null;
@@ -223,6 +224,7 @@ export interface PersonalTaskItem {
   priority: Priority;
   category: string;
   dueDate: string | null;
+  reminderAt?: string | null;
   isPinned: boolean;
   checklist: PersonalChecklistItem[];
   completedAt: string | null;

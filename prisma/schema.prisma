@@ -135,20 +135,23 @@ model PersonalTask {
   notes       String?    @db.Text
   status      TaskStatus @default(TODO)
   priority    Priority   @default(MEDIUM)
-  category    String     @default("General")
-  dueDate     DateTime?
-  isPinned    Boolean    @default(false)
-  checklist   Json?
-  completedAt DateTime?
-  userId      String
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  category       String     @default("General")
+  dueDate        DateTime?
+  reminderAt     DateTime?
+  reminderSentAt DateTime?
+  isPinned       Boolean    @default(false)
+  checklist      Json?
+  completedAt    DateTime?
+  userId         String
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, status])
   @@index([userId, isPinned])
   @@index([userId, dueDate])
+  @@index([reminderAt])
 }
 
 model PersonalNote {
@@ -188,6 +191,9 @@ model StickyNote {
   color     String   @default("amber") @db.VarChar(24)
   isPinned  Boolean  @default(false)
   position  Int      @default(0)
+  posX      Int?
+  posY      Int?
+  zIndex    Int      @default(1)
   userId    String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -251,6 +257,8 @@ model Task {
   startDate              DateTime?
   dueDate                DateTime?
   completedAt            DateTime?
+  reminderAt             DateTime?
+  reminderSentAt         DateTime?
   deadlineReminderSentAt DateTime?
   qaBypassed             Boolean    @default(false)
   qaBypassedAt   DateTime?
@@ -290,6 +298,7 @@ model Task {
   @@index([creatorId])
   @@index([milestoneId])
   @@index([qaBypassed])
+  @@index([reminderAt])
 }
 
 model Milestone {

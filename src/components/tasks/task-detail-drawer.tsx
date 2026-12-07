@@ -64,6 +64,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
+import { ReminderPicker } from "@/components/shared/reminder-picker";
 import {
   BlockerPicker,
   type BlockerCandidate,
@@ -1274,6 +1275,36 @@ export function TaskDetailDrawer({
                       align="end"
                       onChange={setDraftDueDate}
                       className="h-8 w-[150px] text-xs"
+                    />
+                  </div>
+
+                  {/* Scheduled Reminder (Email & Web App) */}
+                  <div className="flex items-center justify-between gap-2 sm:col-span-2 pt-1 border-t border-[#EAECF0]">
+                    <span className="text-xs text-[#737987]">
+                      Reminder (Email &amp; Web App)
+                    </span>
+                    <ReminderPicker
+                      value={task.reminderAt ?? null}
+                      dueDate={draftDueDate || task.dueDate}
+                      disabled={!canUpdateStatus}
+                      onChange={async (nextIso) => {
+                        const res = await updateTaskAction({
+                          id: task.id,
+                          reminderAt: nextIso,
+                        });
+                        if (res.error) {
+                          toast.error(res.error);
+                          return;
+                        }
+                        setTask((prev) =>
+                          prev ? { ...prev, reminderAt: nextIso } : prev
+                        );
+                        toast.success(
+                          nextIso
+                            ? "Reminder set (will notify via Email & Web App)"
+                            : "Reminder cleared"
+                        );
+                      }}
                     />
                   </div>
                 </div>

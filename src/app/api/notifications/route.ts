@@ -4,6 +4,7 @@ import {
   getCurrentUser,
   syncUpcomingDeadlineNotifications,
 } from "@/lib/permissions";
+import { processDueCustomReminders } from "@/lib/notifications/process-reminders";
 
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
@@ -11,8 +12,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // Non-blocking background sync so API responds immediately
-  void syncUpcomingDeadlineNotifications(user.id).catch(() => {});
+  // Non-blocking background sync + due custom reminders (fires both Web App & Email)
+  void Promise.all([
+    syncUpcomingDeadlineNotifications(user.id),
+    processDueCustomReminders({ userId: user.id, respectThrottle: true }),
+  ]).catch(() => {});
 
   const { searchParams } = new URL(request.url);
   const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));

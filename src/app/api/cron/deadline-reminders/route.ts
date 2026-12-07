@@ -3,6 +3,7 @@ import { addHours, format } from "date-fns";
 import { prisma } from "@/lib/prisma";
 import { createNotification, getCurrentUser } from "@/lib/permissions";
 import { sendDeadlineReminderEmail } from "@/lib/email";
+import { processDueCustomReminders } from "@/lib/notifications/process-reminders";
 
 const APP_BASE_URL =
   process.env.NEXT_PUBLIC_APP_URL ||
@@ -108,11 +109,14 @@ async function runDeadlineReminders(request: NextRequest) {
     });
   }
 
+  const customReminders = await processDueCustomReminders();
+
   return NextResponse.json({
     ok: true,
     checked: dueSoonTasks.length,
     sent: results.filter((r) => r.sent).length,
     failed: results.filter((r) => !r.sent).length,
+    customReminders,
     results,
   });
 }

@@ -24,6 +24,9 @@ export default async function StickyNotesPage() {
       : "amber") as StickyColor,
     isPinned: n.isPinned,
     position: n.position,
+    posX: n.posX,
+    posY: n.posY,
+    zIndex: n.zIndex,
     createdAt: n.createdAt.toISOString(),
     updatedAt: n.updatedAt.toISOString(),
   }));

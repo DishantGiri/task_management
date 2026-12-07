@@ -212,6 +212,7 @@ export const taskUpdateSchema = z.object({
       message: "Start date cannot be in the past",
     }),
   dueDate: z.string().nullable().optional(),
+  reminderAt: z.string().nullable().optional(),
   position: z.number().int().min(0).optional(),
   forceBlockedOverride: z.boolean().optional(),
 });
@@ -275,6 +276,7 @@ export const personalTaskCreateSchema = z.object({
     .refine(isNotPastDate, {
       message: "Due date cannot be in the past",
     }),
+  reminderAt: z.string().nullable().optional(),
   isPinned: z.boolean().default(false),
   checklist: z.array(personalChecklistItemSchema).default([]),
 });
@@ -287,6 +289,7 @@ export const personalTaskUpdateSchema = z.object({
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).optional(),
   category: z.string().min(1).max(40).optional(),
   dueDate: z.string().nullable().optional(),
+  reminderAt: z.string().nullable().optional(),
   isPinned: z.boolean().optional(),
   checklist: z.array(personalChecklistItemSchema).optional(),
 });

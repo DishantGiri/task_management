@@ -65,6 +65,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
+import { ReminderPicker } from "@/components/shared/reminder-picker";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
@@ -1019,11 +1020,11 @@ export function PersonalTasksClient({
                       </div>
                     )}
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-1 max-w-md">
                       {task.checklist.map((item) => (
                         <div
                           key={item.id}
-                          className="group flex items-center justify-between gap-2 rounded px-2 py-1 hover:bg-white text-xs"
+                          className="group flex items-center justify-between gap-2 rounded-md px-2 py-1 hover:bg-white text-xs"
                         >
                           <button
                             type="button"
@@ -1053,10 +1054,11 @@ export function PersonalTasksClient({
                             onClick={() =>
                               handleRemoveChecklistItem(task.id, item.id)
                             }
-                            className="opacity-0 group-hover:opacity-100 text-[#9CA3AF] hover:text-red-600"
-                            title="Remove step"
+                            className="shrink-0 rounded p-1 text-[#9CA3AF] hover:bg-red-50 hover:text-red-600 transition-colors"
+                            title="Delete step"
+                            aria-label="Delete step"
                           >
-                            <X className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       ))}
@@ -1375,6 +1377,26 @@ export function PersonalTasksClient({
                         })
                       }
                       className="h-8 w-[150px] text-xs bg-white"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 sm:col-span-2">
+                    <span className="text-xs text-[#737987]">
+                      Reminder (Email &amp; Web App)
+                    </span>
+                    <ReminderPicker
+                      value={selectedTask.reminderAt ?? null}
+                      dueDate={selectedTask.dueDate}
+                      onChange={async (nextIso) => {
+                        await handleUpdateTask(selectedTask.id, {
+                          reminderAt: nextIso,
+                        });
+                        toast.success(
+                          nextIso
+                            ? "Reminder set (will notify via Email & Web App)"
+                            : "Reminder cleared"
+                        );
+                      }}
                     />
                   </div>
                 </div>

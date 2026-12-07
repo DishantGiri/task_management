@@ -1,29 +1,13 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
-  DndContext,
-  DragEndEvent,
-  KeyboardSensor,
-  PointerSensor,
-  TouchSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  arrayMove,
-  rectSortingStrategy,
-  sortableKeyboardCoordinates,
-  useSortable,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import {
-  GripVertical,
+  Check,
+  LayoutGrid,
   Loader2,
   Lock,
+  Pencil,
   Pin,
   Plus,
   Search,
@@ -34,7 +18,7 @@ import { toast } from "sonner";
 import {
   createStickyNoteAction,
   deleteStickyNoteAction,
-  reorderStickyNotesAction,
+  saveStickyLayoutAction,
   updateStickyNoteAction,
 } from "@/actions/sticky-notes";
 import { cn, formatRelativeTime } from "@/lib/utils";
@@ -49,9 +33,16 @@ export interface StickyNoteItem {
   color: StickyColor;
   isPinned: boolean;
   position: number;
+  posX: number | null;
+  posY: number | null;
+  zIndex: number;
   createdAt: string;
   updatedAt: string;
 }
+
+const NOTE_WIDTH = 272;
+const NOTE_HEIGHT = 292;
+const CANVAS_PAD = 20;
 
 const PAPER_REST_PATH =
   "M20 18 L380 18 L380 498 C260 506 140 510 20 502 Z";
@@ -129,50 +120,59 @@ const COLOR_STYLES: Record<
 
 const COLOR_KEYS: StickyColor[] = ["amber", "rose", "sky", "mint", "lavender"];
 
-function StickyCard({
+function computeFallbackCoords(index: number, canvasWidth: number) {
+  const cols = Math.max(1, Math.floor((canvasWidth - CANVAS_PAD) / (NOTE_WIDTH + 24)));
+  const col = index % cols;
+  const row = Math.floor(index / cols);
+  return {
+    x: CANVAS_PAD + col * (NOTE_WIDTH + 24),
+    y: CANVAS_PAD + row * (NOTE_HEIGHT + 24),
+  };
+}
+
+function FreeformStickyCard({
   note,
-  dragDisabled = false,
+  x,
+  y,
+  autoEdit = false,
+  canvasRef,
+  onBringToFront,
+  onMoveLive,
+  onMoveCommit,
   onChangeLocal,
   onTogglePin,
   onChangeColor,
   onDelete,
 }: {
   note: StickyNoteItem;
-  dragDisabled?: boolean;
+  x: number;
+  y: number;
+  autoEdit?: boolean;
+  canvasRef: React.RefObject<HTMLDivElement | null>;
+  onBringToFront: (id: string) => number;
+  onMoveLive: (id: string, nextX: number, nextY: number) => void;
+  onMoveCommit: (id: string, nextX: number, nextY: number, zIndex: number) => void;
   onChangeLocal: (id: string, patch: Partial<StickyNoteItem>) => void;
   onTogglePin: (note: StickyNoteItem) => void;
   onChangeColor: (note: StickyNoteItem, color: StickyColor) => void;
   onDelete: (note: StickyNoteItem) => void;
 }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: note.id, disabled: dragDisabled });
-
-  const dndStyle = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
-
   const paperId = useId();
   const curlId = useId();
   const [title, setTitle] = useState(note.title);
   const [content, setContent] = useState(note.content);
+  const [isEditing, setIsEditing] = useState(autoEdit);
+  const [dragging, setDragging] = useState(false);
   const lastSavedRef = useRef({ title: note.title, content: note.content });
   const style = COLOR_STYLES[note.color] || COLOR_STYLES.amber;
 
-  // Sync external updates (e.g. initial mount)
   useEffect(() => {
     setTitle(note.title);
     setContent(note.content);
     lastSavedRef.current = { title: note.title, content: note.content };
   }, [note.id]);
 
-  // Silent 800ms auto-save when title or content actually changed
+  // Silent 800ms auto-save when title or content changes
   useEffect(() => {
     if (
       title === lastSavedRef.current.title &&
@@ -200,13 +200,73 @@ function StickyCard({
     return () => clearTimeout(timer);
   }, [title, content, note.id, onChangeLocal]);
 
+  const startDrag = (e: React.PointerEvent) => {
+    const target = e.target as HTMLElement;
+    // Never hijack clicks on action buttons or while actively editing text
+    if (target.closest("button")) {
+      onBringToFront(note.id);
+      return;
+    }
+    if (isEditing && target.closest("input, textarea")) {
+      onBringToFront(note.id);
+      return;
+    }
+
+    e.preventDefault();
+    const newZ = onBringToFront(note.id);
+    const startClientX = e.clientX;
+    const startClientY = e.clientY;
+    const originX = x;
+    const originY = y;
+    let latestX = originX;
+    let latestY = originY;
+    let moved = false;
+
+    setDragging(true);
+
+    const onPointerMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startClientX;
+      const dy = ev.clientY - startClientY;
+      if (!moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+      moved = true;
+
+      const canvasWidth = canvasRef.current?.clientWidth || 1200;
+      const maxX = Math.max(8, canvasWidth - NOTE_WIDTH - 8);
+      latestX = Math.round(Math.min(Math.max(8, originX + dx), maxX));
+      latestY = Math.round(Math.max(8, originY + dy));
+      onMoveLive(note.id, latestX, latestY);
+    };
+
+    const onPointerUp = () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+      setDragging(false);
+      if (moved) {
+        onMoveCommit(note.id, latestX, latestY, newZ);
+      }
+    };
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+  };
+
   return (
     <div
-      ref={setNodeRef}
-      style={dndStyle}
+      onPointerDown={startDrag}
+      style={{
+        position: "absolute",
+        left: x,
+        top: y,
+        width: NOTE_WIDTH,
+        height: NOTE_HEIGHT,
+        zIndex: dragging ? note.zIndex + 1000 : note.zIndex,
+        touchAction: "none",
+      }}
       className={cn(
-        "relative min-h-[285px] w-full",
-        isDragging && "z-30 opacity-90"
+        "select-none",
+        dragging ? "cursor-grabbing" : "cursor-grab"
       )}
     >
       <motion.div
@@ -218,15 +278,15 @@ function StickyCard({
           perspective: 900,
         }}
         initial="rest"
-        animate="rest"
-        whileHover={isDragging ? undefined : "hover"}
+        animate={dragging ? "hover" : "rest"}
+        whileHover={dragging ? undefined : "hover"}
       >
         <motion.div
           variants={{
-            rest: { rotate: -1.5, y: 0 },
-            hover: { rotate: 1, y: -8 },
+            rest: { rotate: -1.5, y: 0, scale: 1 },
+            hover: { rotate: dragging ? 1.5 : 1, y: dragging ? -10 : -7, scale: dragging ? 1.03 : 1 },
           }}
-          transition={{ type: "spring", stiffness: 180, damping: 18 }}
+          transition={{ type: "spring", stiffness: 200, damping: 18 }}
           style={{
             width: "100%",
             height: "100%",
@@ -240,7 +300,7 @@ function StickyCard({
           <motion.div
             variants={{
               rest: { opacity: 0.22, x: 8, y: 0, scaleX: 0.82, scaleY: 0.55 },
-              hover: { opacity: 0.34, x: 18, y: 0, scaleX: 1, scaleY: 0.68 },
+              hover: { opacity: 0.36, x: 18, y: 4, scaleX: 1, scaleY: 0.7 },
             }}
             transition={{ type: "spring", stiffness: 180, damping: 18 }}
             style={{
@@ -250,7 +310,7 @@ function StickyCard({
               width: "58%",
               height: "11%",
               borderRadius: "50%",
-              background: "rgba(0,0,0,0.32)",
+              background: "rgba(0,0,0,0.34)",
               filter: "blur(14px)",
               zIndex: 0,
               pointerEvents: "none",
@@ -270,8 +330,9 @@ function StickyCard({
               overflow: "visible",
               zIndex: 1,
               pointerEvents: "none",
-              filter:
-                "drop-shadow(0px 6px 6px rgba(0,0,0,0.08)) drop-shadow(0px 14px 14px rgba(0,0,0,0.08))",
+              filter: dragging
+                ? "drop-shadow(0px 14px 20px rgba(0,0,0,0.18))"
+                : "drop-shadow(0px 6px 6px rgba(0,0,0,0.08)) drop-shadow(0px 14px 14px rgba(0,0,0,0.08))",
             }}
           >
             <defs>
@@ -304,30 +365,58 @@ function StickyCard({
           </svg>
 
           {/* Interactive Note Content Layer */}
-          <div className="relative z-[2] flex h-full flex-col justify-between px-7 pt-6 pb-7 text-[#18181B]">
-            <div className="space-y-2 flex-1 flex flex-col">
+          <div
+            onDoubleClick={() => {
+              onBringToFront(note.id);
+              setIsEditing(true);
+            }}
+            className="sticky-paper-note relative z-[2] flex h-full flex-col justify-between px-6 pt-5 pb-7 text-[#111827]"
+          >
+            <div className="space-y-1.5 flex-1 flex flex-col min-h-0">
               <div className="flex items-start justify-between gap-1.5">
-                {!dragDisabled && (
+                {isEditing ? (
+                  <input
+                    type="text"
+                    value={title}
+                    maxLength={120}
+                    autoFocus
+                    onFocus={() => onBringToFront(note.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") setIsEditing(false);
+                    }}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="Title..."
+                    className="w-full bg-transparent text-[14.5px] font-semibold text-[#111827] placeholder:text-black/40 focus:outline-none select-text cursor-text"
+                  />
+                ) : (
+                  <p className="w-full truncate text-[14.5px] font-semibold text-[#111827]">
+                    {title.trim() || (
+                      <span className="font-normal opacity-45">Untitled</span>
+                    )}
+                  </p>
+                )}
+
+                <div className="flex items-center gap-0.5 shrink-0">
                   <button
                     type="button"
-                    {...attributes}
-                    {...listeners}
-                    title="Drag to reorder"
-                    aria-label="Drag to reorder sticky note"
-                    className="mt-0.5 -ml-1.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-black/45 hover:bg-black/10 hover:text-black cursor-grab active:cursor-grabbing touch-none"
+                    onClick={() => {
+                      onBringToFront(note.id);
+                      setIsEditing((v) => !v);
+                    }}
+                    className={cn(
+                      "inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors hover:bg-black/10",
+                      isEditing
+                        ? "bg-black/10 text-[#16A34A]"
+                        : "text-black/55 opacity-75 group-hover:opacity-100"
+                    )}
+                    title={isEditing ? "Done editing" : "Edit sticky note"}
                   >
-                    <GripVertical className="h-3.5 w-3.5" />
+                    {isEditing ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : (
+                      <Pencil className="h-3 w-3" />
+                    )}
                   </button>
-                )}
-                <input
-                  type="text"
-                  value={title}
-                  maxLength={120}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Title..."
-                  className="w-full bg-transparent text-[15px] font-semibold text-[#050505] placeholder:text-black/40 focus:outline-none"
-                />
-                <div className="flex items-center gap-0.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => onTogglePin(note)}
@@ -352,12 +441,26 @@ function StickyCard({
                 </div>
               </div>
 
-              <textarea
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                placeholder="Jot down a quick thought, reminder, or snippet..."
-                className="flex-1 w-full resize-none bg-transparent text-[13.5px] leading-[1.45] text-[#18181B] placeholder:text-black/40 focus:outline-none min-h-[150px]"
-              />
+              {isEditing ? (
+                <textarea
+                  value={content}
+                  onFocus={() => onBringToFront(note.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setIsEditing(false);
+                  }}
+                  onChange={(e) => setContent(e.target.value)}
+                  placeholder="Jot down a quick thought, reminder, or snippet..."
+                  className="flex-1 w-full resize-none bg-transparent text-[13px] leading-[1.45] text-[#111827] placeholder:text-black/40 focus:outline-none select-text cursor-text"
+                />
+              ) : (
+                <div className="flex-1 w-full overflow-y-auto whitespace-pre-wrap break-words text-[13px] leading-[1.45] text-[#111827]">
+                  {content.trim() || (
+                    <span className="opacity-45">
+                      Click the edit icon or double-click to write...
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Bottom Row: Color Swatches + Timestamp */}
@@ -378,13 +481,12 @@ function StickyCard({
                     className={cn(
                       "h-3.5 w-3.5 rounded-full transition-transform hover:scale-110 border border-black/15",
                       COLOR_STYLES[c].swatch,
-                      note.color === c &&
-                        "ring-2 ring-offset-1 ring-black/60"
+                      note.color === c && "ring-2 ring-offset-1 ring-black/60"
                     )}
                   />
                 ))}
               </div>
-              <span className="text-[10.5px] text-black/50">
+              <span className="text-[10px] text-black/50">
                 {formatRelativeTime(note.updatedAt)}
               </span>
             </div>
@@ -400,33 +502,134 @@ export function StickyNotesBoard({
 }: {
   initialNotes: StickyNoteItem[];
 }) {
-  const [notes, setNotes] = useState<StickyNoteItem[]>(initialNotes);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
+  const [notes, setNotes] = useState<StickyNoteItem[]>(() =>
+    initialNotes.map((n, idx) => {
+      if (n.posX !== null && n.posY !== null) return n;
+      const fallback = computeFallbackCoords(idx, 1180);
+      return { ...n, posX: fallback.x, posY: fallback.y };
+    })
+  );
   const [selectedColor, setSelectedColor] = useState<StickyColor>("amber");
   const [colorFilter, setColorFilter] = useState<"ALL" | StickyColor>("ALL");
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
+  const [newlyCreatedId, setNewlyCreatedId] = useState<string | null>(null);
+
+  const getNextZ = useCallback(
+    (list: StickyNoteItem[]) =>
+      list.reduce((max, n) => Math.max(max, n.zIndex || 1), 1) + 1,
+    []
+  );
+
+  const handleBringToFront = useCallback((id: string) => {
+    let assignedZ = 1;
+    setNotes((prev) => {
+      const maxZ = prev.reduce((m, n) => Math.max(m, n.zIndex || 1), 1);
+      const target = prev.find((n) => n.id === id);
+      if (target && target.zIndex >= maxZ) {
+        assignedZ = target.zIndex;
+        return prev;
+      }
+      assignedZ = maxZ + 1;
+      return prev.map((n) => (n.id === id ? { ...n, zIndex: assignedZ } : n));
+    });
+    return assignedZ;
+  }, []);
+
+  const handleMoveLive = useCallback((id: string, nextX: number, nextY: number) => {
+    setNotes((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, posX: nextX, posY: nextY } : n))
+    );
+  }, []);
+
+  const handleMoveCommit = useCallback(
+    async (id: string, nextX: number, nextY: number, zIndex: number) => {
+      const res = await updateStickyNoteAction({
+        id,
+        posX: nextX,
+        posY: nextY,
+        zIndex,
+      });
+      if (res.error) {
+        toast.error(res.error);
+      }
+    },
+    []
+  );
 
   const handleCreate = async (colorOverride?: StickyColor) => {
     setCreating(true);
     const color = colorOverride || selectedColor;
+    const canvasWidth = canvasRef.current?.clientWidth || 1000;
+    const cascadeOffset = (notes.length % 7) * 28;
+    const startX = Math.min(
+      Math.max(CANVAS_PAD, CANVAS_PAD + cascadeOffset),
+      Math.max(CANVAS_PAD, canvasWidth - NOTE_WIDTH - CANVAS_PAD)
+    );
+    const startY = CANVAS_PAD + cascadeOffset;
+    const nextZ = getNextZ(notes);
+
     const res = await createStickyNoteAction({
       title: "",
       content: "",
       color,
+      posX: startX,
+      posY: startY,
+      zIndex: nextZ,
     });
     setCreating(false);
     if (res.error || !res.note) {
       toast.error(res.error || "Could not create sticky note");
       return;
     }
-    setNotes((prev) => [res.note!, ...prev]);
+    setNewlyCreatedId(res.note!.id);
+    setNotes((prev) => [
+      ...prev,
+      {
+        ...res.note!,
+        posX: res.note!.posX ?? startX,
+        posY: res.note!.posY ?? startY,
+        zIndex: res.note!.zIndex ?? nextZ,
+      },
+    ]);
   };
 
-  const handleChangeLocal = (id: string, patch: Partial<StickyNoteItem>) => {
-    setNotes((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, ...patch } : n))
+  const handleTidyGrid = async () => {
+    if (notes.length === 0) return;
+    const canvasWidth = canvasRef.current?.clientWidth || 1180;
+    const sorted = [...notes].sort((a, b) => {
+      if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+      return a.zIndex - b.zIndex;
+    });
+    const laidOut = sorted.map((n, idx) => {
+      const pos = computeFallbackCoords(idx, canvasWidth);
+      return { ...n, posX: pos.x, posY: pos.y, zIndex: idx + 1 };
+    });
+    setNotes(laidOut);
+    const res = await saveStickyLayoutAction(
+      laidOut.map((n) => ({
+        id: n.id,
+        posX: n.posX ?? CANVAS_PAD,
+        posY: n.posY ?? CANVAS_PAD,
+        zIndex: n.zIndex,
+      }))
     );
+    if (res.error) {
+      toast.error(res.error);
+    } else {
+      toast.success("Sticky notes tidied into a neat grid");
+    }
   };
+
+  const handleChangeLocal = useCallback(
+    (id: string, patch: Partial<StickyNoteItem>) => {
+      setNotes((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, ...patch } : n))
+      );
+    },
+    []
+  );
 
   const handleTogglePin = async (note: StickyNoteItem) => {
     const nextPinned = !note.isPinned;
@@ -467,64 +670,31 @@ export function StickyNotesBoard({
     toast.success("Sticky note deleted");
   };
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 150, tolerance: 5 },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  );
-
-  const isFiltered = colorFilter !== "ALL" || search.trim() !== "";
-
   const filteredNotes = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return [...notes]
-      .filter((n) => {
-        if (colorFilter !== "ALL" && n.color !== colorFilter) return false;
-        if (q) {
-          return (
-            n.title.toLowerCase().includes(q) ||
-            n.content.toLowerCase().includes(q)
-          );
-        }
-        return true;
-      })
-      .sort((a, b) => {
-        if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
-        if (a.position !== b.position) return a.position - b.position;
+    return notes.filter((n) => {
+      if (colorFilter !== "ALL" && n.color !== colorFilter) return false;
+      if (q) {
         return (
-          new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+          n.title.toLowerCase().includes(q) ||
+          n.content.toLowerCase().includes(q)
         );
-      });
+      }
+      return true;
+    });
   }, [notes, colorFilter, search]);
 
-  const handleDragEnd = async (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-
-    const oldIndex = filteredNotes.findIndex((n) => n.id === active.id);
-    const newIndex = filteredNotes.findIndex((n) => n.id === over.id);
-    if (oldIndex === -1 || newIndex === -1) return;
-
-    const reordered = arrayMove(filteredNotes, oldIndex, newIndex).map(
-      (n, idx) => ({ ...n, position: idx })
+  // Dynamically grow canvas height so dragged notes always fit comfortably
+  const canvasHeight = useMemo(() => {
+    const lowestBottom = filteredNotes.reduce(
+      (max, n) => Math.max(max, (n.posY ?? CANVAS_PAD) + NOTE_HEIGHT + 64),
+      620
     );
-
-    const prevNotes = notes;
-    setNotes(reordered);
-
-    const res = await reorderStickyNotesAction(reordered.map((n) => n.id));
-    if (res.error) {
-      setNotes(prevNotes);
-      toast.error(res.error);
-    }
-  };
+    return lowestBottom;
+  }, [filteredNotes]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
@@ -538,12 +708,13 @@ export function StickyNotesBoard({
             </span>
           </div>
           <p className="text-[13px] text-[#737987] mt-0.5">
-            Quick color-coded personal sticky notes with instant auto-save.
+            Drag anywhere on the board, stack notes freely, and edit with
+            instant auto-save.
           </p>
         </div>
 
-        {/* Quick Color Picker + New Sticky Button */}
-        <div className="flex items-center gap-2.5">
+        {/* Quick Color Picker + Tidy + New Sticky */}
+        <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex items-center gap-1.5 rounded-md border border-[#EAECF0] bg-white px-2.5 h-8 shadow-subtle">
             {COLOR_KEYS.map((c) => (
               <button
@@ -552,7 +723,7 @@ export function StickyNotesBoard({
                 onClick={() => setSelectedColor(c)}
                 title={`New sticky color: ${COLOR_STYLES[c].label}`}
                 className={cn(
-                  "h-3.5 w-3.5 rounded-full transition-transform hover:scale-110",
+                  "h-3.5 w-3.5 rounded-full transition-transform hover:scale-110 border border-black/10",
                   COLOR_STYLES[c].swatch,
                   selectedColor === c &&
                     "ring-2 ring-offset-1 ring-[#635BDB] dark:ring-offset-[#22262E]"
@@ -560,6 +731,17 @@ export function StickyNotesBoard({
               />
             ))}
           </div>
+          {notes.length > 1 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleTidyGrid}
+              title="Arrange all sticky notes into a neat grid"
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              Tidy Up
+            </Button>
+          )}
           <Button
             size="sm"
             disabled={creating}
@@ -613,14 +795,19 @@ export function StickyNotesBoard({
               )}
               title={COLOR_STYLES[c].label}
             >
-              <span className={cn("h-2.5 w-2.5 rounded-full", COLOR_STYLES[c].swatch)} />
+              <span
+                className={cn(
+                  "h-2.5 w-2.5 rounded-full border border-black/10",
+                  COLOR_STYLES[c].swatch
+                )}
+              />
               <span className="hidden sm:inline">{COLOR_STYLES[c].label}</span>
             </button>
           ))}
         </div>
       </div>
 
-      {/* Sticky Notes Wall */}
+      {/* Freeform Draggable & Stackable Canvas */}
       {filteredNotes.length === 0 ? (
         <div className="rounded-xl border border-dashed border-[#D9DEE7] bg-white py-16 text-center">
           <StickyNote className="mx-auto h-7 w-7 text-[#9CA3AF] mb-2" />
@@ -630,8 +817,8 @@ export function StickyNotesBoard({
               : "No sticky notes match your filter"}
           </p>
           <p className="mt-1 text-xs text-[#737987] max-w-sm mx-auto">
-            Create colorful quick-capture sticky notes for reminders, snippets,
-            and daily thoughts — completely private to you.
+            Create colorful sticky notes, drag them anywhere on the board, and
+            stack them freely — completely private to you.
           </p>
           {notes.length === 0 && (
             <Button
@@ -646,30 +833,37 @@ export function StickyNotesBoard({
           )}
         </div>
       ) : (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
+        <div
+          ref={canvasRef}
+          style={{
+            minHeight: canvasHeight,
+            backgroundImage:
+              "radial-gradient(circle, rgba(148,163,184,0.28) 1px, transparent 1px)",
+            backgroundSize: "24px 24px",
+          }}
+          className="relative w-full overflow-x-auto overflow-y-hidden rounded-xl border border-[#EAECF0] bg-[#FAFBFD] dark:bg-[#1E222A] dark:border-[#323846] shadow-subtle"
         >
-          <SortableContext
-            items={filteredNotes.map((n) => n.id)}
-            strategy={rectSortingStrategy}
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 py-2">
-              {filteredNotes.map((note) => (
-                <StickyCard
-                  key={note.id}
-                  note={note}
-                  dragDisabled={isFiltered}
-                  onChangeLocal={handleChangeLocal}
-                  onTogglePin={handleTogglePin}
-                  onChangeColor={handleChangeColor}
-                  onDelete={handleDelete}
-                />
-              ))}
-            </div>
-          </SortableContext>
-        </DndContext>
+          {filteredNotes.map((note, idx) => {
+            const fallback = computeFallbackCoords(idx, 1180);
+            return (
+              <FreeformStickyCard
+                key={note.id}
+                note={note}
+                x={note.posX ?? fallback.x}
+                y={note.posY ?? fallback.y}
+                autoEdit={note.id === newlyCreatedId}
+                canvasRef={canvasRef}
+                onBringToFront={handleBringToFront}
+                onMoveLive={handleMoveLive}
+                onMoveCommit={handleMoveCommit}
+                onChangeLocal={handleChangeLocal}
+                onTogglePin={handleTogglePin}
+                onChangeColor={handleChangeColor}
+                onDelete={handleDelete}
+              />
+            );
+          })}
+        </div>
       )}
     </div>
   );

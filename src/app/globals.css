@@ -860,6 +860,23 @@ html.dark textarea::placeholder {
   color: #6f788c;
 }
 
+/* Pastel paper sticky notes always use crisp dark ink in dark mode */
+html.dark .sticky-paper-note,
+html.dark .sticky-paper-note p,
+html.dark .sticky-paper-note div,
+html.dark .sticky-paper-note input,
+html.dark .sticky-paper-note textarea {
+  color: #111827 !important;
+  caret-color: #111827;
+}
+html.dark .sticky-paper-note span:not(.rounded-full) {
+  color: inherit !important;
+}
+html.dark .sticky-paper-note input::placeholder,
+html.dark .sticky-paper-note textarea::placeholder {
+  color: rgba(17, 24, 39, 0.45) !important;
+}
+
 /* Notion-style Tiptap Editor in Dark Mode */
 html.dark .meridian-editor .ProseMirror {
   color: #dfe4ee;

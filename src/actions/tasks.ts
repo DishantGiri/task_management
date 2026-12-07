@@ -281,6 +281,7 @@ export async function createTaskAction(values: unknown) {
       startDate: task.startDate?.toISOString() ?? null,
       dueDate: task.dueDate?.toISOString() ?? null,
       completedAt: task.completedAt?.toISOString() ?? null,
+      reminderAt: task.reminderAt?.toISOString() ?? null,
       qaBypassedAt: task.qaBypassedAt?.toISOString() ?? null,
       createdAt: task.createdAt.toISOString(),
       updatedAt: task.updatedAt.toISOString(),
@@ -436,6 +437,14 @@ export async function updateTaskAction(values: unknown) {
       if (data.dueDate !== undefined)
         updateData.dueDate = data.dueDate ? new Date(data.dueDate) : null;
       if (data.position !== undefined) updateData.position = data.position;
+    }
+
+    // Any authorized participant on the ticket can set or clear their reminder
+    if (data.reminderAt !== undefined) {
+      updateData.reminderAt = data.reminderAt
+        ? new Date(data.reminderAt)
+        : null;
+      updateData.reminderSentAt = null;
     }
 
     const updated = await prisma.task.update({
