@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { prisma } from "@/lib/prisma";
 
 const VAPID_PUBLIC_KEY =

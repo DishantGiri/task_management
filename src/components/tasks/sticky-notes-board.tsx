@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import {
   DndContext,
   DragEndEvent,
@@ -52,54 +53,81 @@ export interface StickyNoteItem {
   updatedAt: string;
 }
 
+const PAPER_REST_PATH =
+  "M20 18 L380 18 L380 498 C260 506 140 510 20 502 Z";
+const PAPER_HOVER_PATH =
+  "M20 18 L380 18 L380 462 C342 482 270 498 20 502 Z";
+const CURL_REST_PATH =
+  "M317 496 C335 466 362 438.5 380 434.5 L380 492 C357 494.5 338.5 495 317 496 Z";
+const CURL_HOVER_PATH =
+  "M304 482 C328 424 360 400.5 380 394.5 L380 459 C356 470.5 329.5 477 304 482 Z";
+
 const COLOR_STYLES: Record<
   StickyColor,
   {
     label: string;
     swatch: string;
-    card: string;
-    border: string;
-    darkStyle: string;
+    paperTop: string;
+    paperMiddle: string;
+    paperBottom: string;
+    curlLight: string;
+    curlDark: string;
+    divider: string;
   }
 > = {
   amber: {
     label: "Yellow",
-    swatch: "bg-[#FBBF24]",
-    card: "bg-[#FEF9C3]/85 border-[#FDE047] dark:bg-[#3A331C] dark:border-[#6B5B24]",
-    border: "border-[#FDE047]/70 dark:border-[#5C4E22]",
-    darkStyle: "",
-  },
-  lavender: {
-    label: "Lavender",
-    swatch: "bg-[#818CF8]",
-    card: "bg-[#EDE9FE]/85 border-[#C4B5FD] dark:bg-[#2B2644] dark:border-[#4C437A]",
-    border: "border-[#C4B5FD]/70 dark:border-[#433B6D]",
-    darkStyle: "",
-  },
-  mint: {
-    label: "Mint",
-    swatch: "bg-[#34D399]",
-    card: "bg-[#DCFCE7]/85 border-[#86EFAC] dark:bg-[#1D352B] dark:border-[#2F5B48]",
-    border: "border-[#86EFAC]/70 dark:border-[#2B5241]",
-    darkStyle: "",
-  },
-  sky: {
-    label: "Sky",
-    swatch: "bg-[#38BDF8]",
-    card: "bg-[#E0F2FE]/85 border-[#7DD3FC] dark:bg-[#1D3042] dark:border-[#2E506E]",
-    border: "border-[#7DD3FC]/70 dark:border-[#2A4965]",
-    darkStyle: "",
+    swatch: "bg-[#F4D968]",
+    paperTop: "#FFF1A3",
+    paperMiddle: "#FFF6BF",
+    paperBottom: "#FFF0A0",
+    curlLight: "#FFF8C8",
+    curlDark: "#F4D968",
+    divider: "border-black/10",
   },
   rose: {
-    label: "Peach",
-    swatch: "bg-[#FB7185]",
-    card: "bg-[#FFE4E6]/85 border-[#FDA4AF] dark:bg-[#3D232A] dark:border-[#6E3B48]",
-    border: "border-[#FDA4AF]/70 dark:border-[#62333F]",
-    darkStyle: "",
+    label: "Pink",
+    swatch: "bg-[#F3A2C3]",
+    paperTop: "#FFD6E7",
+    paperMiddle: "#FFE5F0",
+    paperBottom: "#FFC6DD",
+    curlLight: "#FFEAF3",
+    curlDark: "#F3A2C3",
+    divider: "border-black/10",
+  },
+  sky: {
+    label: "Blue",
+    swatch: "bg-[#79BDEB]",
+    paperTop: "#BFE3FF",
+    paperMiddle: "#D8F0FF",
+    paperBottom: "#AAD9FA",
+    curlLight: "#E7F6FF",
+    curlDark: "#79BDEB",
+    divider: "border-black/10",
+  },
+  mint: {
+    label: "Green",
+    swatch: "bg-[#8ED26F]",
+    paperTop: "#CFF6B8",
+    paperMiddle: "#E1FBCF",
+    paperBottom: "#B9EFA1",
+    curlLight: "#ECFFE1",
+    curlDark: "#8ED26F",
+    divider: "border-black/10",
+  },
+  lavender: {
+    label: "Orange",
+    swatch: "bg-[#E8A34F]",
+    paperTop: "#FFD39B",
+    paperMiddle: "#FFE2BA",
+    paperBottom: "#FFC478",
+    curlLight: "#FFEBD1",
+    curlDark: "#E8A34F",
+    divider: "border-black/10",
   },
 };
 
-const COLOR_KEYS: StickyColor[] = ["amber", "lavender", "mint", "sky", "rose"];
+const COLOR_KEYS: StickyColor[] = ["amber", "rose", "sky", "mint", "lavender"];
 
 function StickyCard({
   note,
@@ -130,6 +158,8 @@ function StickyCard({
     transition,
   };
 
+  const paperId = useId();
+  const curlId = useId();
   const [title, setTitle] = useState(note.title);
   const [content, setContent] = useState(note.content);
   const lastSavedRef = useRef({ title: note.title, content: note.content });
@@ -175,95 +205,192 @@ function StickyCard({
       ref={setNodeRef}
       style={dndStyle}
       className={cn(
-        "group relative flex flex-col justify-between rounded-xl border p-4 shadow-subtle transition-shadow hover:shadow-card min-h-[220px]",
-        style.card,
-        isDragging && "z-30 opacity-85 shadow-xl ring-2 ring-[#635BDB]"
+        "relative min-h-[285px] w-full",
+        isDragging && "z-30 opacity-90"
       )}
     >
-      {/* Top Row: Drag Handle + Title + Quick Actions */}
-      <div className="space-y-2 flex-1 flex flex-col">
-        <div className="flex items-start justify-between gap-1.5">
-          {!dragDisabled && (
-            <button
-              type="button"
-              {...attributes}
-              {...listeners}
-              title="Drag to reorder"
-              aria-label="Drag to reorder sticky note"
-              className="mt-0.5 -ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[#737987]/70 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#20232B] dark:hover:text-white cursor-grab active:cursor-grabbing touch-none"
-            >
-              <GripVertical className="h-3.5 w-3.5" />
-            </button>
-          )}
-          <input
-            type="text"
-            value={title}
-            maxLength={120}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Title..."
-            className="w-full bg-transparent text-[14.5px] font-semibold text-[#20232B] dark:text-[#F1F4F9] placeholder:text-[#737987]/70 focus:outline-none"
-          />
-          <div className="flex items-center gap-0.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => onTogglePin(note)}
-              className={cn(
-                "inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors hover:bg-black/5 dark:hover:bg-white/10",
-                note.isPinned
-                  ? "text-[#635BDB] dark:text-[#B4AFFF]"
-                  : "text-[#737987] opacity-60 group-hover:opacity-100"
-              )}
-              title={note.isPinned ? "Unpin sticky" : "Pin sticky"}
-            >
-              <Pin className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onDelete(note)}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[#737987] opacity-60 group-hover:opacity-100 hover:bg-red-500/10 hover:text-red-600 transition-colors"
-              title="Delete sticky"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-
-        <textarea
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          placeholder="Jot down a quick thought, reminder, or snippet..."
-          className="flex-1 w-full resize-none bg-transparent text-[13px] leading-relaxed text-[#374151] dark:text-[#D5DBE6] placeholder:text-[#737987]/70 focus:outline-none min-h-[120px]"
-        />
-      </div>
-
-      {/* Bottom Row: Color Swatches + Timestamp */}
-      <div
-        className={cn(
-          "mt-3 pt-2.5 border-t flex items-center justify-between gap-2",
-          style.border
-        )}
+      <motion.div
+        style={{
+          width: "100%",
+          height: "100%",
+          position: "relative",
+          overflow: "visible",
+          perspective: 900,
+        }}
+        initial="rest"
+        animate="rest"
+        whileHover={isDragging ? undefined : "hover"}
       >
-        <div className="flex items-center gap-1.5">
-          {COLOR_KEYS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => onChangeColor(note, c)}
-              aria-label={`Change color to ${COLOR_STYLES[c].label}`}
-              title={COLOR_STYLES[c].label}
-              className={cn(
-                "h-3.5 w-3.5 rounded-full transition-transform hover:scale-110",
-                COLOR_STYLES[c].swatch,
-                note.color === c &&
-                  "ring-2 ring-offset-1 ring-[#20232B]/50 dark:ring-white/70 dark:ring-offset-transparent"
-              )}
+        <motion.div
+          variants={{
+            rest: { rotate: -1.5, y: 0 },
+            hover: { rotate: 1, y: -8 },
+          }}
+          transition={{ type: "spring", stiffness: 180, damping: 18 }}
+          style={{
+            width: "100%",
+            height: "100%",
+            position: "relative",
+            transformStyle: "preserve-3d",
+            willChange: "transform",
+          }}
+          className="group flex flex-col justify-between"
+        >
+          {/* Grounded ambient curl shadow */}
+          <motion.div
+            variants={{
+              rest: { opacity: 0.22, x: 8, y: 0, scaleX: 0.82, scaleY: 0.55 },
+              hover: { opacity: 0.34, x: 18, y: 0, scaleX: 1, scaleY: 0.68 },
+            }}
+            transition={{ type: "spring", stiffness: 180, damping: 18 }}
+            style={{
+              position: "absolute",
+              right: "8%",
+              bottom: "-3%",
+              width: "58%",
+              height: "11%",
+              borderRadius: "50%",
+              background: "rgba(0,0,0,0.32)",
+              filter: "blur(14px)",
+              zIndex: 0,
+              pointerEvents: "none",
+              willChange: "transform, opacity",
+            }}
+          />
+
+          {/* SVG Paper Sheet + Animated Corner Curl */}
+          <svg
+            width="100%"
+            height="100%"
+            viewBox="0 0 400 520"
+            preserveAspectRatio="none"
+            style={{
+              position: "absolute",
+              inset: 0,
+              overflow: "visible",
+              zIndex: 1,
+              pointerEvents: "none",
+              filter:
+                "drop-shadow(0px 6px 6px rgba(0,0,0,0.08)) drop-shadow(0px 14px 14px rgba(0,0,0,0.08))",
+            }}
+          >
+            <defs>
+              <linearGradient id={paperId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={style.paperTop} />
+                <stop offset="18%" stopColor={style.paperMiddle} />
+                <stop offset="100%" stopColor={style.paperBottom} />
+              </linearGradient>
+              <linearGradient id={curlId} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor={style.curlLight} />
+                <stop offset="100%" stopColor={style.curlDark} />
+              </linearGradient>
+            </defs>
+            <motion.path
+              variants={{
+                rest: { d: PAPER_REST_PATH },
+                hover: { d: PAPER_HOVER_PATH },
+              }}
+              transition={{ type: "spring", stiffness: 120, damping: 20 }}
+              fill={`url(#${paperId})`}
             />
-          ))}
-        </div>
-        <span className="text-[10.5px] text-[#737987] dark:text-[#9CA3AF]">
-          {formatRelativeTime(note.updatedAt)}
-        </span>
-      </div>
+            <motion.path
+              variants={{
+                rest: { d: CURL_REST_PATH, opacity: 0.3 },
+                hover: { d: CURL_HOVER_PATH, opacity: 0.55 },
+              }}
+              transition={{ type: "spring", stiffness: 120, damping: 20 }}
+              fill={`url(#${curlId})`}
+            />
+          </svg>
+
+          {/* Interactive Note Content Layer */}
+          <div className="relative z-[2] flex h-full flex-col justify-between px-7 pt-6 pb-7 text-[#18181B]">
+            <div className="space-y-2 flex-1 flex flex-col">
+              <div className="flex items-start justify-between gap-1.5">
+                {!dragDisabled && (
+                  <button
+                    type="button"
+                    {...attributes}
+                    {...listeners}
+                    title="Drag to reorder"
+                    aria-label="Drag to reorder sticky note"
+                    className="mt-0.5 -ml-1.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-black/45 hover:bg-black/10 hover:text-black cursor-grab active:cursor-grabbing touch-none"
+                  >
+                    <GripVertical className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                <input
+                  type="text"
+                  value={title}
+                  maxLength={120}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Title..."
+                  className="w-full bg-transparent text-[15px] font-semibold text-[#050505] placeholder:text-black/40 focus:outline-none"
+                />
+                <div className="flex items-center gap-0.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onTogglePin(note)}
+                    className={cn(
+                      "inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors hover:bg-black/10",
+                      note.isPinned
+                        ? "text-[#5148C9]"
+                        : "text-black/45 opacity-60 group-hover:opacity-100"
+                    )}
+                    title={note.isPinned ? "Unpin sticky" : "Pin sticky"}
+                  >
+                    <Pin className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDelete(note)}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-md text-black/45 opacity-60 group-hover:opacity-100 hover:bg-red-500/15 hover:text-red-700 transition-colors"
+                    title="Delete sticky"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <textarea
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder="Jot down a quick thought, reminder, or snippet..."
+                className="flex-1 w-full resize-none bg-transparent text-[13.5px] leading-[1.45] text-[#18181B] placeholder:text-black/40 focus:outline-none min-h-[150px]"
+              />
+            </div>
+
+            {/* Bottom Row: Color Swatches + Timestamp */}
+            <div
+              className={cn(
+                "mt-2 pt-2 border-t flex items-center justify-between gap-2 pr-5",
+                style.divider
+              )}
+            >
+              <div className="flex items-center gap-1.5">
+                {COLOR_KEYS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => onChangeColor(note, c)}
+                    aria-label={`Change color to ${COLOR_STYLES[c].label}`}
+                    title={COLOR_STYLES[c].label}
+                    className={cn(
+                      "h-3.5 w-3.5 rounded-full transition-transform hover:scale-110 border border-black/15",
+                      COLOR_STYLES[c].swatch,
+                      note.color === c &&
+                        "ring-2 ring-offset-1 ring-black/60"
+                    )}
+                  />
+                ))}
+              </div>
+              <span className="text-[10.5px] text-black/50">
+                {formatRelativeTime(note.updatedAt)}
+              </span>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
     </div>
   );
 }
@@ -528,7 +655,7 @@ export function StickyNotesBoard({
             items={filteredNotes.map((n) => n.id)}
             strategy={rectSortingStrategy}
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 py-2">
               {filteredNotes.map((note) => (
                 <StickyCard
                   key={note.id}
