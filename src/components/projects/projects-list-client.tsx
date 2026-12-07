@@ -144,18 +144,18 @@ export function ProjectsListClient({
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2.5">
         <div className="relative flex-1 min-w-[220px] max-w-sm">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#647082]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search projects by name or code..."
-            className="h-8 w-full rounded-full border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#B55E27] focus:outline-none"
+            className="dm-well h-9 w-full rounded-full border border-[#C8D0DE] bg-white pl-9 pr-3.5 text-xs focus:border-[#B55E27] focus:outline-none focus:ring-2 focus:ring-[#B55E27]/15"
           />
         </div>
 
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-8 w-[140px] text-xs">
+          <SelectTrigger className="h-9 w-[148px] text-xs">
             <SelectValue placeholder="All Statuses" />
           </SelectTrigger>
           <SelectContent>
@@ -169,7 +169,7 @@ export function ProjectsListClient({
         </Select>
 
         <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-          <SelectTrigger className="h-8 w-[140px] text-xs">
+          <SelectTrigger className="h-9 w-[148px] text-xs">
             <SelectValue placeholder="All Priorities" />
           </SelectTrigger>
           <SelectContent>
@@ -212,7 +212,7 @@ export function ProjectsListClient({
             return (
               <div
                 key={project.id}
-                className="group flex flex-col rounded-lg border border-[#EAECF0] bg-white p-5 shadow-subtle transition-all hover:border-[#C7CBE0] hover:shadow-card"
+                className="dm-card dm-card-interactive group flex flex-col rounded-[24px] border border-[#EAECF0] bg-white p-5 transition-all"
               >
                 {/* Top Bar */}
                 <div className="flex items-start justify-between gap-2">

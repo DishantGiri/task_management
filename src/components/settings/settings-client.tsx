@@ -15,11 +15,19 @@ import {
   Loader2,
   Pencil,
   Plus,
+  RefreshCw,
+  RotateCcw,
   Tag,
   Trash2,
   User,
   X,
 } from "@/components/icons";
+import {
+  DEFAULT_DICEBEAR_STYLE,
+  DICEBEAR_STYLES,
+  type DiceBearStyle,
+  getDiceBearAvatarUrl,
+} from "@/lib/avatar";
 import { toast } from "sonner";
 import type { SessionUser } from "@/lib/permissions";
 import {
@@ -64,7 +72,26 @@ export function SettingsClient({
   const [name, setName] = useState(user.name);
   const [designation, setDesignation] = useState(user.designation || "");
   const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl || "");
+  const [diceBearStyle, setDiceBearStyle] = useState<DiceBearStyle>(
+    DEFAULT_DICEBEAR_STYLE
+  );
+  const [avatarVariant, setAvatarVariant] = useState(0);
   const [savingProfile, setSavingProfile] = useState(false);
+
+  const selectDiceBearStyle = (style: DiceBearStyle, variant = avatarVariant) => {
+    setDiceBearStyle(style);
+    const seed =
+      variant === 0
+        ? name || user.name || user.email
+        : `${name || user.name || user.email}-${variant}`;
+    setAvatarUrl(getDiceBearAvatarUrl(seed, style));
+  };
+
+  const shuffleDiceBearAvatar = () => {
+    const nextVariant = avatarVariant + 1;
+    setAvatarVariant(nextVariant);
+    selectDiceBearStyle(diceBearStyle, nextVariant);
+  };
 
   // Password form
   const [currentPassword, setCurrentPassword] = useState("");
@@ -412,8 +439,82 @@ export function SettingsClient({
                         type="url"
                         value={avatarUrl}
                         onChange={(e) => setAvatarUrl(e.target.value)}
-                        placeholder="https://..."
+                        placeholder="Leave blank for automatic avatar"
                       />
+                    </div>
+                  </div>
+
+                  {/* Avatar Preset Picker */}
+                  <div className="space-y-2.5 pt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-[12.5px] font-medium text-[#20232B]">
+                          Avatar Presets
+                        </p>
+                        <p className="text-[11.5px] text-[#737987]">
+                          Used automatically when no Google photo is available, or pick a preset below.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={shuffleDiceBearAvatar}
+                          className="h-8 px-3 text-xs"
+                        >
+                          <RefreshCw className="h-3.5 w-3.5" />
+                          Shuffle
+                        </Button>
+                        {avatarUrl && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setAvatarUrl("");
+                              setAvatarVariant(0);
+                            }}
+                            className="h-8 px-2.5 text-xs"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            Auto
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      {DICEBEAR_STYLES.map((style, idx) => {
+                        const previewSeed =
+                          avatarVariant === 0
+                            ? name || user.name || user.email
+                            : `${name || user.name || user.email}-${avatarVariant}`;
+                        const previewUrl = getDiceBearAvatarUrl(
+                          previewSeed,
+                          style.id
+                        );
+                        const isSelected = avatarUrl === previewUrl;
+                        return (
+                          <button
+                            key={style.id}
+                            type="button"
+                            aria-label={`Select avatar preset ${idx + 1}`}
+                            onClick={() => selectDiceBearStyle(style.id)}
+                            className={`group relative rounded-full p-0.5 transition-all duration-150 focus:outline-none ${
+                              isSelected
+                                ? "ring-2 ring-[#B55E27] dark:ring-[#E29763] scale-105 shadow-[0_4px_14px_-4px_rgba(181,94,39,0.45)]"
+                                : "ring-1 ring-[#D5DCE6] dark:ring-white/[0.12] hover:ring-[#B55E27]/60 dark:hover:ring-[#E29763]/60 hover:scale-105"
+                            }`}
+                          >
+                            <img
+                              src={previewUrl}
+                              alt=""
+                              className="h-10 w-10 rounded-full object-cover bg-[#F3F4F6] dark:bg-[#191B21]"
+                            />
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 

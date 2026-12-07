@@ -235,7 +235,7 @@ export function TimePickerInput({
   return (
     <div
       className={cn(
-        "relative flex h-9 w-full items-center rounded-md border border-[#E2E6EE] bg-white transition-colors focus-within:border-[#635BDB] focus-within:ring-2 focus-within:ring-[#635BDB]/20",
+        "dm-well relative flex h-9 w-full items-center rounded-full border border-[#E2E6EE] bg-white transition-colors focus-within:border-[#B55E27] dark:focus-within:border-[#E29763]/60 focus-within:ring-2 focus-within:ring-[#B55E27]/15 dark:focus-within:ring-[#E29763]/20",
         ctx.disabled && "opacity-60 cursor-not-allowed bg-[#F7F8FA]",
         className
       )}
@@ -272,7 +272,7 @@ export function TimePickerInput({
           }
           onKeyDown?.(e);
         }}
-        className="h-full w-full bg-transparent pl-3 pr-8 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:outline-none"
+        className="h-full w-full bg-transparent pl-3.5 pr-9 text-xs tabular-nums text-[#20232B] placeholder:text-[#9CA3AF] focus:outline-none"
         {...props}
       />
       <PopoverTrigger asChild>
@@ -280,7 +280,7 @@ export function TimePickerInput({
           type="button"
           disabled={ctx.disabled}
           aria-label="Open time picker"
-          className="absolute right-1.5 inline-flex h-6 w-6 items-center justify-center rounded text-[#737987] hover:bg-[#F3F4F6] hover:text-[#20232B] transition-colors"
+          className="absolute right-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full text-[#737987] hover:bg-[#F3F4F6] dark:hover:bg-white/[0.08] hover:text-[#20232B] transition-colors"
         >
           <Clock className="h-3.5 w-3.5" />
         </button>
@@ -344,17 +344,17 @@ export function TimePickerContent({
     <PopoverContent
       align={align}
       className={cn(
-        "z-[110] w-[224px] p-2 rounded-lg border border-[#EAECF0] bg-white shadow-lg",
+        "dm-card z-[110] w-[240px] p-3 rounded-[24px] border border-[#EAECF0] bg-white shadow-xl",
         className
       )}
     >
-      <div className="grid grid-cols-3 gap-1">
+      <div className="grid grid-cols-3 gap-1.5">
         {/* Hours */}
         <div className="flex flex-col">
-          <span className="pb-1 text-center text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+          <span className="pb-1.5 text-center text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
             Hour
           </span>
-          <div className="max-h-[168px] overflow-y-auto space-y-0.5 pr-0.5">
+          <div className="max-h-[172px] overflow-y-auto py-1.5 space-y-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_bottom,transparent,black_14%,black_86%,transparent)]">
             {hours12.map((h) => {
               const active = ctx.time !== null && currentHour12 === h;
               return (
@@ -363,10 +363,10 @@ export function TimePickerContent({
                   type="button"
                   onClick={() => selectHour12(h)}
                   className={cn(
-                    "w-full rounded-md py-1 text-center text-xs font-medium transition-colors",
+                    "w-full rounded-full py-1.5 text-center text-xs font-medium tabular-nums transition-all",
                     active
-                      ? "bg-[#635BDB] text-white"
-                      : "text-[#374151] hover:bg-[#F3F4F6]"
+                      ? "bg-[#B55E27] text-white dark:border dark:border-[#E29763]/40 dark:bg-[#E29763]/20 dark:text-[#F0B489] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
+                      : "text-[#525866] hover:bg-[#F3F4F6] dark:text-[#989EAA] dark:hover:bg-white/[0.06] hover:text-[#20232B]"
                   )}
                 >
                   {String(h).padStart(2, "0")}
@@ -378,10 +378,10 @@ export function TimePickerContent({
 
         {/* Minutes */}
         <div className="flex flex-col">
-          <span className="pb-1 text-center text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+          <span className="pb-1.5 text-center text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
             Min
           </span>
-          <div className="max-h-[168px] overflow-y-auto space-y-0.5 pr-0.5">
+          <div className="max-h-[172px] overflow-y-auto py-1.5 space-y-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_bottom,transparent,black_14%,black_86%,transparent)]">
             {minutes.map((m) => {
               const active = ctx.time !== null && currentMinute === m;
               return (
@@ -390,10 +390,10 @@ export function TimePickerContent({
                   type="button"
                   onClick={() => selectMinute(m)}
                   className={cn(
-                    "w-full rounded-md py-1 text-center text-xs font-medium transition-colors",
+                    "w-full rounded-full py-1.5 text-center text-xs font-medium tabular-nums transition-all",
                     active
-                      ? "bg-[#635BDB] text-white"
-                      : "text-[#374151] hover:bg-[#F3F4F6]"
+                      ? "bg-[#B55E27] text-white dark:border dark:border-[#E29763]/40 dark:bg-[#E29763]/20 dark:text-[#F0B489] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
+                      : "text-[#525866] hover:bg-[#F3F4F6] dark:text-[#989EAA] dark:hover:bg-white/[0.06] hover:text-[#20232B]"
                   )}
                 >
                   {String(m).padStart(2, "0")}
@@ -405,10 +405,10 @@ export function TimePickerContent({
 
         {/* AM / PM */}
         <div className="flex flex-col">
-          <span className="pb-1 text-center text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+          <span className="pb-1.5 text-center text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
             AM/PM
           </span>
-          <div className="space-y-1">
+          <div className="py-1.5 space-y-1.5">
             {(["am", "pm"] as const).map((p) => {
               const active = ctx.time !== null && currentPeriod === p;
               return (
@@ -417,10 +417,10 @@ export function TimePickerContent({
                   type="button"
                   onClick={() => selectPeriod(p)}
                   className={cn(
-                    "w-full rounded-md py-1.5 text-center text-xs font-semibold uppercase transition-colors",
+                    "w-full rounded-full py-1.5 text-center text-xs font-semibold uppercase transition-all",
                     active
-                      ? "bg-[#635BDB] text-white"
-                      : "text-[#374151] hover:bg-[#F3F4F6]"
+                      ? "bg-[#B55E27] text-white dark:border dark:border-[#E29763]/40 dark:bg-[#E29763]/20 dark:text-[#F0B489] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
+                      : "text-[#525866] hover:bg-[#F3F4F6] dark:text-[#989EAA] dark:hover:bg-white/[0.06] hover:text-[#20232B]"
                   )}
                 >
                   {p}
@@ -431,7 +431,7 @@ export function TimePickerContent({
         </div>
       </div>
 
-      <div className="mt-2 flex items-center justify-between border-t border-[#EAECF0] pt-2 text-[11px]">
+      <div className="mt-2.5 flex items-center justify-between border-t border-[#EAECF0] pt-2.5 text-xs">
         <button
           type="button"
           onClick={() => {
@@ -443,16 +443,16 @@ export function TimePickerContent({
               )
             );
           }}
-          className="font-medium text-[#635BDB] hover:text-[#5148C9]"
+          className="rounded-full px-2.5 py-1 font-medium text-[#B55E27] dark:text-[#E8A677] hover:bg-[#FBF2EC] dark:hover:bg-[#E29763]/15 transition-colors"
         >
           Now
         </button>
         <button
           type="button"
           onClick={() => ctx.setOpen(false)}
-          className="rounded bg-[#20232B] px-2.5 py-0.5 text-[11px] font-medium text-white hover:bg-[#374151]"
+          className="dm-pill-accent rounded-full bg-[#B55E27] px-3.5 py-1 text-xs font-medium text-white hover:bg-[#9E4F1E] transition-colors"
         >
-          OK
+          Done
         </button>
       </div>
     </PopoverContent>

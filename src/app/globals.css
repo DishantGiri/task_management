@@ -4,33 +4,33 @@
 
 @layer base {
   :root {
-    --background: 220 20% 97.5%;
-    --foreground: 224 15% 14%;
+    --background: 218 24% 94%;
+    --foreground: 224 18% 13%;
 
     --card: 0 0% 100%;
-    --card-foreground: 224 15% 14%;
+    --card-foreground: 224 18% 13%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 224 15% 14%;
+    --popover-foreground: 224 18% 13%;
 
     /* Burnished Copper — restrained, non-neon primary */
     --primary: 23 65% 43%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 15% 95%;
-    --secondary-foreground: 224 15% 14%;
+    --secondary: 218 20% 91%;
+    --secondary-foreground: 224 18% 13%;
 
-    --muted: 220 15% 95%;
-    --muted-foreground: 220 9% 46%;
+    --muted: 218 20% 91%;
+    --muted-foreground: 220 12% 38%;
 
-    --accent: 24 68% 96%;
-    --accent-foreground: 23 68% 36%;
+    --accent: 26 70% 93%;
+    --accent-foreground: 23 70% 34%;
 
     --destructive: 0 78% 55%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 15% 91%;
-    --input: 220 14% 86%;
+    --border: 217 20% 85%;
+    --input: 217 20% 81%;
     --ring: 23 65% 43%;
 
     --radius: 1.25rem;
@@ -78,11 +78,22 @@
 
   html,
   body {
-    @apply bg-[#F7F8FA] text-[#20232B] antialiased;
+    @apply bg-[#ECEFF4] text-[#1B1F27] antialiased;
     font-family: "Plus Jakarta Sans", "DM Sans", -apple-system,
       BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     line-height: 1.55;
     caret-color: #b55e27;
+  }
+
+  html:not(.dark),
+  html:not(.dark) body {
+    background-color: #eceff4;
+    background-image: radial-gradient(
+      ellipse 70% 40% at 50% -10%,
+      rgba(181, 94, 39, 0.045),
+      transparent 62%
+    );
+    background-attachment: fixed;
   }
 
   html.dark,
@@ -616,9 +627,116 @@ html.dark body {
   background-attachment: fixed;
 }
 
-/* Dark Morphism reusable surface primitives */
+/* Apple Ceramic Light Morphism + Obsidian Dark Morphism Surface Primitives */
 .dm-card {
   transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+html:not(.dark) .dm-card {
+  background: linear-gradient(180deg, #ffffff 0%, #fcfdfe 100%);
+  border-color: #cfd7e4;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 10px 26px -14px rgba(15, 23, 42, 0.14);
+}
+
+html:not(.dark) .dm-card-interactive:hover {
+  border-color: rgba(181, 94, 39, 0.45);
+  box-shadow: inset 0 1px 0 #ffffff,
+    0 4px 12px -4px rgba(15, 23, 42, 0.09),
+    0 14px 30px -14px rgba(181, 94, 39, 0.18);
+}
+
+html:not(.dark) .dm-well {
+  background-color: #e4e9f1 !important;
+  border-color: #c5cedc !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.07);
+}
+
+html:not(.dark) input.dm-well,
+html:not(.dark) textarea.dm-well,
+html:not(.dark) button.dm-well {
+  background-color: #ffffff !important;
+  border-color: #c5cedc !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04),
+    0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+html:not(.dark) header input.dm-well {
+  background-color: #f1f4f9 !important;
+  border-color: #c9d2e0 !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+html:not(.dark) input.dm-well:focus,
+html:not(.dark) textarea.dm-well:focus,
+html:not(.dark) header input.dm-well:focus {
+  background-color: #ffffff !important;
+  border-color: #b55e27 !important;
+}
+
+html:not(.dark) .dm-pill {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
+  border-color: #c6cfdd !important;
+  box-shadow: inset 0 1px 0 #ffffff, 0 1px 3px rgba(15, 23, 42, 0.11);
+}
+
+html:not(.dark) .dm-pill-accent {
+  background: linear-gradient(180deg, #fceee1 0%, #f5dec9 100%) !important;
+  border-color: rgba(181, 94, 39, 0.42) !important;
+  color: #8a4114 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 2px 8px -4px rgba(181, 94, 39, 0.28);
+}
+
+html:not(.dark) .dm-pill-accent:hover {
+  background: linear-gradient(180deg, #fae4cf 0%, #f0cfb1 100%) !important;
+  border-color: rgba(181, 94, 39, 0.55) !important;
+}
+
+/* Light-Mode Contrast, Surface Separation & Typography Clarity */
+html:not(.dark) .bg-\[\#F7F8FA\],
+html:not(.dark) .bg-\[\#FAFBFC\] {
+  background-color: #eceff4;
+}
+
+html:not(.dark) .bg-\[\#FBF2EC\] {
+  background-color: #f8e9dc;
+}
+
+html:not(.dark) .border-\[\#EAECF0\],
+html:not(.dark) .border-\[\#EAECF0\]\/80,
+html:not(.dark) .border-\[\#F1F3F7\] {
+  border-color: #d5dce6;
+}
+
+html:not(.dark) .border-\[\#E2E6EE\],
+html:not(.dark) .border-\[\#D9DEE7\],
+html:not(.dark) .border-\[\#D5D9E2\] {
+  border-color: #c8d0de;
+}
+
+html:not(.dark) .shadow-subtle {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05),
+    0 4px 12px -6px rgba(15, 23, 42, 0.08);
+}
+
+html:not(.dark) .shadow-card {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06),
+    0 10px 24px -12px rgba(15, 23, 42, 0.12);
+}
+
+html:not(.dark) .text-\[\#737987\] {
+  color: #505868;
+}
+
+html:not(.dark) .text-\[\#9CA3AF\] {
+  color: #647082;
+}
+
+html:not(.dark) input::placeholder,
+html:not(.dark) textarea::placeholder {
+  color: #6b7485;
 }
 
 html.dark .dm-card {
@@ -635,22 +753,26 @@ html.dark .dm-card-interactive:hover {
     0 18px 40px -14px rgba(0, 0, 0, 0.85) !important;
 }
 
-/* Soft Stage-Tinted Dark-Morphic Kanban Cards (Calm, Non-Neon) */
+/* Soft Stage-Tinted Morphic Kanban Cards (Calm, Non-Neon) */
 .dm-stage-todo {
-  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
-  border-color: #e2e8f0;
+  background: linear-gradient(180deg, #f4f7fb 0%, #ffffff 100%);
+  border-color: #cbd5e1;
+  box-shadow: inset 0 1px 0 #ffffff, 0 4px 14px -8px rgba(15, 23, 42, 0.12);
 }
 .dm-stage-in-progress {
-  background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%);
-  border-color: #bfdbfe;
+  background: linear-gradient(180deg, #eaf3ff 0%, #ffffff 100%);
+  border-color: #93c5fd;
+  box-shadow: inset 0 1px 0 #ffffff, 0 4px 14px -8px rgba(37, 99, 235, 0.16);
 }
 .dm-stage-in-review {
-  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
-  border-color: #fde68a;
+  background: linear-gradient(180deg, #fef5dc 0%, #ffffff 100%);
+  border-color: #fcd34d;
+  box-shadow: inset 0 1px 0 #ffffff, 0 4px 14px -8px rgba(217, 119, 6, 0.16);
 }
 .dm-stage-done {
-  background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 100%);
-  border-color: #a7f3d0;
+  background: linear-gradient(180deg, #e6fbf2 0%, #ffffff 100%);
+  border-color: #6ee7b7;
+  box-shadow: inset 0 1px 0 #ffffff, 0 4px 14px -8px rgba(5, 150, 105, 0.16);
 }
 
 html.dark .dm-stage-todo {
@@ -1010,11 +1132,17 @@ html.dark .text-emerald-950 {
 }
 
 /* Recessed Dark Morphic Inputs & Textareas */
-html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
-html.dark textarea,
-html.dark select {
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not(.bg-transparent),
+html.dark textarea:not(.bg-transparent),
+html.dark select:not(.bg-transparent) {
   color: #eceef2;
   background-color: #0d0e11;
+}
+html.dark input.bg-transparent,
+html.dark textarea.bg-transparent,
+html.dark select.bg-transparent {
+  color: #eceef2;
+  background-color: transparent !important;
 }
 html.dark input::placeholder,
 html.dark textarea::placeholder {
