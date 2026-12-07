@@ -7,27 +7,24 @@ const APP_BASE_URL = (
   "https://lakshya.dailyworkreport.com"
 ).replace(/\/+$/, "");
 
-function isAuthorizedHrmsRequest(request: NextRequest): boolean {
-  const expectedKey = process.env.HRMS_API_KEY;
-  if (!expectedKey) return true; // Open if no HRMS_API_KEY configured
-  const headerKey =
-    request.headers.get("x-api-key") ||
-    request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ||
-    "";
-  return headerKey === expectedKey;
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+};
+
+function jsonResponse(body: unknown, status = 200) {
+  return NextResponse.json(body, { status, headers: CORS_HEADERS });
 }
 
-async function handleClockoutCheck(request: NextRequest, rawEmail: string) {
-  if (!isAuthorizedHrmsRequest(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+}
 
+async function handleClockoutCheck(rawEmail: string) {
   const email = rawEmail.trim().toLowerCase();
   if (!email || !email.includes("@")) {
-    return NextResponse.json(
-      { error: "Valid employee email is required." },
-      { status: 400 }
-    );
+    return jsonResponse({ error: "Valid employee email is required." }, 400);
   }
 
   const user = await prisma.user.findUnique({
@@ -36,7 +33,7 @@ async function handleClockoutCheck(request: NextRequest, rawEmail: string) {
   });
 
   if (!user || user.status === "INACTIVE") {
-    return NextResponse.json({
+    return jsonResponse({
       email,
       canClockOut: true,
       hasPendingMayday: false,
@@ -71,7 +68,7 @@ async function handleClockoutCheck(request: NextRequest, rawEmail: string) {
   const pendingMaydayCount = pendingMaydayTasks.length;
   const canClockOut = pendingMaydayCount === 0;
 
-  return NextResponse.json({
+  return jsonResponse({
     email: user.email,
     employeeName: user.name,
     canClockOut,
@@ -96,7 +93,7 @@ async function handleClockoutCheck(request: NextRequest, rawEmail: string) {
 }
 
 /**
- * POST /api/hrms/clockout-check
+ * Public endpoint: POST /api/hrms/clockout-check
  * Body: { "email": "employee@fishtailinfosolutions.com" }
  */
 export async function POST(request: NextRequest) {
@@ -108,20 +105,17 @@ export async function POST(request: NextRequest) {
         : typeof body?.mail === "string"
         ? body.mail
         : "";
-    return handleClockoutCheck(request, email);
+    return handleClockoutCheck(email);
   } catch {
-    return NextResponse.json(
-      { error: "Invalid request payload." },
-      { status: 400 }
-    );
+    return jsonResponse({ error: "Invalid request payload." }, 400);
   }
 }
 
 /**
- * GET /api/hrms/clockout-check?email=employee@fishtailinfosolutions.com
+ * Public endpoint: GET /api/hrms/clockout-check?email=employee@fishtailinfosolutions.com
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const email = searchParams.get("email") || searchParams.get("mail") || "";
-  return handleClockoutCheck(request, email);
+  return handleClockoutCheck(email);
 }
