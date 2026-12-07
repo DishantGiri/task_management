@@ -17,6 +17,7 @@ export default function robots(): MetadataRoute.Robots {
           "/sticky-notes",
           "/notes",
           "/inbox",
+          "/feed",
           "/team",
           "/departments",
           "/reports",
