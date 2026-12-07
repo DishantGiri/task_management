@@ -15,22 +15,28 @@ import {
   ArrowDown,
   Check,
   CheckCheck,
-  Copy,
+  CalendarClock,
   CornerUpLeft,
+  Pin,
   Download,
   FileText,
   ImagePlus,
   Paperclip,
   Loader2,
-  Pencil,
   SendHorizontal,
-  Trash2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useChat } from "@/components/chat/chat-provider";
-import { CommentPopCulturePicker } from "@/components/tasks/comment-pop-culture";
+import {
+  CommentPopCulturePicker,
+  CommentReactionsBar,
+} from "@/components/tasks/comment-pop-culture";
+import { RichMessageText } from "@/components/chat/rich-text";
+import { MeetingCard, ScheduleMeetingDialog } from "@/components/chat/meeting-card";
+import { MessageMoreMenu, ReactionPickerButton } from "@/components/chat/message-actions";
+import { PinnedBar } from "@/components/chat/pinned-bar";
 import {
   PersonAvatar,
   extractMediaTokens,
@@ -53,100 +59,7 @@ import type {
   ChatUser,
 } from "@/lib/chat/types";
 
-const URL_RE = /(https?:\/\/[^\s<]+[^\s<.,:;"')\]!?])/g;
 const EMOJI_ONLY_RE = /^(\p{Extended_Pictographic}|\p{Emoji_Component}|\s){1,12}$/u;
-
-function escapeRe(s: string) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function MentionedText({
-  text,
-  mine,
-  mentionNames,
-  meName,
-}: {
-  text: string;
-  mine: boolean;
-  mentionNames: string[];
-  meName: string;
-}) {
-  const re = useMemo(() => {
-    const names = [...mentionNames, "all"]
-      .filter(Boolean)
-      .sort((a, b) => b.length - a.length)
-      .map(escapeRe);
-    return new RegExp(`(@(?:${names.join("|")}))(?![\\w])`, "g");
-  }, [mentionNames]);
-  const parts = text.split(re);
-  return (
-    <>
-      {parts.map((part, i) => {
-        if (i % 2 === 0) return <Fragment key={i}>{part}</Fragment>;
-        const isMe = part === `@${meName}` || part === "@all";
-        return (
-          <span
-            key={i}
-            className={cn(
-              "rounded-md px-1 py-px font-semibold",
-              mine
-                ? "bg-white/20 dark:bg-[#1A120C]/15"
-                : isMe
-                ? "bg-[#B55E27] text-white dark:bg-[#E29763] dark:text-[#1A120C]"
-                : "bg-[#FBF2EC] text-[#9E4F1E] dark:bg-[#2A1E17] dark:text-[#F0B489]"
-            )}
-          >
-            {part}
-          </span>
-        );
-      })}
-    </>
-  );
-}
-
-function MessageText({
-  text,
-  mine,
-  mentionNames,
-  meName,
-}: {
-  text: string;
-  mine: boolean;
-  mentionNames: string[];
-  meName: string;
-}) {
-  const parts = text.split(URL_RE);
-  return (
-    <>
-      {parts.map((part, i) =>
-        i % 2 === 1 ? (
-          <a
-            key={i}
-            href={part}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(
-              "break-all underline underline-offset-2",
-              mine
-                ? "decoration-white/60 hover:decoration-white dark:decoration-[#1A120C]/50"
-                : "text-[#B55E27] decoration-[#B55E27]/40 hover:decoration-[#B55E27] dark:text-[#E8A677]"
-            )}
-          >
-            {part}
-          </a>
-        ) : (
-          <MentionedText
-            key={i}
-            text={part}
-            mine={mine}
-            mentionNames={mentionNames}
-            meName={meName}
-          />
-        )
-      )}
-    </>
-  );
-}
 
 function isEmojiOnly(text: string) {
   return !/[A-Za-z0-9]/.test(text) && EMOJI_ONLY_RE.test(text.trim());
@@ -157,9 +70,12 @@ function isEmojiOnly(text: string) {
 export function MessageThread({
   conversation,
   compact = false,
+  onExit,
 }: {
   conversation: ChatConversationDTO;
   compact?: boolean;
+  /** Close this thread (used by "Mark unread"). */
+  onExit?: () => void;
 }) {
   const {
     me,
@@ -173,7 +89,13 @@ export function MessageThread({
     editMessage,
     deleteMessage,
     notifyTyping,
+    toggleReaction,
+    setMessagePinned,
+    markUnreadFrom,
+    focusTarget,
   } = useChat();
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
   const conversationId = conversation.id;
   const thread = threads[conversationId];
   const items = useMemo(() => thread?.items ?? [], [thread?.items]);
@@ -240,6 +162,26 @@ export function MessageThread({
       void loadOlder(conversationId);
     }
   }, [conversationId, loadOlder, thread?.hasMore, thread?.loadingOlder]);
+
+  // Jump to a message (search result / pinned list): load older pages until found.
+  useEffect(() => {
+    if (!focusTarget || focusTarget.conversationId !== conversationId) return;
+    if (!thread?.loaded) return;
+    const el = document.getElementById(`msg-${focusTarget.messageId}`);
+    if (el) {
+      stickToBottomRef.current = false;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      setHighlightId(focusTarget.messageId);
+      const t = setTimeout(() => setHighlightId(null), 2200);
+      return () => clearTimeout(t);
+    }
+    if (thread.hasMore && !thread.loadingOlder) {
+      stickToBottomRef.current = false;
+      const sc = scrollRef.current;
+      if (sc) prevHeightRef.current = sc.scrollHeight;
+      void loadOlder(conversationId);
+    }
+  }, [focusTarget, conversationId, thread?.loaded, thread?.hasMore, thread?.loadingOlder, items, loadOlder]);
 
   const jumpToBottom = () => {
     const el = scrollRef.current;
@@ -353,6 +295,17 @@ export function MessageThread({
           onClose={() => setViewer(null)}
         />
       )}
+      <PinnedBar conversationId={conversationId} compact={compact} />
+      <ScheduleMeetingDialog
+        open={scheduleOpen}
+        onOpenChange={setScheduleOpen}
+        conversationId={conversationId}
+        conversationLabel={
+          isGroup
+            ? conversation.name ?? "this group"
+            : "this conversation"
+        }
+      />
       <div
         ref={scrollRef}
         onScroll={onScroll}
@@ -444,6 +397,21 @@ export function MessageThread({
                       mentionNames={mentionNames}
                       meName={me.name}
                       onOpenImage={(images, index) => setViewer({ images, index })}
+                      meId={me.id}
+                      highlighted={highlightId === m.id}
+                      canManageMeeting={
+                        m.meeting?.createdById === me.id || conversation.myRole === "ADMIN"
+                      }
+                      onReact={(emoji) => void toggleReaction(m, emoji)}
+                      onTogglePin={() => void setMessagePinned(m.id, !m.pinnedAt)}
+                      onMarkUnread={
+                        m.senderId !== me.id
+                          ? () => {
+                              onExit?.();
+                              setTimeout(() => void markUnreadFrom(conversationId, m.id), 0);
+                            }
+                          : undefined
+                      }
                     />
                   )}
                   {lastOwn?.id === m.id && (
@@ -506,6 +474,7 @@ export function MessageThread({
           void sendMessage(conversationId, token, null);
         }}
         compact={compact}
+        onScheduleMeeting={() => setScheduleOpen(true)}
         placeholder={
           isGroup
             ? `Message ${conversation.name ?? "the group"}`
@@ -656,7 +625,19 @@ function MessageRow({
   mentionNames,
   meName,
   onOpenImage,
+  meId,
+  highlighted,
+  canManageMeeting,
+  onReact,
+  onTogglePin,
+  onMarkUnread,
 }: {
+  meId: string;
+  highlighted: boolean;
+  canManageMeeting: boolean;
+  onReact: (emoji: string) => void;
+  onTogglePin: () => void;
+  onMarkUnread?: () => void;
   mentionNames: string[];
   meName: string;
   onOpenImage: (images: ChatAttachmentDTO[], index: number) => void;
@@ -674,16 +655,11 @@ function MessageRow({
   onDelete: () => void;
   onRetry: () => void;
 }) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  useEffect(() => {
-    if (!confirmDelete) return;
-    const t = setTimeout(() => setConfirmDelete(false), 3000);
-    return () => clearTimeout(t);
-  }, [confirmDelete]);
-
+  const [menuOpen, setMenuOpen] = useState(false);
   const deleted = Boolean(m.deletedAt);
   const { text, media } = useMemo(() => extractMediaTokens(m.content), [m.content]);
   const emojiOnly = !deleted && Boolean(text) && isEmojiOnly(text);
+  const isMeeting = m.type === "MEETING" && Boolean(m.meeting);
   const canAct = !deleted && !m.pending && !m.failed;
 
   const bubbleRadius = mine
@@ -692,10 +668,12 @@ function MessageRow({
 
   return (
     <div
+      id={`msg-${m.id}`}
       className={cn(
-        "group/msg relative flex gap-2.5",
+        "group/msg relative -mx-2 flex gap-2.5 rounded-2xl px-2 transition-colors duration-700",
         mine ? "flex-row-reverse" : "flex-row",
-        grouped ? "mt-0.5" : "mt-3"
+        grouped ? "mt-0.5" : "mt-3",
+        highlighted && "bg-[#FBF2EC] dark:bg-[#2A1E17]"
       )}
     >
       {!mine && (
@@ -725,6 +703,18 @@ function MessageRow({
             )}
             <span className="text-[#9CA3AF]">{formatMessageTime(m.createdAt)}</span>
           </div>
+        )}
+
+        {m.pinnedAt && !deleted && (
+          <span
+            className={cn(
+              "mb-1 flex items-center gap-1 px-1 text-[10.5px] font-medium text-[#B55E27] dark:text-[#E29763]",
+              mine && "self-end"
+            )}
+          >
+            <Pin className="h-3 w-3 rotate-45" />
+            Pinned{m.pinnedBy ? ` by ${m.pinnedBy.id === meId ? "you" : m.pinnedBy.name.split(" ")[0]}` : ""}
+          </span>
         )}
 
         {m.replyTo && !deleted && (
@@ -757,6 +747,8 @@ function MessageRow({
           >
             Message deleted
           </div>
+        ) : isMeeting ? (
+          <MeetingCard meeting={m.meeting!} canManage={canManageMeeting} compact={compact} />
         ) : (
           <>
             {media.length > 0 && <MediaTokens media={media} pending={m.pending} />}
@@ -786,7 +778,12 @@ function MessageRow({
                     m.failed && "ring-1 ring-red-400"
                   )}
                 >
-                  <MessageText text={text} mine={mine} mentionNames={mentionNames} meName={meName} />
+                  <RichMessageText
+                    text={text}
+                    mine={mine}
+                    mentionNames={mentionNames}
+                    meName={meName}
+                  />
                   {m.editedAt && (
                     <span
                       className={cn(
@@ -811,50 +808,50 @@ function MessageRow({
             <AlertCircle className="h-3 w-3" /> Not sent · Tap to retry
           </button>
         )}
+
+        {!deleted && m.reactions.length > 0 && (
+          <div className={cn("-mt-1", mine && "flex justify-end")}>
+            <CommentReactionsBar
+              reactions={m.reactions}
+              currentUserId={meId}
+              onToggleReaction={onReact}
+            />
+          </div>
+        )}
       </div>
 
       {canAct && !editing && (
         <div
           className={cn(
-            "pointer-events-none flex items-center self-center rounded-full border border-[#EAECF0] bg-white opacity-0 shadow-sm transition-opacity group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 group-focus-within/msg:pointer-events-auto group-focus-within/msg:opacity-100 dark:border-white/[0.08] dark:bg-[#1A1C22]",
+            "flex items-center self-center rounded-full border border-[#EAECF0] bg-white shadow-sm transition-opacity dark:border-white/[0.08] dark:bg-[#1A1C22]",
+            menuOpen
+              ? "pointer-events-auto opacity-100"
+              : "pointer-events-none opacity-0 group-hover/msg:pointer-events-auto group-hover/msg:opacity-100 group-focus-within/msg:pointer-events-auto group-focus-within/msg:opacity-100",
             grouped ? "" : "mt-5"
           )}
         >
+          <ReactionPickerButton onPick={onReact} onOpenChange={setMenuOpen} />
           <ActionButton label="Reply" onClick={onReply}>
             <CornerUpLeft className="h-3.5 w-3.5" />
           </ActionButton>
-          {text && (
-          <ActionButton
-            label="Copy text"
-            onClick={() => {
+          <MessageMoreMenu
+            pinned={Boolean(m.pinnedAt)}
+            canCopy={Boolean(text) && !isMeeting}
+            canEdit={mine && Boolean(text) && media.length === 0 && !isMeeting}
+            canDelete={mine && !isMeeting}
+            canMarkUnread={Boolean(onMarkUnread)}
+            onPin={onTogglePin}
+            onMarkUnread={() => onMarkUnread?.()}
+            onCopy={() => {
               navigator.clipboard
                 .writeText(m.content)
                 .then(() => toast.success("Copied"))
                 .catch(() => {});
             }}
-          >
-            <Copy className="h-3.5 w-3.5" />
-          </ActionButton>
-          )}
-          {mine && (
-            <>
-              {text && media.length === 0 && (
-                <ActionButton label="Edit" onClick={onStartEdit}>
-                  <Pencil className="h-3.5 w-3.5" />
-                </ActionButton>
-              )}
-              <ActionButton
-                label={confirmDelete ? "Click again to delete" : "Delete"}
-                danger={confirmDelete}
-                onClick={() => {
-                  if (confirmDelete) onDelete();
-                  else setConfirmDelete(true);
-                }}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </ActionButton>
-            </>
-          )}
+            onEdit={onStartEdit}
+            onDelete={onDelete}
+            onOpenChange={setMenuOpen}
+          />
         </div>
       )}
     </div>
@@ -966,6 +963,7 @@ interface ComposerProps {
   candidates: ChatUser[];
   allowAll: boolean;
   conversationId: string;
+  onScheduleMeeting: () => void;
   addFilesRef: React.MutableRefObject<((files: File[]) => void) | null>;
   onSendMedia: (token: string) => void;
   onSend: (
@@ -1000,6 +998,7 @@ const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Compose
     candidates,
     allowAll,
     conversationId,
+    onScheduleMeeting,
     addFilesRef,
     onSendMedia,
     onSend,
@@ -1343,6 +1342,15 @@ const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Compose
           >
             <Paperclip className="h-[17px] w-[17px]" />
           </button>
+          <button
+            type="button"
+            aria-label="Schedule a meeting"
+            title="Schedule a meeting"
+            onClick={onScheduleMeeting}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#8B919E] transition-colors hover:bg-[#F3F4F6] hover:text-[#B55E27] dark:hover:bg-white/[0.06] dark:hover:text-[#E29763]"
+          >
+            <CalendarClock className="h-[17px] w-[17px]" />
+          </button>
           <input
             ref={fileInputRef}
             type="file"
@@ -1425,7 +1433,10 @@ const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Compose
           <p className="mt-1.5 px-3 text-[11px] text-[#A3A9B5] dark:text-[#5D6370]">
             <kbd className="font-sans font-medium">Enter</kbd> to send ·{" "}
             <kbd className="font-sans font-medium">Shift + Enter</kbd> for a new line ·{" "}
-            <kbd className="font-sans font-medium">@</kbd> to mention · paste or drop files ·{" "}
+            <kbd className="font-sans font-medium">@</kbd> to mention ·{" "}
+            <kbd className="font-sans font-medium">*bold*</kbd>{" "}
+            <kbd className="font-sans font-medium">_italic_</kbd>{" "}
+            <kbd className="font-sans font-medium">`code`</kbd> ·{" "}
             <kbd className="font-sans font-medium">↑</kbd> to edit your last message
           </p>
         )}

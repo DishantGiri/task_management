@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { createNotification, getCurrentUser } from "@/lib/permissions";
 import { sendDeadlineReminderEmail } from "@/lib/email";
 import { processDueCustomReminders } from "@/lib/notifications/process-reminders";
+import { processDueMeetingReminders } from "@/lib/chat/meetings";
 
 const APP_BASE_URL =
   process.env.NEXT_PUBLIC_APP_URL ||
@@ -110,10 +111,12 @@ async function runDeadlineReminders(request: NextRequest) {
   }
 
   const customReminders = await processDueCustomReminders();
+  const meetingReminders = await processDueMeetingReminders();
 
   return NextResponse.json({
     ok: true,
     checked: dueSoonTasks.length,
+    meetingReminders,
     sent: results.filter((r) => r.sent).length,
     failed: results.filter((r) => !r.sent).length,
     customReminders,

@@ -46,6 +46,7 @@ import {
   isDesktopNotifyEnabled,
   playNotificationChime,
   registerWebPushSubscription,
+  isMeetingReminderNotification,
   showDesktopPopoutNotification,
 } from "@/lib/notifications/desktop-notify";
 import type { SessionUser } from "@/lib/permissions";
@@ -353,6 +354,7 @@ export function AppShell({
           (n) =>
             !n.isRead &&
             n.type !== "POKE" &&
+            !isMeetingReminderNotification(n) &&
             !seenNotifIdsRef.current!.has(n.id),
         );
         for (const n of incoming) {
@@ -431,7 +433,7 @@ export function AppShell({
             ...prev.filter((n) => n.id !== incoming.id),
           ]);
           setUnreadCount((c) => c + 1);
-          if (incoming.type === "POKE") return;
+          if (incoming.type === "POKE" || isMeetingReminderNotification(incoming)) return;
 
           playNotificationChime();
           const poppedDesktop = showDesktopPopoutNotification({
@@ -1263,7 +1265,7 @@ export function AppShell({
         <main
           className={cn(
             "flex-1 w-full",
-            isChatRoute ? "" : "p-5 lg:p-7 max-w-[1440px] mx-auto",
+            isChatRoute ? "" : "p-5 lg:p-7",
           )}
         >
           {children}

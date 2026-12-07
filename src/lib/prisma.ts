@@ -31,7 +31,8 @@ const cachedPrisma =
   "projectCustomField" in globalForPrisma.prisma &&
   "pushSubscription" in globalForPrisma.prisma &&
   "chatConversation" in globalForPrisma.prisma &&
-  "chatAttachment" in globalForPrisma.prisma
+  "chatAttachment" in globalForPrisma.prisma &&
+  "chatMeeting" in globalForPrisma.prisma
     ? globalForPrisma.prisma
     : undefined;
 

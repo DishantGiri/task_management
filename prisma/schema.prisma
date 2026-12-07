@@ -72,6 +72,7 @@ enum NotificationType {
   DEADLINE_APPROACHING
   PROJECT_ADDED
   POKE
+  MEETING
 }
 
 enum ChatConversationType {
@@ -84,9 +85,16 @@ enum ChatMemberRole {
   MEMBER
 }
 
+enum ChatMeetingResponse {
+  GOING
+  MAYBE
+  DECLINED
+}
+
 enum ChatMessageType {
   TEXT
   SYSTEM
+  MEETING
 }
 
 enum CustomFieldType {
@@ -145,6 +153,10 @@ model User {
   chatMemberships        ChatMember[]
   chatMessages           ChatMessage[]
   chatAttachments        ChatAttachment[]
+  chatReactions          ChatReaction[]
+  chatMeetings           ChatMeeting[]
+  chatMeetingRsvps       ChatMeetingRsvp[]
+  pinnedChatMessages     ChatMessage[]       @relation("ChatMessagePinner")
   createdChats           ChatConversation[]  @relation("ChatCreator")
 
   @@index([departmentId])
@@ -580,6 +592,7 @@ model ChatConversation {
   members     ChatMember[]
   messages    ChatMessage[]
   attachments ChatAttachment[]
+  meetings    ChatMeeting[]
 
   @@index([lastMessageAt])
 }
@@ -591,6 +604,7 @@ model ChatMember {
   role           ChatMemberRole @default(MEMBER)
   lastReadAt     DateTime       @default(now())
   isMuted        Boolean        @default(false)
+  pinnedAt       DateTime?
   joinedAt       DateTime       @default(now())
 
   conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
@@ -609,6 +623,8 @@ model ChatMessage {
   replyToId      String?
   editedAt       DateTime?
   deletedAt      DateTime?
+  pinnedAt       DateTime?
+  pinnedById     String?
   createdAt      DateTime        @default(now())
 
   conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
@@ -616,9 +632,13 @@ model ChatMessage {
   replyTo      ChatMessage?     @relation("ChatReply", fields: [replyToId], references: [id], onDelete: SetNull)
   replies      ChatMessage[]    @relation("ChatReply")
   attachments  ChatAttachment[]
+  reactions    ChatReaction[]
+  pinnedBy     User?            @relation("ChatMessagePinner", fields: [pinnedById], references: [id], onDelete: SetNull)
+  meeting      ChatMeeting?
 
   @@index([conversationId, createdAt])
   @@index([senderId])
+  @@index([conversationId, pinnedAt])
 }
 
 /// File or image shared in chat. Uploaded first (messageId null), linked on send.
@@ -640,4 +660,58 @@ model ChatAttachment {
   @@index([conversationId])
   @@index([messageId])
   @@index([uploaderId])
+}
+
+model ChatReaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String   @db.VarChar(64)
+  createdAt DateTime @default(now())
+
+  message ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId])
+}
+
+/// Meeting scheduled inside a chat; members get a reminder before it starts.
+model ChatMeeting {
+  id              String    @id @default(cuid())
+  conversationId  String
+  createdById     String
+  messageId       String?   @unique
+  title           String    @db.VarChar(200)
+  description     String?   @db.Text
+  startsAt        DateTime
+  durationMin     Int       @default(30)
+  link            String?   @db.VarChar(1000)
+  remindMinutes   Int       @default(10)
+  reminderSentAt  DateTime?
+  startNotifiedAt DateTime?
+  cancelledAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  conversation ChatConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  createdBy    User              @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  rsvps        ChatMeetingRsvp[]
+  message      ChatMessage?      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, startsAt])
+  @@index([startsAt, reminderSentAt])
+}
+
+model ChatMeetingRsvp {
+  id        String              @id @default(cuid())
+  meetingId String
+  userId    String
+  response  ChatMeetingResponse
+  updatedAt DateTime            @updatedAt
+
+  meeting ChatMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([meetingId, userId])
 }

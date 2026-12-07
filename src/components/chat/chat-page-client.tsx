@@ -258,7 +258,7 @@ export function ChatPageClient() {
                 </div>
               </header>
               <div className="min-h-0 flex-1">
-                <MessageThread conversation={selected} />
+                <MessageThread conversation={selected} onExit={() => select(null)} />
               </div>
             </>
           ) : (

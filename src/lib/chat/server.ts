@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { emitChatEvent } from "@/lib/notifications/emitter";
 import type {
   ChatConversationDTO,
+  ChatMeetingDTO,
   ChatMessageDTO,
   ChatStreamEvent,
 } from "@/lib/chat/types";
@@ -21,8 +22,30 @@ export const CHAT_ATTACHMENT_SELECT = {
   fileSize: true,
 } as const;
 
+export const CHAT_MEETING_INCLUDE = {
+  rsvps: {
+    select: {
+      userId: true,
+      response: true,
+      user: { select: { id: true, name: true, avatarUrl: true } },
+    },
+    orderBy: { updatedAt: "asc" },
+  },
+} satisfies Prisma.ChatMeetingInclude;
+
 export const CHAT_MESSAGE_INCLUDE = {
   sender: { select: CHAT_USER_SELECT },
+  reactions: {
+    select: {
+      id: true,
+      emoji: true,
+      userId: true,
+      user: { select: { id: true, name: true } },
+    },
+    orderBy: { createdAt: "asc" },
+  },
+  pinnedBy: { select: { id: true, name: true } },
+  meeting: { include: CHAT_MEETING_INCLUDE },
   attachments: {
     select: CHAT_ATTACHMENT_SELECT,
     orderBy: { createdAt: "asc" },
@@ -48,6 +71,26 @@ export const CHAT_CONVERSATION_INCLUDE = {
     include: CHAT_MESSAGE_INCLUDE,
   },
 } satisfies Prisma.ChatConversationInclude;
+
+type MeetingRow = Prisma.ChatMeetingGetPayload<{
+  include: typeof CHAT_MEETING_INCLUDE;
+}>;
+
+export function serializeMeeting(m: MeetingRow): ChatMeetingDTO {
+  return {
+    id: m.id,
+    conversationId: m.conversationId,
+    createdById: m.createdById,
+    title: m.title,
+    description: m.description,
+    startsAt: m.startsAt.toISOString(),
+    durationMin: m.durationMin,
+    link: m.link,
+    remindMinutes: m.remindMinutes,
+    cancelledAt: m.cancelledAt?.toISOString() ?? null,
+    rsvps: m.rsvps,
+  };
+}
 
 type MessageRow = Prisma.ChatMessageGetPayload<{
   include: typeof CHAT_MESSAGE_INCLUDE;
@@ -89,6 +132,10 @@ export function serializeMessage(row: MessageRow): ChatMessageDTO {
           ...a,
           url: `/api/chat/attachments/${a.id}`,
         })),
+    reactions: deleted ? [] : row.reactions,
+    pinnedAt: deleted ? null : row.pinnedAt?.toISOString() ?? null,
+    pinnedBy: deleted ? null : row.pinnedBy,
+    meeting: row.meeting ? serializeMeeting(row.meeting) : null,
     replyTo: row.replyTo
       ? {
           id: row.replyTo.id,
@@ -124,6 +171,7 @@ export function serializeConversation(
     lastMessage: row.messages[0] ? serializeMessage(row.messages[0]) : null,
     unreadCount,
     isMuted: me?.isMuted ?? false,
+    pinnedAt: me?.pinnedAt?.toISOString() ?? null,
     myRole: me?.role ?? "MEMBER",
   };
 }
@@ -212,4 +260,23 @@ export function emitToMembers(
   event: ChatStreamEvent
 ): void {
   emitChatEvent(memberIds, event);
+}
+
+/** Re-send a message to every member after reactions, pins or RSVPs change. */
+export async function broadcastMessageUpdate(messageId: string) {
+  const row = await prisma.chatMessage.findUnique({
+    where: { id: messageId },
+    include: CHAT_MESSAGE_INCLUDE,
+  });
+  if (!row) return null;
+  const message = serializeMessage(row);
+  const members = await prisma.chatMember.findMany({
+    where: { conversationId: row.conversationId },
+    select: { userId: true },
+  });
+  emitChatEvent(
+    members.map((m) => m.userId),
+    { kind: "message-updated", message } satisfies ChatStreamEvent
+  );
+  return message;
 }
