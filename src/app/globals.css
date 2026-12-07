@@ -1272,3 +1272,328 @@ html.dark {
   flex-shrink: 0;
   vertical-align: middle;
 }
+
+
+/* ============================================================================
+ * CLASSIC INDIGO UI THEME (Previous Linear/Asana-inspired workspace aesthetic)
+ * Activated via Settings -> Appearance (html[data-ui-theme="classic"])
+ * Default theme remains Burnished Copper / Obsidian Dark Morphism.
+ * ============================================================================ */
+html[data-ui-theme="classic"] {
+  --primary: 244 63% 61%; /* #635BDB */
+  --primary-foreground: 0 0% 100%;
+  --accent: 244 100% 97%; /* #F0EFFF */
+  --accent-foreground: 244 54% 53%; /* #5148C9 */
+  --ring: 244 63% 61%;
+  --radius: 0.5rem;
+}
+
+html[data-ui-theme="classic"].dark {
+  --background: 228 28% 8%; /* Cool Indigo Slate #0F121C */
+  --card: 228 24% 12%; /* #171B28 */
+  --popover: 228 24% 13%;
+  --primary: 244 82% 70%; /* #7C74F8 */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 228 22% 16%;
+  --muted: 228 22% 15%;
+  --accent: 244 40% 20%;
+  --accent-foreground: 244 92% 84%;
+  --border: 228 18% 20%;
+  --input: 228 18% 22%;
+  --ring: 244 82% 70%;
+}
+
+html[data-ui-theme="classic"],
+html[data-ui-theme="classic"] body {
+  caret-color: #635bdb;
+}
+html[data-ui-theme="classic"].dark,
+html[data-ui-theme="classic"].dark body {
+  background-color: #0f121c !important;
+  caret-color: #818cf8;
+}
+
+html[data-ui-theme="classic"] ::selection {
+  background-color: rgba(99, 91, 219, 0.22);
+  color: #20232b;
+}
+html[data-ui-theme="classic"].dark ::selection {
+  background-color: rgba(129, 140, 248, 0.3);
+  color: #f8fafc;
+}
+
+/* Disable dark film grain overlay in Classic Indigo mode */
+html[data-ui-theme="classic"] .meridian-dark-grain {
+  display: none !important;
+}
+
+/* Classic sharper Linear/Asana geometry (replaces oversized pill/24px curves) */
+html[data-ui-theme="classic"] .dm-card,
+html[data-ui-theme="classic"] .rounded-\[24px\],
+html[data-ui-theme="classic"] .rounded-\[22px\],
+html[data-ui-theme="classic"] .rounded-\[20px\],
+html[data-ui-theme="classic"] .rounded-2xl {
+  border-radius: 0.5rem !important;
+}
+html[data-ui-theme="classic"] .dm-well {
+  border-radius: 0.5rem !important;
+  box-shadow: none !important;
+}
+html[data-ui-theme="classic"] .dm-pill,
+html[data-ui-theme="classic"] .dm-pill-accent {
+  border-radius: 0.45rem !important;
+  box-shadow: none !important;
+}
+
+/* Classic flat clean surfaces in dark mode (cool indigo-slate instead of obsidian carbon) */
+html[data-ui-theme="classic"].dark .bg-white,
+html[data-ui-theme="classic"].dark .dm-card {
+  background-color: #161a26 !important;
+  background-image: none !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+}
+html[data-ui-theme="classic"].dark .bg-\[\#F7F8FA\],
+html[data-ui-theme="classic"].dark .bg-\[\#FAFBFC\] {
+  background-color: #0f121c !important;
+}
+html[data-ui-theme="classic"].dark .dm-well {
+  background-color: #111522 !important;
+  border-color: rgba(148, 163, 224, 0.16) !important;
+}
+html[data-ui-theme="classic"].dark aside,
+html[data-ui-theme="classic"].dark header {
+  background-color: #141824 !important;
+  border-color: rgba(148, 163, 224, 0.14) !important;
+}
+html[data-ui-theme="classic"].dark .shadow-subtle,
+html[data-ui-theme="classic"].dark .shadow-card {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Classic Indigo primary accents (Light mode) */
+html[data-ui-theme="classic"] .text-\[\#B55E27\],
+html[data-ui-theme="classic"] .text-\[\#9E4F1E\],
+html[data-ui-theme="classic"] .text-\[\#9A4D1D\],
+html[data-ui-theme="classic"] .text-\[\#8A4216\],
+html[data-ui-theme="classic"] .hover\:text-\[\#B55E27\]:hover,
+html[data-ui-theme="classic"] .hover\:text-\[\#9E4F1E\]:hover {
+  color: #635bdb !important;
+}
+
+/* Classic Indigo primary accents (Dark mode — overrides obsidian copper rules) */
+html[data-ui-theme="classic"].dark .text-\[\#B55E27\],
+html[data-ui-theme="classic"].dark .text-\[\#9E4F1E\],
+html[data-ui-theme="classic"].dark .text-\[\#9A4D1D\],
+html[data-ui-theme="classic"].dark .text-\[\#5148C9\],
+html[data-ui-theme="classic"].dark .text-\[\#635BDB\],
+html[data-ui-theme="classic"].dark .dark\:text-\[\#E29763\],
+html[data-ui-theme="classic"].dark .dark\:text-\[\#E8A677\],
+html[data-ui-theme="classic"].dark .dark\:text-\[\#E0925C\],
+html[data-ui-theme="classic"].dark .hover\:text-\[\#B55E27\]:hover,
+html[data-ui-theme="classic"].dark .hover\:text-\[\#9E4F1E\]:hover,
+html[data-ui-theme="classic"].dark .dark\:hover\:text-\[\#E29763\]:hover,
+html[data-ui-theme="classic"].dark .group:hover .group-hover\:text-\[\#B55E27\],
+html[data-ui-theme="classic"].dark .group:hover .group-hover\:text-\[\#9E4F1E\] {
+  color: #818cf8 !important;
+}
+
+/* Classic Indigo soft highlights (Light mode) */
+html[data-ui-theme="classic"] .bg-\[\#FBF2EC\],
+html[data-ui-theme="classic"] .bg-\[\#FBF2EC\]\/25,
+html[data-ui-theme="classic"] .bg-\[\#FBF2EC\]\/30,
+html[data-ui-theme="classic"] .bg-\[\#FBF2EC\]\/35,
+html[data-ui-theme="classic"] .bg-\[\#FBF2EC\]\/40,
+html[data-ui-theme="classic"] .bg-\[\#FBF2EC\]\/45,
+html[data-ui-theme="classic"] .bg-\[\#FBF2EC\]\/50,
+html[data-ui-theme="classic"] .bg-\[\#FBF2EC\]\/60,
+html[data-ui-theme="classic"] .bg-\[\#FBF2EC\]\/70,
+html[data-ui-theme="classic"] .bg-\[\#FBF2EC\]\/80,
+html[data-ui-theme="classic"] .hover\:bg-\[\#FBF2EC\]:hover,
+html[data-ui-theme="classic"] .hover\:bg-\[\#FBF2EC\]\/60:hover,
+html[data-ui-theme="classic"] .hover\:bg-\[\#FBF2EC\]\/70:hover {
+  background-color: #f0efff !important;
+}
+
+/* Classic Indigo soft highlights (Dark mode) */
+html[data-ui-theme="classic"].dark .bg-\[\#FBF2EC\],
+html[data-ui-theme="classic"].dark .bg-\[\#FBF2EC\]\/25,
+html[data-ui-theme="classic"].dark .bg-\[\#FBF2EC\]\/30,
+html[data-ui-theme="classic"].dark .bg-\[\#FBF2EC\]\/35,
+html[data-ui-theme="classic"].dark .bg-\[\#FBF2EC\]\/40,
+html[data-ui-theme="classic"].dark .bg-\[\#FBF2EC\]\/45,
+html[data-ui-theme="classic"].dark .bg-\[\#FBF2EC\]\/50,
+html[data-ui-theme="classic"].dark .bg-\[\#FBF2EC\]\/60,
+html[data-ui-theme="classic"].dark .bg-\[\#FBF2EC\]\/70,
+html[data-ui-theme="classic"].dark .bg-\[\#FBF2EC\]\/80,
+html[data-ui-theme="classic"].dark .bg-\[\#F0EFFF\],
+html[data-ui-theme="classic"].dark .dark\:bg-\[\#2A1E17\],
+html[data-ui-theme="classic"].dark .dark\:bg-\[\#2A1E17\]\/35,
+html[data-ui-theme="classic"].dark .dark\:bg-\[\#2A1E17\]\/40,
+html[data-ui-theme="classic"].dark .dark\:bg-\[\#2A1E17\]\/50,
+html[data-ui-theme="classic"].dark .dark\:bg-\[\#2A1E17\]\/70,
+html[data-ui-theme="classic"].dark .hover\:bg-\[\#FBF2EC\]:hover,
+html[data-ui-theme="classic"].dark .dark\:hover\:bg-\[\#2A1E17\]:hover {
+  background-color: rgba(99, 91, 219, 0.22) !important;
+}
+
+/* Classic Indigo dm-pill-accent override */
+html[data-ui-theme="classic"] .dm-pill-accent {
+  background: #f0efff !important;
+  border-color: #c7c3ff !important;
+  color: #5148c9 !important;
+}
+html[data-ui-theme="classic"].dark .dm-pill-accent {
+  background: rgba(99, 91, 219, 0.22) !important;
+  border-color: rgba(129, 140, 248, 0.45) !important;
+  color: #a5b4fc !important;
+}
+html[data-ui-theme="classic"].dark .dm-pill-accent:hover {
+  background: rgba(99, 91, 219, 0.34) !important;
+  border-color: rgba(129, 140, 248, 0.65) !important;
+  color: #c7d2fe !important;
+}
+
+/* Classic Indigo solid backgrounds */
+html[data-ui-theme="classic"] .bg-\[\#B55E27\],
+html[data-ui-theme="classic"].dark .bg-\[\#B55E27\],
+html[data-ui-theme="classic"].dark .dark\:bg-\[\#E29763\] {
+  background-color: #635bdb !important;
+  color: #ffffff !important;
+}
+
+/* Classic Indigo borders & focus rings */
+html[data-ui-theme="classic"] .border-\[\#F2D8C4\],
+html[data-ui-theme="classic"] .border-\[\#E8C5AD\],
+html[data-ui-theme="classic"] .border-\[\#B55E27\],
+html[data-ui-theme="classic"] .border-\[\#B55E27\]\/50,
+html[data-ui-theme="classic"] .focus\:border-\[\#B55E27\]:focus {
+  border-color: #c7c3ff !important;
+}
+html[data-ui-theme="classic"].dark .border-\[\#F2D8C4\],
+html[data-ui-theme="classic"].dark .border-\[\#E8C5AD\],
+html[data-ui-theme="classic"].dark .border-\[\#B55E27\],
+html[data-ui-theme="classic"].dark .border-\[\#DFDCFF\],
+html[data-ui-theme="classic"].dark .border-\[\#E4E2FF\],
+html[data-ui-theme="classic"].dark .border-\[\#D9D6FE\],
+html[data-ui-theme="classic"].dark .dark\:border-\[\#E29763\],
+html[data-ui-theme="classic"].dark .dark\:border-\[\#E29763\]\/30,
+html[data-ui-theme="classic"].dark .dark\:border-\[\#E29763\]\/35,
+html[data-ui-theme="classic"].dark .dark\:border-\[\#E29763\]\/40,
+html[data-ui-theme="classic"].dark .dark\:border-\[\#E29763\]\/45,
+html[data-ui-theme="classic"].dark .dark\:focus\:border-\[\#E29763\]\/55:focus,
+html[data-ui-theme="classic"].dark .dark\:focus\:border-\[\#E29763\]\/60:focus {
+  border-color: rgba(129, 140, 248, 0.48) !important;
+}
+
+html[data-ui-theme="classic"].dark .meridian-editor .ProseMirror blockquote {
+  background: rgba(99, 91, 219, 0.14);
+  border-left-color: #818cf8;
+}
+html[data-ui-theme="classic"].dark .meridian-editor .ProseMirror code {
+  color: #a5b4fc;
+}
+
+
+/* Classic Indigo Luma Loader Spinner */
+html[data-ui-theme="classic"] .animate-luma-loader {
+  box-shadow: inset 0 0 0 3px #635bdb !important;
+}
+html[data-ui-theme="classic"] .animate-luma-loader.luma-animation-delay {
+  box-shadow: inset 0 0 0 3px rgba(99, 91, 219, 0.65) !important;
+}
+html[data-ui-theme="classic"].dark .animate-luma-loader {
+  box-shadow: inset 0 0 0 3px #818cf8 !important;
+}
+html[data-ui-theme="classic"].dark .animate-luma-loader.luma-animation-delay {
+  box-shadow: inset 0 0 0 3px rgba(129, 140, 248, 0.65) !important;
+}
+
+/* Classic Indigo Primary Buttons (Light & Dark) */
+html[data-ui-theme="classic"] .hover\:bg-\[\#9E4F1E\]:hover {
+  background-color: #5148c9 !important;
+}
+html[data-ui-theme="classic"].dark .dark\:bg-\[\#E29763\]\/\[0\.15\] {
+  background-color: #635bdb !important;
+  border-color: #635bdb !important;
+  color: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+}
+html[data-ui-theme="classic"].dark .dark\:hover\:bg-\[\#E29763\]\/\[0\.23\]:hover {
+  background-color: #5148c9 !important;
+  border-color: #5148c9 !important;
+  color: #ffffff !important;
+}
+html[data-ui-theme="classic"].dark .dark\:text-\[\#F0B489\],
+html[data-ui-theme="classic"].dark .dark\:hover\:text-\[\#FAD0AE\]:hover {
+  color: #a5b4fc !important;
+}
+
+/* Classic Indigo Active Tabs */
+html[data-ui-theme="classic"].dark [role="tab"][data-state="active"] {
+  color: #a5b4fc !important;
+  border-color: rgba(129, 140, 248, 0.35) !important;
+}
+
+/* Classic Indigo Switch & Checkbox checked states */
+html[data-ui-theme="classic"] [role="switch"][data-state="checked"],
+html[data-ui-theme="classic"] [role="checkbox"][data-state="checked"] {
+  background-color: #635bdb !important;
+  border-color: #635bdb !important;
+}
+
+/* Classic Indigo Accent Dots, Pulse Indicators & Subtle Glows */
+html[data-ui-theme="classic"] .bg-\[\#B55E27\]\/60,
+html[data-ui-theme="classic"].dark .dark\:bg-\[\#E29763\]\/60 {
+  background-color: rgba(99, 91, 219, 0.6) !important;
+}
+html[data-ui-theme="classic"].dark .dark\:bg-\[\#E8A677\] {
+  background-color: #818cf8 !important;
+}
+html[data-ui-theme="classic"] .bg-\[\#B55E27\]\/\[0\.06\],
+html[data-ui-theme="classic"].dark .dark\:bg-\[\#E29763\]\/\[0\.07\] {
+  background-color: rgba(99, 91, 219, 0.1) !important;
+}
+
+/* Classic Indigo Rings & Focus Rings */
+html[data-ui-theme="classic"] .ring-\[\#B55E27\]\/20,
+html[data-ui-theme="classic"] .ring-\[\#B55E27\]\/25,
+html[data-ui-theme="classic"] .ring-\[\#B55E27\]\/40,
+html[data-ui-theme="classic"] .focus\:ring-\[\#B55E27\]\/15:focus,
+html[data-ui-theme="classic"] .focus-visible\:ring-\[\#B55E27\]\/30:focus-visible,
+html[data-ui-theme="classic"] .focus-visible\:ring-\[\#B55E27\]\/40:focus-visible,
+html[data-ui-theme="classic"].dark .dark\:ring-\[\#E29763\]\/20,
+html[data-ui-theme="classic"].dark .dark\:ring-\[\#E29763\]\/30,
+html[data-ui-theme="classic"].dark .dark\:ring-\[\#E29763\]\/45,
+html[data-ui-theme="classic"].dark .dark\:focus\:ring-\[\#E29763\]\/20:focus,
+html[data-ui-theme="classic"].dark .dark\:focus-visible\:ring-\[\#E29763\]\/40:focus-visible {
+  --tw-ring-color: rgba(99, 91, 219, 0.35) !important;
+}
+
+/* Classic Indigo Warm-Gradient Cards (Streak Flame & Standing Banner) */
+html[data-ui-theme="classic"] .from-\[\#FBF2EC\],
+html[data-ui-theme="classic"] .from-\[\#FBF2EC\]\/70 {
+  --tw-gradient-from: #f0efff var(--tw-gradient-from-position) !important;
+}
+html[data-ui-theme="classic"] .to-\[\#F4D9C4\] {
+  --tw-gradient-to: #e0ddff var(--tw-gradient-to-position) !important;
+}
+html[data-ui-theme="classic"].dark .dark\:from-\[\#2C1E16\],
+html[data-ui-theme="classic"].dark .dark\:from-\[\#251A13\] {
+  --tw-gradient-from: rgba(99, 91, 219, 0.24) var(--tw-gradient-from-position) !important;
+}
+html[data-ui-theme="classic"].dark .dark\:to-\[\#3E271A\] {
+  --tw-gradient-to: rgba(99, 91, 219, 0.14) var(--tw-gradient-to-position) !important;
+}
+
+/* Classic Indigo Calendar Selected Day & Tiptap Links */
+html[data-ui-theme="classic"] .rdp-selected .rdp-day_button,
+html[data-ui-theme="classic"] .rdp-day_selected {
+  background-color: #635bdb !important;
+  color: #ffffff !important;
+}
+html[data-ui-theme="classic"] .meridian-editor .ProseMirror a {
+  color: #635bdb !important;
+}
+html[data-ui-theme="classic"].dark .meridian-editor .ProseMirror a {
+  color: #818cf8 !important;
+}

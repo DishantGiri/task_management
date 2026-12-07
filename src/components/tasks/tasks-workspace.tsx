@@ -217,7 +217,10 @@ export function TasksWorkspace({
           return ad - bd;
         }
         case "priority":
-          return PRIORITY_WEIGHT[b.priority] - PRIORITY_WEIGHT[a.priority];
+          return (
+            (PRIORITY_WEIGHT[b.priority] ?? 0) -
+            (PRIORITY_WEIGHT[a.priority] ?? 0)
+          );
         case "title":
           return a.title.localeCompare(b.title);
         case "progress":

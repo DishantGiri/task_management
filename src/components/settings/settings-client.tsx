@@ -28,7 +28,9 @@ import {
   type DiceBearStyle,
   getDiceBearAvatarUrl,
 } from "@/lib/avatar";
+import { Monitor, Moon, Palette, Sun } from "lucide-react";
 import { toast } from "sonner";
+import { useTheme, type ThemeMode, type UiTheme } from "@/components/shared/theme-provider";
 import type { SessionUser } from "@/lib/permissions";
 import {
   type DesktopPermissionState,
@@ -67,6 +69,7 @@ export function SettingsClient({
   tags: { id: string; name: string; color: string; _count: { tasks: number } }[];
 }) {
   const router = useRouter();
+  const { theme, setTheme, uiTheme, setUiTheme } = useTheme();
 
   // Profile form
   const [name, setName] = useState(user.name);
@@ -269,6 +272,10 @@ export function SettingsClient({
             <User className="h-3.5 w-3.5" />
             Profile
           </TabsTrigger>
+          <TabsTrigger value="appearance" className="gap-1.5">
+            <Palette className="h-3.5 w-3.5" />
+            Appearance
+          </TabsTrigger>
           <TabsTrigger value="notifications" className="gap-1.5">
             <Bell className="h-3.5 w-3.5" />
             Notifications
@@ -290,6 +297,156 @@ export function SettingsClient({
             </TabsTrigger>
           )}
         </TabsList>
+
+        <TabsContent value="appearance">
+          <Card>
+            <CardHeader>
+              <CardTitle>Workspace Theme</CardTitle>
+              <CardDescription>
+                Choose between the default Copper Obsidian interface or the
+                Classic Indigo workspace theme.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* UI Theme Preset Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {(
+                  [
+                    {
+                      id: "copper" as UiTheme,
+                      name: "Copper Obsidian",
+                      badge: "Default",
+                      description:
+                        "Burnished copper accents, generous pill controls, and obsidian dark morphism surfaces.",
+                      swatchBg: "bg-[#13151A]",
+                      swatchSidebar: "bg-[#0D0E11]",
+                      swatchAccent: "bg-[#E29763]",
+                      swatchSoft: "bg-[#2A1E17]",
+                      swatchCard: "rounded-xl bg-[#1A1D24]",
+                    },
+                    {
+                      id: "classic" as UiTheme,
+                      name: "Classic Indigo",
+                      badge: "Previous UI",
+                      description:
+                        "Clean Linear-inspired indigo palette (#635BDB) with crisp, compact corners and flat borders.",
+                      swatchBg: "bg-[#F7F8FA]",
+                      swatchSidebar: "bg-white",
+                      swatchAccent: "bg-[#635BDB]",
+                      swatchSoft: "bg-[#F0EFFF]",
+                      swatchCard: "rounded-md bg-white border border-[#EAECF0]",
+                    },
+                  ] as const
+                ).map((preset) => {
+                  const active = uiTheme === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => {
+                        setUiTheme(preset.id);
+                        toast.success(`Switched to ${preset.name} theme`);
+                      }}
+                      className={`group text-left rounded-2xl border p-4 transition-all ${
+                        active
+                          ? "border-[#B55E27] bg-[#FBF2EC]/40 ring-2 ring-[#B55E27]/20 dark:border-[#E29763] dark:bg-[#2A1E17]/40 dark:ring-[#E29763]/20"
+                          : "border-[#EAECF0] bg-white hover:border-[#D5D9E2] dark:border-white/[0.08] dark:bg-[#13151A] dark:hover:border-white/[0.16]"
+                      }`}
+                    >
+                      {/* Mini UI Preview Wireframe */}
+                      <div
+                        className={`mb-3.5 flex h-24 overflow-hidden rounded-xl border border-black/10 dark:border-white/[0.08] p-2 gap-2 ${preset.swatchBg}`}
+                      >
+                        <div
+                          className={`w-12 shrink-0 rounded-lg p-1.5 space-y-1.5 ${preset.swatchSidebar}`}
+                        >
+                          <div className={`h-2 w-6 rounded-full ${preset.swatchAccent}`} />
+                          <div className={`h-1.5 w-full rounded ${preset.swatchSoft}`} />
+                          <div className="h-1.5 w-3/4 rounded bg-black/10 dark:bg-white/10" />
+                          <div className="h-1.5 w-4/5 rounded bg-black/10 dark:bg-white/10" />
+                        </div>
+                        <div className="flex-1 flex flex-col gap-1.5">
+                          <div className="flex items-center justify-between">
+                            <div className="h-2 w-16 rounded bg-black/15 dark:bg-white/20" />
+                            <div className={`h-3 w-10 rounded-full ${preset.swatchAccent}`} />
+                          </div>
+                          <div className="grid grid-cols-2 gap-1.5 flex-1">
+                            <div className={`p-1.5 ${preset.swatchCard}`}>
+                              <div className={`h-1.5 w-8 rounded ${preset.swatchAccent}`} />
+                              <div className="mt-1.5 h-1.5 w-12 rounded bg-black/10 dark:bg-white/15" />
+                            </div>
+                            <div className={`p-1.5 ${preset.swatchCard}`}>
+                              <div className={`h-1.5 w-10 rounded ${preset.swatchSoft}`} />
+                              <div className="mt-1.5 h-1.5 w-10 rounded bg-black/10 dark:bg-white/15" />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-[#20232B] dark:text-[#F4F6FA]">
+                            {preset.name}
+                          </span>
+                          <span className="rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-2 py-0.5 text-[10px] font-semibold text-[#737987] dark:border-white/[0.08] dark:bg-[#191C23] dark:text-[#9CA3AF]">
+                            {preset.badge}
+                          </span>
+                        </div>
+                        {active && (
+                          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#B55E27] text-white dark:bg-[#E29763] dark:text-[#14100D]">
+                            <Check className="h-3 w-3 stroke-[3]" />
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-xs text-[#737987] dark:text-[#9CA3AF]">
+                        {preset.description}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Color Mode Selector */}
+              <div className="border-t border-[#EAECF0] dark:border-white/[0.08] pt-5 space-y-2.5">
+                <div>
+                  <p className="text-sm font-medium text-[#20232B] dark:text-[#F4F6FA]">
+                    Color Mode
+                  </p>
+                  <p className="text-xs text-[#737987]">
+                    Choose light, dark, or match your operating system automatically.
+                  </p>
+                </div>
+                <div className="inline-flex items-center gap-1 rounded-full border border-[#EAECF0] bg-[#F7F8FA] p-1 dark:border-white/[0.08] dark:bg-[#111318]">
+                  {(
+                    [
+                      { id: "light" as ThemeMode, label: "Light", icon: Sun },
+                      { id: "dark" as ThemeMode, label: "Dark", icon: Moon },
+                      { id: "system" as ThemeMode, label: "System", icon: Monitor },
+                    ] as const
+                  ).map((mode) => {
+                    const ModeIcon = mode.icon;
+                    const active = theme === mode.id;
+                    return (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        onClick={() => setTheme(mode.id)}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                          active
+                            ? "bg-white text-[#9E4F1E] shadow-xs dark:bg-[#2A1E17] dark:text-[#E29763]"
+                            : "text-[#737987] hover:text-[#20232B] dark:text-[#9CA3AF] dark:hover:text-[#F4F6FA]"
+                        }`}
+                      >
+                        <ModeIcon className="h-3.5 w-3.5" />
+                        {mode.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         <TabsContent value="notifications">
           <Card>

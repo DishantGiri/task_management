@@ -24,7 +24,7 @@ export function TaskStatusBadge({
   status: TaskStatus;
   compact?: boolean;
 }) {
-  const cfg = STATUS_CONFIG[status];
+  const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.TODO;
   const Icon =
     status === "DONE"
       ? CheckCircle2
@@ -55,7 +55,7 @@ export function PriorityBadge({
   priority: Priority;
   showLabel?: boolean;
 }) {
-  const cfg = PRIORITY_CONFIG[priority];
+  const cfg = PRIORITY_CONFIG[priority] ?? PRIORITY_CONFIG.MEDIUM;
   const Icon =
     priority === "MAYDAY" || priority === "URGENT"
       ? AlertCircle
@@ -89,7 +89,7 @@ export function PriorityBadge({
 }
 
 export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {
-  const cfg = PROJECT_STATUS_CONFIG[status];
+  const cfg = PROJECT_STATUS_CONFIG[status] ?? PROJECT_STATUS_CONFIG.ACTIVE;
   return (
     <span
       className={cn(

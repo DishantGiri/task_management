@@ -29,6 +29,11 @@ export default function DashboardError({
       <p className="mt-1 max-w-md text-xs text-[#737987]">
         We ran into an unexpected error loading this view. Please try again.
       </p>
+      {error?.message && (
+        <p className="mt-2 max-w-lg rounded-md border border-[#EAECF0] bg-[#F7F8FA] dark:border-white/[0.08] dark:bg-[#16181E] px-3 py-1.5 font-mono text-[11px] text-[#525866] dark:text-[#A8B0BE] break-words">
+          {error.message}
+        </p>
+      )}
       <Button size="sm" className="mt-4" onClick={reset}>
         <RefreshCw className="h-3.5 w-3.5" />
         Retry

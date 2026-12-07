@@ -16,12 +16,15 @@ import {
 } from "@/components/ui/theme-switcher";
 
 export type ThemeMode = ThemeChoice;
+export type UiTheme = "copper" | "classic";
 
 interface ThemeContextValue {
   theme: ThemeMode;
   resolvedTheme: "light" | "dark";
   setTheme: (theme: ThemeMode, origin?: ThemeOrigin) => void;
   toggleTheme: () => void;
+  uiTheme: UiTheme;
+  setUiTheme: (uiTheme: UiTheme) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
@@ -29,9 +32,12 @@ const ThemeContext = createContext<ThemeContextValue>({
   resolvedTheme: "light",
   setTheme: () => {},
   toggleTheme: () => {},
+  uiTheme: "copper",
+  setUiTheme: () => {},
 });
 
 const STORAGE_KEY = "meridian-theme";
+const UI_THEME_STORAGE_KEY = "meridian-ui-theme";
 const TRANSITION_DURATION = 500;
 
 function resolveTheme(mode: ThemeMode): "light" | "dark" {
@@ -55,9 +61,19 @@ function applyResolvedTheme(resolved: "light" | "dark") {
   }
 }
 
+function applyUiTheme(uiTheme: UiTheme) {
+  const root = document.documentElement;
+  if (uiTheme === "classic") {
+    root.dataset.uiTheme = "classic";
+  } else {
+    delete root.dataset.uiTheme;
+  }
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>("dark");
   const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("dark");
+  const [uiTheme, setUiThemeState] = useState<UiTheme>("copper");
   const isTransitioningRef = useRef(false);
   const activeAnimRef = useRef<Animation | null>(null);
 
@@ -88,6 +104,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setThemeState(initial);
       setResolvedTheme(resolved);
       applyResolvedTheme(resolved);
+
+      const savedUi = window.localStorage.getItem(UI_THEME_STORAGE_KEY);
+      const initialUi: UiTheme = savedUi === "classic" ? "classic" : "copper";
+      setUiThemeState(initialUi);
+      applyUiTheme(initialUi);
     } catch {
       // ignore storage errors
     }
@@ -206,9 +227,26 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setTheme(resolvedTheme === "dark" ? "light" : "dark");
   }, [resolvedTheme, setTheme]);
 
+  const setUiTheme = useCallback((next: UiTheme) => {
+    setUiThemeState(next);
+    applyUiTheme(next);
+    try {
+      window.localStorage.setItem(UI_THEME_STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   return (
     <ThemeContext.Provider
-      value={{ theme, resolvedTheme, setTheme, toggleTheme }}
+      value={{
+        theme,
+        resolvedTheme,
+        setTheme,
+        toggleTheme,
+        uiTheme,
+        setUiTheme,
+      }}
     >
       {children}
       {/* Subtle tactile film grain overlay active only in dark mode */}

@@ -36,6 +36,7 @@ import {
   Search,
   Settings,
   StickyNote,
+  Trophy,
   Users,
 } from "@/components/icons";
 import { cn, formatRelativeTime } from "@/lib/utils";
@@ -192,6 +193,12 @@ const NAV_SECTIONS: NavSection[] = [
         icon: LayeredUsers,
         iconColor: "text-[#4673B8] dark:text-[#6694D8]",
         matchPrefixes: ["/departments"],
+      },
+      {
+        label: "Leaderboard",
+        href: "/leaderboard",
+        icon: Trophy,
+        iconColor: "text-[#C27D1A] dark:text-[#E5A93B]",
       },
       {
         label: "Reports",

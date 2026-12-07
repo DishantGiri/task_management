@@ -33,26 +33,46 @@ import {
 } from "@/components/dashboard/dashboard-charts";
 import { RecentActivityCard } from "@/components/dashboard/recent-activity-card";
 import { WorkStreakCard } from "@/components/dashboard/work-streak-card";
+import { WelcomeHero } from "@/components/dashboard/welcome-hero";
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?reauth=1");
 
-  const [data, workStreak, pendingApprovalCount, qaBypassedCount] =
-    await Promise.all([
-      getDashboardData(user),
-      getUserWorkStreak(user.id),
-      user.role === "ADMIN"
-        ? prisma.user.count({
-            where: { status: { in: ["PENDING", "INVITED"] } },
-          })
-        : Promise.resolve(0),
-      user.role === "ADMIN"
-        ? prisma.task.count({
-            where: { qaBypassed: true, status: "DONE", parentId: null },
-          })
-        : Promise.resolve(0),
-    ]);
+  const [
+    data,
+    workStreak,
+    openMaydayCount,
+    pendingApprovalCount,
+    qaBypassedCount,
+  ] = await Promise.all([
+    getDashboardData(user),
+    getUserWorkStreak(user.id),
+    prisma.task.count({
+      where: {
+        priority: "MAYDAY",
+        status: { not: "DONE" },
+        ...(user.role === "ADMIN"
+          ? {}
+          : {
+              OR: [
+                { assigneeId: user.id },
+                { collaborators: { some: { userId: user.id } } },
+              ],
+            }),
+      },
+    }),
+    user.role === "ADMIN"
+      ? prisma.user.count({
+          where: { status: { in: ["PENDING", "INVITED"] } },
+        })
+      : Promise.resolve(0),
+    user.role === "ADMIN"
+      ? prisma.task.count({
+          where: { qaBypassed: true, status: "DONE", parentId: null },
+        })
+      : Promise.resolve(0),
+  ]);
 
   const isAdmin = user.role === "ADMIN";
   const isEmployee = user.role === "EMPLOYEE";
@@ -181,44 +201,29 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <div>
-          <h1 className="text-[24px] font-semibold tracking-tight text-[#20232B]">
-            {isAdmin
-              ? "Company Overview"
-              : isEmployee
-              ? "My Overview"
-              : "Projects Overview"}
-          </h1>
-          <p className="text-[13px] text-[#737987] mt-0.5">
-            Welcome back, {user.name.split(" ")[0]}.{" "}
-            {isAdmin
-              ? "Live delivery telemetry and team velocity across the workspace."
-              : isEmployee
-              ? "Your personal work velocity, progress, and upcoming deadlines."
-              : "Live delivery telemetry across your assigned projects."}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/tasks?scope=mine"
-            data-kubai-trigger
-            className="dm-pill inline-flex h-9 items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-4 text-xs font-medium text-[#20232B] hover:bg-[#F7F8FA] transition-all"
-          >
-            My Tasks
-            <ArrowRight className="h-3.5 w-3.5 text-[#737987]" />
-          </Link>
-          {!isEmployee && (
-            <Link
-              href="/reports"
-              className="dm-pill-accent inline-flex h-9 items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-4 text-xs font-medium text-[#20232B] hover:bg-[#F7F8FA] transition-all"
-            >
-              {isAdmin ? "Full Reports" : "Project Reports"}
-            </Link>
-          )}
-        </div>
-      </div>
+      {/* Page Header with Situational Pop-Culture Welcome */}
+      <WelcomeHero
+        firstName={user.name.split(" ")[0]}
+        roleLabel={
+          isAdmin
+            ? "Company Overview"
+            : isEmployee
+            ? "My Overview"
+            : "Projects Overview"
+        }
+        isEmployee={isEmployee}
+        isAdmin={isAdmin}
+        situation={{
+          maydayCount: openMaydayCount,
+          overdueTasks: data.stats.overdueTasks,
+          pendingTasks: data.stats.pendingTasks,
+          completedTasks: data.stats.completedTasks,
+          totalTasks: data.stats.totalTasks,
+          completionRate: data.stats.completionRate,
+          currentStreak: workStreak.currentStreak,
+          completedToday: workStreak.completedToday,
+        }}
+      />
 
       {/* Row 1: Hero Telemetry Bento — Open-Air Workspace Pulse + Work Streak */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
