@@ -150,8 +150,20 @@ export function SettingsClient({
     }
   };
 
+  const [savedProfile, setSavedProfile] = useState({
+    name: user.name || "",
+    designation: user.designation || "",
+    avatarUrl: user.avatarUrl || "",
+  });
+
+  const hasProfileChanges =
+    name.trim() !== savedProfile.name.trim() ||
+    designation.trim() !== savedProfile.designation.trim() ||
+    avatarUrl.trim() !== savedProfile.avatarUrl.trim();
+
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!hasProfileChanges || savingProfile) return;
     setSavingProfile(true);
     const res = await updateProfileAction({ name, designation, avatarUrl });
     setSavingProfile(false);
@@ -159,6 +171,11 @@ export function SettingsClient({
       toast.error(res.error);
       return;
     }
+    setSavedProfile({
+      name: name.trim(),
+      designation: designation.trim(),
+      avatarUrl: avatarUrl.trim(),
+    });
     toast.success("Profile updated");
     router.refresh();
   };
@@ -266,8 +283,9 @@ export function SettingsClient({
         </p>
       </div>
 
-      <Tabs defaultValue="profile">
-        <TabsList>
+      <Tabs defaultValue="profile" className="min-w-0 w-full">
+        <div className="max-w-full overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <TabsList className="inline-flex w-max max-w-none">
           <TabsTrigger value="profile" className="gap-1.5">
             <User className="h-3.5 w-3.5" />
             Profile
@@ -297,6 +315,7 @@ export function SettingsClient({
             </TabsTrigger>
           )}
         </TabsList>
+        </div>
 
         <TabsContent value="appearance">
           <Card>
@@ -676,7 +695,10 @@ export function SettingsClient({
                   </div>
 
                   <div className="flex items-center justify-end border-t border-[#EAECF0] pt-4">
-                    <Button type="submit" disabled={savingProfile}>
+                    <Button
+                      type="submit"
+                      disabled={savingProfile || !hasProfileChanges}
+                    >
                       {savingProfile && (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       )}

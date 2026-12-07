@@ -247,7 +247,7 @@ export function ProjectWorkspaceClient({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 min-w-0 w-full max-w-full">
       {/* Breadcrumb */}
       <Link
         href="/projects"
@@ -258,18 +258,18 @@ export function ProjectWorkspaceClient({
       </Link>
 
       {/* Project Header Card */}
-      <div className="rounded-lg border border-[#EAECF0] bg-white p-5 shadow-subtle overflow-hidden">
+      <div className="rounded-lg border border-[#EAECF0] bg-white p-4 sm:p-5 shadow-subtle overflow-hidden">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-          <div className="flex items-start gap-3.5 min-w-0 flex-1">
+          <div className="flex items-start gap-3 min-w-0 flex-1">
             <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-sm font-bold text-white"
+              className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-lg text-xs sm:text-sm font-bold text-white"
               style={{ backgroundColor: project.color }}
             >
               {project.code.slice(0, 3)}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-[22px] font-semibold tracking-tight text-[#20232B] break-words">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h1 className="text-[18px] sm:text-[22px] font-semibold tracking-tight text-[#20232B] break-words [overflow-wrap:anywhere]">
                   {project.name}
                 </h1>
                 <span className="font-mono text-xs text-[#9CA3AF]">
@@ -309,7 +309,7 @@ export function ProjectWorkspaceClient({
           </div>
 
           {/* Right Progress & Actions */}
-          <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0 min-w-[200px]">
+          <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0 min-w-0 w-full lg:w-auto lg:min-w-[200px]">
             {canManage && (
               <div className="flex flex-wrap items-center gap-2">
                 {project.status === "COMPLETED" && (
@@ -418,8 +418,9 @@ export function ProjectWorkspaceClient({
       </div>
 
       {/* Workspace Tabs */}
-      <Tabs defaultValue="tasks">
-        <TabsList>
+      <Tabs defaultValue="tasks" className="min-w-0 w-full">
+        <div className="max-w-full overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <TabsList className="inline-flex w-max max-w-none">
           <TabsTrigger value="tasks" className="gap-1.5">
             <ListTodo className="h-3.5 w-3.5" />
             Tasks ({tasks.length})
@@ -449,6 +450,7 @@ export function ProjectWorkspaceClient({
             </TabsTrigger>
           )}
         </TabsList>
+        </div>
 
         <TabsContent value="tasks">
           <Suspense fallback={<Skeleton className="h-[460px] w-full" />}>
