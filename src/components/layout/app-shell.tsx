@@ -37,9 +37,11 @@ import {
   getDesktopNotificationPermission,
   isDesktopNotifyEnabled,
   playNotificationChime,
+  registerWebPushSubscription,
   requestDesktopNotificationPermission,
   setDesktopNotifyEnabled,
   showDesktopPopoutNotification,
+  unregisterWebPushSubscription,
 } from "@/lib/notifications/desktop-notify";
 import type { SessionUser } from "@/lib/permissions";
 import type { ProjectSummary, TagSummary, UserSummary } from "@/types";
@@ -225,8 +227,13 @@ export function AppShell({
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setDesktopPerm(getDesktopNotificationPermission());
-    setDesktopEnabled(isDesktopNotifyEnabled());
+    const perm = getDesktopNotificationPermission();
+    const enabled = isDesktopNotifyEnabled();
+    setDesktopPerm(perm);
+    setDesktopEnabled(enabled);
+    if (perm === "granted" && enabled) {
+      void registerWebPushSubscription();
+    }
   }, []);
 
   // Reflect unread count in browser tab title so minimized/background tabs stand out
@@ -308,32 +315,98 @@ export function AppShell({
     }
   }, [router]);
 
+  // Real-time SSE stream for instant notification delivery (no background timer throttling)
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 12000);
+
+    let es: EventSource | null = null;
+    if (typeof EventSource !== "undefined") {
+      es = new EventSource("/api/notifications/stream");
+      es.addEventListener("notification", (event) => {
+        try {
+          const incoming = JSON.parse(
+            (event as MessageEvent).data
+          ) as NotificationItem;
+          if (!incoming?.id) return;
+          if (!seenNotifIdsRef.current) {
+            seenNotifIdsRef.current = new Set();
+          }
+          if (seenNotifIdsRef.current.has(incoming.id)) return;
+          seenNotifIdsRef.current.add(incoming.id);
+
+          setNotifications((prev) => [
+            { ...incoming, actor: null },
+            ...prev.filter((n) => n.id !== incoming.id),
+          ]);
+          setUnreadCount((c) => c + 1);
+
+          playNotificationChime();
+          const poppedDesktop = showDesktopPopoutNotification({
+            id: incoming.id,
+            title: incoming.title,
+            body: incoming.message,
+            onClick: () => {
+              fetch("/api/notifications", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: incoming.id }),
+              }).catch(() => {});
+              if (incoming.link) router.push(incoming.link);
+            },
+          });
+
+          if (!document.hidden || !poppedDesktop) {
+            toast(incoming.title, {
+              description: incoming.message,
+              duration: 6000,
+              action: incoming.link
+                ? {
+                    label: "Open",
+                    onClick: () => {
+                      fetch("/api/notifications", {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ id: incoming.id }),
+                      }).catch(() => {});
+                      router.push(incoming.link!);
+                    },
+                  }
+                : undefined,
+            });
+          }
+        } catch {
+          // ignore malformed SSE payload
+        }
+      });
+    }
+
+    // Light 60s safety reconciliation + refetch on tab focus
+    const interval = setInterval(fetchNotifications, 60000);
     const onFocusOrVisible = () => {
       if (!document.hidden) fetchNotifications();
     };
     window.addEventListener("focus", onFocusOrVisible);
     document.addEventListener("visibilitychange", onFocusOrVisible);
     return () => {
+      es?.close();
       clearInterval(interval);
       window.removeEventListener("focus", onFocusOrVisible);
       document.removeEventListener("visibilitychange", onFocusOrVisible);
     };
-  }, [fetchNotifications]);
+  }, [fetchNotifications, router]);
 
   const handleEnableDesktopPopouts = async () => {
     const perm = await requestDesktopNotificationPermission();
     setDesktopPerm(perm);
     if (perm === "granted") {
       setDesktopEnabled(true);
+      await registerWebPushSubscription();
       showDesktopPopoutNotification({
         id: `welcome-${Date.now()}`,
         title: "Desktop popouts enabled",
-        body: "You will now receive Lakshya notifications even when the browser is minimized.",
+        body: "You will now receive Lakshya notifications even when the browser is minimized or closed.",
       });
-      toast.success("Desktop popout notifications enabled");
+      toast.success("Desktop popout & background push enabled");
     } else if (perm === "denied") {
       toast.error(
         "Browser blocked notifications. Enable them in your browser site settings."
@@ -341,13 +414,17 @@ export function AppShell({
     }
   };
 
-  const handleToggleDesktopPopouts = () => {
+  const handleToggleDesktopPopouts = async () => {
     const next = !desktopEnabled;
     setDesktopEnabled(next);
     setDesktopNotifyEnabled(next);
-    toast.success(
-      next ? "Desktop popout notifications turned on" : "Desktop popouts muted"
-    );
+    if (next) {
+      await registerWebPushSubscription();
+      toast.success("Desktop popout notifications turned on");
+    } else {
+      await unregisterWebPushSubscription();
+      toast.success("Desktop popouts muted");
+    }
   };
 
   // Instant sync when notifications are read on the /inbox page

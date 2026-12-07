@@ -116,6 +116,7 @@ model User {
   attachments            Attachment[]
   notifications          Notification[]  @relation("NotificationRecipient")
   triggeredNotifications Notification[]  @relation("NotificationActor")
+  pushSubscriptions      PushSubscription[]
   activityLogs           ActivityLog[]
   personalTasks          PersonalTask[]
   personalNotes          PersonalNote[]
@@ -456,6 +457,21 @@ model Notification {
 
   @@index([userId, isRead, createdAt])
   @@index([taskId])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @db.VarChar(512)
+  p256dh    String   @db.VarChar(255)
+  auth      String   @db.VarChar(255)
+  userAgent String?  @db.VarChar(255)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, endpoint])
+  @@index([userId])
 }
 
 model ActivityLog {
