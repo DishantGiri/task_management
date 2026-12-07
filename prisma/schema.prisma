@@ -71,6 +71,22 @@ enum NotificationType {
   MENTION
   DEADLINE_APPROACHING
   PROJECT_ADDED
+  POKE
+}
+
+enum ChatConversationType {
+  DIRECT
+  GROUP
+}
+
+enum ChatMemberRole {
+  ADMIN
+  MEMBER
+}
+
+enum ChatMessageType {
+  TEXT
+  SYSTEM
 }
 
 enum CustomFieldType {
@@ -105,38 +121,42 @@ model User {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  department             Department?     @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  managedProjects        Project[]       @relation("ProjectManager")
+  department             Department?         @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  managedProjects        Project[]           @relation("ProjectManager")
   projectMemberships     ProjectMember[]
-  assignedTasks          Task[]          @relation("TaskPrimaryAssignee")
-  createdTasks           Task[]          @relation("TaskCreator")
-  qaBypassedTasks        Task[]          @relation("TaskQaBypassedBy")
+  assignedTasks          Task[]              @relation("TaskPrimaryAssignee")
+  createdTasks           Task[]              @relation("TaskCreator")
+  qaBypassedTasks        Task[]              @relation("TaskQaBypassedBy")
   taskCollaborations     TaskAssignee[]
   watchedTasks           TaskWatcher[]
   comments               Comment[]
   commentReactions       CommentReaction[]
   attachments            Attachment[]
-  notifications          Notification[]  @relation("NotificationRecipient")
-  triggeredNotifications Notification[]  @relation("NotificationActor")
+  notifications          Notification[]      @relation("NotificationRecipient")
+  triggeredNotifications Notification[]      @relation("NotificationActor")
   pushSubscriptions      PushSubscription[]
   activityLogs           ActivityLog[]
   personalTasks          PersonalTask[]
   personalNotes          PersonalNote[]
   sharedNotes            PersonalNoteShare[]
   stickyNotes            StickyNote[]
-  createdMilestones      Milestone[]     @relation("MilestoneCreator")
+  createdMilestones      Milestone[]         @relation("MilestoneCreator")
   projectPosts           ProjectPost[]
+  chatMemberships        ChatMember[]
+  chatMessages           ChatMessage[]
+  chatAttachments        ChatAttachment[]
+  createdChats           ChatConversation[]  @relation("ChatCreator")
 
   @@index([departmentId])
   @@index([role, status])
 }
 
 model PersonalTask {
-  id          String     @id @default(cuid())
-  title       String     @db.VarChar(255)
-  notes       String?    @db.Text
-  status      TaskStatus @default(TODO)
-  priority    Priority   @default(MEDIUM)
+  id             String     @id @default(cuid())
+  title          String     @db.VarChar(255)
+  notes          String?    @db.Text
+  status         TaskStatus @default(TODO)
+  priority       Priority   @default(MEDIUM)
   category       String     @default("General")
   dueDate        DateTime?
   reminderAt     DateTime?
@@ -248,14 +268,14 @@ model ProjectMember {
 }
 
 model Task {
-  id          String     @id @default(cuid())
-  taskKey     String     @unique
-  title       String     @db.VarChar(255)
-  description String?    @db.Text
-  status      TaskStatus @default(TODO)
-  priority    Priority   @default(MEDIUM)
-  position    Int        @default(0)
-  progress    Int        @default(0)
+  id                     String     @id @default(cuid())
+  taskKey                String     @unique
+  title                  String     @db.VarChar(255)
+  description            String?    @db.Text
+  status                 TaskStatus @default(TODO)
+  priority               Priority   @default(MEDIUM)
+  position               Int        @default(0)
+  progress               Int        @default(0)
   startDate              DateTime?
   dueDate                DateTime?
   completedAt            DateTime?
@@ -263,24 +283,24 @@ model Task {
   reminderSentAt         DateTime?
   deadlineReminderSentAt DateTime?
   qaBypassed             Boolean    @default(false)
-  qaBypassedAt   DateTime?
-  qaBypassReason String?    @db.VarChar(255)
-  qaBypassedById String?
-  projectId      String
-  assigneeId     String?
-  creatorId      String
-  parentId       String?
-  milestoneId    String?
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
+  qaBypassedAt           DateTime?
+  qaBypassReason         String?    @db.VarChar(255)
+  qaBypassedById         String?
+  projectId              String
+  assigneeId             String?
+  creatorId              String
+  parentId               String?
+  milestoneId            String?
+  createdAt              DateTime   @default(now())
+  updatedAt              DateTime   @updatedAt
 
-  project       Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  assignee      User?            @relation("TaskPrimaryAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
-  creator       User             @relation("TaskCreator", fields: [creatorId], references: [id], onDelete: Restrict)
-  qaBypassedBy  User?            @relation("TaskQaBypassedBy", fields: [qaBypassedById], references: [id], onDelete: SetNull)
-  parent        Task?            @relation("TaskSubtasks", fields: [parentId], references: [id], onDelete: Cascade)
-  milestone     Milestone?       @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
-  subtasks      Task[]           @relation("TaskSubtasks")
+  project           Project                @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee          User?                  @relation("TaskPrimaryAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  creator           User                   @relation("TaskCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  qaBypassedBy      User?                  @relation("TaskQaBypassedBy", fields: [qaBypassedById], references: [id], onDelete: SetNull)
+  parent            Task?                  @relation("TaskSubtasks", fields: [parentId], references: [id], onDelete: Cascade)
+  milestone         Milestone?             @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  subtasks          Task[]                 @relation("TaskSubtasks")
   collaborators     TaskAssignee[]
   watchers          TaskWatcher[]
   dependencies      TaskDependency[]       @relation("DependentTask")
@@ -541,4 +561,83 @@ model TaskTag {
 
   @@id([taskId, tagId])
   @@index([tagId])
+}
+
+model ChatConversation {
+  id            String               @id @default(cuid())
+  type          ChatConversationType @default(DIRECT)
+  name          String?              @db.VarChar(120)
+  description   String?              @db.Text
+  color         String               @default("#B55E27") @db.VarChar(16)
+  /// Sorted "userA:userB" key so a 1:1 conversation exists only once
+  directKey     String?              @unique @db.VarChar(191)
+  createdById   String
+  lastMessageAt DateTime             @default(now())
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  createdBy   User             @relation("ChatCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  members     ChatMember[]
+  messages    ChatMessage[]
+  attachments ChatAttachment[]
+
+  @@index([lastMessageAt])
+}
+
+model ChatMember {
+  id             String         @id @default(cuid())
+  conversationId String
+  userId         String
+  role           ChatMemberRole @default(MEMBER)
+  lastReadAt     DateTime       @default(now())
+  isMuted        Boolean        @default(false)
+  joinedAt       DateTime       @default(now())
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id             String          @id @default(cuid())
+  conversationId String
+  senderId       String
+  type           ChatMessageType @default(TEXT)
+  content        String          @db.Text
+  replyToId      String?
+  editedAt       DateTime?
+  deletedAt      DateTime?
+  createdAt      DateTime        @default(now())
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User             @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo      ChatMessage?     @relation("ChatReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      ChatMessage[]    @relation("ChatReply")
+  attachments  ChatAttachment[]
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+}
+
+/// File or image shared in chat. Uploaded first (messageId null), linked on send.
+model ChatAttachment {
+  id             String   @id @default(cuid())
+  conversationId String
+  messageId      String?
+  uploaderId     String
+  fileName       String   @db.VarChar(255)
+  storagePath    String   @db.VarChar(512)
+  mimeType       String   @db.VarChar(191)
+  fileSize       Int
+  createdAt      DateTime @default(now())
+
+  conversation ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message      ChatMessage?     @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  uploader     User             @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@index([messageId])
+  @@index([uploaderId])
 }

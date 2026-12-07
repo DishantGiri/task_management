@@ -1,0 +1,224 @@
+"use client";
+
+import { format, isSameDay, isSameYear, isYesterday, differenceInMinutes } from "date-fns";
+import { Users } from "lucide-react";
+import { UserAvatar } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
+import type {
+  ChatConversationDTO,
+  ChatMessageDTO,
+  ChatUser,
+} from "@/lib/chat/types";
+
+/** GIF / sticker tokens shared with task comments: [gif:url|label], [sticker:url|label] */
+export const MEDIA_TOKEN_RE = /\[(gif|sticker):([^\]]+)\]/g;
+
+export interface ChatMediaToken {
+  kind: "gif" | "sticker";
+  url: string;
+  label: string;
+}
+
+export function extractMediaTokens(content: string): {
+  text: string;
+  media: ChatMediaToken[];
+} {
+  const media: ChatMediaToken[] = [];
+  const text = content
+    .replace(MEDIA_TOKEN_RE, (match, kind: string, payload: string) => {
+      const [rawUrl, rawLabel] = payload.split("|");
+      const url = (rawUrl || "").trim();
+      if (!/^https:\/\/[^\s]+$/i.test(url)) return match;
+      media.push({
+        kind: kind as "gif" | "sticker",
+        url,
+        label: (rawLabel || (kind === "gif" ? "GIF" : "Sticker")).trim(),
+      });
+      return "";
+    })
+    .trim();
+  return { text, media };
+}
+
+/** One-line preview for lists, toasts and notifications. */
+export function messagePreview(
+  msg: Pick<ChatMessageDTO, "content" | "attachments" | "deletedAt">,
+  max = 120
+): string {
+  if (msg.deletedAt) return "Message deleted";
+  const { text, media } = extractMediaTokens(msg.content);
+  let out = text.replace(/\s+/g, " ");
+  if (!out) {
+    if (media.length) out = media[0].kind === "gif" ? "GIF" : "Sticker";
+    else if (msg.attachments?.length) {
+      const images = msg.attachments.filter((a) => a.mimeType.startsWith("image/"));
+      out =
+        images.length === msg.attachments.length
+          ? images.length === 1
+            ? "📷 Photo"
+            : `📷 ${images.length} photos`
+          : msg.attachments.length === 1
+          ? `📎 ${msg.attachments[0].fileName}`
+          : `📎 ${msg.attachments.length} files`;
+    }
+  }
+  return out.length > max ? `${out.slice(0, max - 1)}…` : out;
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function otherMembers(conv: ChatConversationDTO, meId: string): ChatUser[] {
+  return conv.members.filter((m) => m.userId !== meId).map((m) => m.user);
+}
+
+export function conversationTitle(conv: ChatConversationDTO, meId: string): string {
+  if (conv.type === "GROUP") return conv.name || "Untitled group";
+  const others = otherMembers(conv, meId);
+  return others[0]?.name ?? "Just you";
+}
+
+export function conversationSubtitle(
+  conv: ChatConversationDTO,
+  meId: string
+): string {
+  if (conv.type === "GROUP") {
+    return `${conv.members.length} member${conv.members.length === 1 ? "" : "s"}`;
+  }
+  return otherMembers(conv, meId)[0]?.designation || "Direct message";
+}
+
+/** "3:42 PM", "Yesterday", "Mon", "Dec 2", "Dec 2, 2025" */
+export function formatListTime(iso: string): string {
+  const d = new Date(iso);
+  const now = new Date();
+  if (isSameDay(d, now)) return format(d, "h:mm a");
+  if (isYesterday(d)) return "Yesterday";
+  const days = (now.getTime() - d.getTime()) / 86_400_000;
+  if (days < 7) return format(d, "EEE");
+  if (isSameYear(d, now)) return format(d, "MMM d");
+  return format(d, "MMM d, yyyy");
+}
+
+export function formatDayDivider(iso: string): string {
+  const d = new Date(iso);
+  const now = new Date();
+  if (isSameDay(d, now)) return "Today";
+  if (isYesterday(d)) return "Yesterday";
+  if (isSameYear(d, now)) return format(d, "EEEE, MMMM d");
+  return format(d, "EEEE, MMMM d, yyyy");
+}
+
+export function formatMessageTime(iso: string): string {
+  return format(new Date(iso), "h:mm a");
+}
+
+export function shouldGroupWith(
+  prev: { senderId: string; createdAt: string; type: string } | undefined,
+  cur: { senderId: string; createdAt: string; type: string }
+): boolean {
+  if (!prev || prev.type === "SYSTEM" || cur.type === "SYSTEM") return false;
+  if (prev.senderId !== cur.senderId) return false;
+  const a = new Date(prev.createdAt);
+  const b = new Date(cur.createdAt);
+  return isSameDay(a, b) && differenceInMinutes(b, a) < 5;
+}
+
+export function PresenceDot({
+  online,
+  className,
+}: {
+  online: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      aria-label={online ? "Online" : "Offline"}
+      className={cn(
+        "absolute -bottom-0.5 -right-0.5 block rounded-full border-2 border-white dark:border-[#13151A]",
+        online ? "bg-[#22A06B]" : "bg-[#C4C9D4] dark:bg-[#3A3F4B]",
+        className
+      )}
+    />
+  );
+}
+
+export function ConversationAvatar({
+  conv,
+  meId,
+  online,
+  size = "md",
+}: {
+  conv: ChatConversationDTO;
+  meId: string;
+  online?: boolean;
+  size?: "sm" | "md" | "lg";
+}) {
+  const box = { sm: "h-8 w-8", md: "h-10 w-10", lg: "h-12 w-12" }[size];
+  const dot = { sm: "h-2.5 w-2.5", md: "h-3 w-3", lg: "h-3.5 w-3.5" }[size];
+
+  if (conv.type === "GROUP") {
+    const initials = (conv.name || "G")
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]!.toUpperCase())
+      .join("");
+    return (
+      <span
+        className={cn(
+          "relative flex shrink-0 items-center justify-center rounded-[14px] font-semibold text-white",
+          box,
+          size === "sm" ? "text-[11px]" : "text-[13px]"
+        )}
+        style={{ backgroundColor: conv.color }}
+        aria-hidden
+      >
+        {initials || <Users className="h-4 w-4" />}
+      </span>
+    );
+  }
+
+  const other = otherMembers(conv, meId)[0];
+  return (
+    <span className={cn("relative shrink-0", box)}>
+      <UserAvatar
+        name={other?.name ?? "?"}
+        avatarUrl={other?.avatarUrl}
+        seed={other?.id}
+        size="lg"
+        className={cn(box)}
+      />
+      {online !== undefined && <PresenceDot online={online} className={dot} />}
+    </span>
+  );
+}
+
+export function PersonAvatar({
+  user,
+  online,
+  size = "md",
+}: {
+  user: ChatUser;
+  online?: boolean;
+  size?: "xs" | "sm" | "md" | "lg";
+}) {
+  const box = { xs: "h-6 w-6", sm: "h-8 w-8", md: "h-9 w-9", lg: "h-10 w-10" }[size];
+  return (
+    <span className={cn("relative shrink-0", box)}>
+      <UserAvatar
+        name={user.name}
+        avatarUrl={user.avatarUrl}
+        seed={user.id}
+        size={size === "xs" ? "sm" : "lg"}
+        className={box}
+      />
+      {online !== undefined && (
+        <PresenceDot online={online} className="h-2.5 w-2.5" />
+      )}
+    </span>
+  );
+}

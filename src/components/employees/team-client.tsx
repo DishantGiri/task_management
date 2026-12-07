@@ -26,6 +26,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/ui/avatar";
+import { PokeButton } from "@/components/chat/poke-button";
 import { Progress } from "@/components/ui/progress";
 import { RoleBadge } from "@/components/shared/badges";
 import {
@@ -528,7 +529,7 @@ export function TeamClient({
                     <tr
                       key={emp.id}
                       className={cn(
-                        "hover:bg-[#F7F8FA]/80 transition-colors",
+                        "group/row hover:bg-[#F7F8FA]/80 transition-colors",
                         isPending && "bg-amber-50/30"
                       )}
                     >
@@ -554,6 +555,13 @@ export function TeamClient({
                                 : emp.email}
                             </p>
                           </div>
+                          {emp.status === "ACTIVE" && emp.id !== currentUserId && (
+                            <PokeButton
+                              userId={emp.id}
+                              name={emp.name}
+                              className="ml-auto shrink-0 opacity-0 transition-opacity focus-visible:opacity-100 group-hover/row:opacity-100"
+                            />
+                          )}
                         </div>
                       </td>
 

@@ -1597,3 +1597,23 @@ html[data-ui-theme="classic"] .meridian-editor .ProseMirror a {
 html[data-ui-theme="classic"].dark .meridian-editor .ProseMirror a {
   color: #818cf8 !important;
 }
+
+/* Poke: hand wiggle (button) and launcher nudge (recipient) */
+@keyframes poke-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-22deg); }
+  40% { transform: rotate(14deg); }
+  60% { transform: rotate(-10deg); }
+  80% { transform: rotate(6deg); }
+}
+@keyframes poke-nudge {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  15% { transform: translateX(-5px) rotate(-8deg); }
+  30% { transform: translateX(5px) rotate(8deg); }
+  45% { transform: translateX(-4px) rotate(-6deg); }
+  60% { transform: translateX(3px) rotate(4deg); }
+  75% { transform: translateX(-2px) rotate(-2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*="animate-[poke-"] { animation: none !important; }
+}

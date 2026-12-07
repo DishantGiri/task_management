@@ -312,7 +312,10 @@ export function CommentPopCulturePicker({
   onInsertEmoji,
   onInsertGif,
   onInsertSticker,
+  iconOnly = false,
 }: {
+  /** Render a round smiley icon button instead of the labelled "GIF / Sticker" one. */
+  iconOnly?: boolean;
   onInsertEmoji: (emoji: string) => void;
   onInsertGif: (gif: { url: string; label: string }) => void;
   onInsertSticker: (sticker: { url: string; label: string }) => void;
@@ -404,16 +407,27 @@ export function CommentPopCulturePicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-7 gap-1.5 text-xs text-[#525866] hover:bg-[#FBF2EC] hover:text-[#9E4F1E] dark:text-[#B4BAC6] dark:hover:bg-[#2A1E17] dark:hover:text-[#E29763]"
-          title="Add GIF, Sticker, or Emoji"
-        >
-          <Sparkles className="h-3.5 w-3.5 text-[#B55E27] dark:text-[#E29763]" />
-          GIF / Sticker
-        </Button>
+        {iconOnly ? (
+          <button
+            type="button"
+            aria-label="Emoji, GIF or sticker"
+            title="Emoji, GIF or sticker"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#8B919E] transition-colors hover:bg-[#F3F4F6] hover:text-[#B55E27] data-[state=open]:text-[#B55E27] dark:hover:bg-white/[0.06] dark:hover:text-[#E29763] dark:data-[state=open]:text-[#E29763]"
+          >
+            <Smile className="h-[18px] w-[18px]" />
+          </button>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1.5 text-xs text-[#525866] hover:bg-[#FBF2EC] hover:text-[#9E4F1E] dark:text-[#B4BAC6] dark:hover:bg-[#2A1E17] dark:hover:text-[#E29763]"
+            title="Add GIF, Sticker, or Emoji"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#B55E27] dark:text-[#E29763]" />
+            GIF / Sticker
+          </Button>
+        )}
       </PopoverTrigger>
       <PopoverContent
         align="start"
@@ -460,7 +474,7 @@ export function CommentPopCulturePicker({
                   type="button"
                   onClick={() => scrollTags("left")}
                   aria-label="Scroll tags left"
-                  className="absolute left-0 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-[#EAECF0] bg-[#FBF2EC] text-[#9E4F1E] shadow-sm hover:bg-[#F5DFCE] dark:border-white/[0.1] dark:bg-[#2A1E17] dark:text-[#E29763]"
+                  className="absolute left-0 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-[#EBD3C0] bg-[#FCEFE4] text-[#9E4F1E] shadow-[0_2px_8px_rgba(15,23,42,0.18)] hover:bg-[#F7E1CF] dark:border-[#E29763]/30 dark:bg-[#2B2019] dark:text-[#E29763] dark:shadow-[0_2px_10px_rgba(0,0,0,0.6)] dark:hover:bg-[#35271E]"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -498,7 +512,7 @@ export function CommentPopCulturePicker({
                   type="button"
                   onClick={() => scrollTags("right")}
                   aria-label="Scroll tags right"
-                  className="absolute right-0 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-[#EAECF0] bg-[#FBF2EC] text-[#9E4F1E] shadow-sm hover:bg-[#F5DFCE] dark:border-white/[0.1] dark:bg-[#2A1E17] dark:text-[#E29763]"
+                  className="absolute right-0 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-[#EBD3C0] bg-[#FCEFE4] text-[#9E4F1E] shadow-[0_2px_8px_rgba(15,23,42,0.18)] hover:bg-[#F7E1CF] dark:border-[#E29763]/30 dark:bg-[#2B2019] dark:text-[#E29763] dark:shadow-[0_2px_10px_rgba(0,0,0,0.6)] dark:hover:bg-[#35271E]"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>

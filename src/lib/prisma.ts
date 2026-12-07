@@ -29,9 +29,18 @@ const cachedPrisma =
   "personalNoteShare" in globalForPrisma.prisma &&
   "stickyNote" in globalForPrisma.prisma &&
   "projectCustomField" in globalForPrisma.prisma &&
-  "pushSubscription" in globalForPrisma.prisma
+  "pushSubscription" in globalForPrisma.prisma &&
+  "chatConversation" in globalForPrisma.prisma &&
+  "chatAttachment" in globalForPrisma.prisma
     ? globalForPrisma.prisma
     : undefined;
+
+// A cached client generated before a schema change lacks the new models.
+// Close it instead of leaking its connection pool on every hot reload.
+if (globalForPrisma.prisma && !cachedPrisma) {
+  void globalForPrisma.prisma.$disconnect().catch(() => {});
+  globalForPrisma.prisma = undefined;
+}
 
 export const prisma =
   cachedPrisma ??
