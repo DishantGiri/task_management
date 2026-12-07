@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="tgFavBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E2129" />
+      <stop offset="100%" stop-color="#0E1014" />
+    </linearGradient>
+    <linearGradient id="tgFavTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FADEC4" />
+      <stop offset="100%" stop-color="#D47A3E" />
+    </linearGradient>
+    <linearGradient id="tgFavBot" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#B8612A" />
+      <stop offset="100%" stop-color="#7E3711" />
+    </linearGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="45" height="45" rx="13" fill="url(#tgFavBg)" stroke="#E29763" stroke-opacity="0.32" stroke-width="1.2" />
+  <g transform="translate(4.8, 4.8) scale(0.8)">
+    <path d="M9 17C9 11.48 13.48 7 19 7H30C32.21 7 34 8.79 34 11V14C34 16.21 32.21 18 30 18H20V28C20 30.21 18.21 32 16 32H13C10.79 32 9 30.21 9 28V17Z" fill="url(#tgFavTop)" />
+    <path d="M39 31C39 36.52 34.52 41 29 41H18C15.79 41 14 39.21 14 37V34C14 31.79 15.79 30 18 30H28V20C28 17.79 29.79 16 32 16H35C37.21 16 39 17.79 39 20V31Z" fill="url(#tgFavBot)" />
+  </g>
+</svg>

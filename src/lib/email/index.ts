@@ -1,7 +1,7 @@
 import nodemailer from "nodemailer";
 
 /**
- * Transactional email helper for Lakshya.
+ * Transactional email helper for Taskgar.
  *
  * Priority order:
  * 1. SMTP (`SMTP_USER` + `SMTP_PASS` or `APP_PASSWORD`, defaults to Gmail/Workspace `smtp.gmail.com:465`)
@@ -17,8 +17,8 @@ const SMTP_PASS = process.env.SMTP_PASS || process.env.APP_PASSWORD || "";
 const EMAIL_FROM =
   process.env.EMAIL_FROM ||
   (SMTP_USER
-    ? `Lakshya <${SMTP_USER}>`
-    : "Lakshya <notifications@lakshya.dailyworkreport.com>");
+    ? `Taskgar <${SMTP_USER}>`
+    : "Taskgar <notifications@lakshya.dailyworkreport.com>");
 const RESEND_API_KEY = process.env.RESEND_API_KEY || "";
 const EMAIL_WEBHOOK_URL = process.env.EMAIL_WEBHOOK_URL || "";
 const EMAIL_WEBHOOK_SECRET = process.env.EMAIL_WEBHOOK_SECRET || "";
@@ -65,7 +65,7 @@ export async function sendEmail(params: {
       });
       return { sent: true, provider: "smtp" };
     } catch (err) {
-      console.error("[Lakshya SMTP Error]:", err);
+      console.error("[Taskgar SMTP Error]:", err);
       return {
         sent: false,
         provider: "smtp",
@@ -145,7 +145,7 @@ export async function sendEmail(params: {
 
   // Safe local preview when no mail provider key is configured yet
   console.info(
-    `[Lakshya Email Preview] To: ${params.to} | Subject: ${params.subject}\n${params.text}`
+    `[Taskgar Email Preview] To: ${params.to} | Subject: ${params.subject}\n${params.text}`
   );
   return { sent: true, provider: "console-preview" };
 }
@@ -169,7 +169,7 @@ export async function sendDeadlineReminderEmail(params: {
     `Due Date: ${params.dueDateLabel}`,
     `Open Task: ${params.taskUrl}`,
     "",
-    "— Lakshya Work Management",
+    "— Taskgar Work Management",
   ].join("\n");
 
   const html = `
@@ -178,7 +178,7 @@ export async function sendDeadlineReminderEmail(params: {
   <body style="margin:0;padding:24px;background:#F7F8FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#20232B;">
     <div style="max-width:540px;margin:0 auto;background:#FFFFFF;border:1px solid #EAECF0;border-radius:12px;overflow:hidden;">
       <div style="background:#B55E27;padding:18px 24px;color:#FFFFFF;">
-        <div style="font-size:15px;font-weight:700;letter-spacing:0.2px;">Lakshya · Deadline Reminder</div>
+        <div style="font-size:15px;font-weight:700;letter-spacing:0.2px;">Taskgar · Deadline Reminder</div>
       </div>
       <div style="padding:24px;">
         <p style="margin:0 0 12px;font-size:14px;">Hi <strong>${params.assigneeName}</strong>,</p>
@@ -191,11 +191,11 @@ export async function sendDeadlineReminderEmail(params: {
           <div style="font-size:12px;color:#DC2626;font-weight:600;margin-top:8px;">Due: ${params.dueDateLabel}</div>
         </div>
         <a href="${params.taskUrl}" style="display:inline-block;background:#B55E27;color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:600;padding:10px 18px;border-radius:8px;">
-          Open Task in Lakshya
+          Open Task in Taskgar
         </a>
       </div>
       <div style="border-top:1px solid #EAECF0;padding:12px 24px;font-size:11px;color:#9CA3AF;">
-        Sent automatically 1 day before the task due date · Lakshya
+        Sent automatically 1 day before the task due date · Taskgar
       </div>
     </div>
   </body>
@@ -218,13 +218,13 @@ export async function sendCustomReminderEmail(params: {
   const text = [
     `Hi ${params.recipientName},`,
     "",
-    `Here is your scheduled reminder from Lakshya (${params.contextLabel}):`,
+    `Here is your scheduled reminder from Taskgar (${params.contextLabel}):`,
     "",
     `${prefix}${params.itemTitle}`,
     `Scheduled for: ${params.reminderTimeLabel}`,
-    `Open in Lakshya: ${params.itemUrl}`,
+    `Open in Taskgar: ${params.itemUrl}`,
     "",
-    "— Lakshya Work Management",
+    "— Taskgar Work Management",
   ].join("\n");
 
   const html = `
@@ -233,7 +233,7 @@ export async function sendCustomReminderEmail(params: {
   <body style="margin:0;padding:24px;background:#F7F8FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#20232B;">
     <div style="max-width:540px;margin:0 auto;background:#FFFFFF;border:1px solid #EAECF0;border-radius:12px;overflow:hidden;">
       <div style="background:#B55E27;padding:18px 24px;color:#FFFFFF;">
-        <div style="font-size:15px;font-weight:700;letter-spacing:0.2px;">Lakshya · Scheduled Reminder</div>
+        <div style="font-size:15px;font-weight:700;letter-spacing:0.2px;">Taskgar · Scheduled Reminder</div>
       </div>
       <div style="padding:24px;">
         <p style="margin:0 0 12px;font-size:14px;">Hi <strong>${params.recipientName}</strong>,</p>
@@ -250,11 +250,11 @@ export async function sendCustomReminderEmail(params: {
           <div style="font-size:12px;color:#B55E27;font-weight:600;margin-top:8px;">Reminder: ${params.reminderTimeLabel}</div>
         </div>
         <a href="${params.itemUrl}" style="display:inline-block;background:#B55E27;color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:600;padding:10px 18px;border-radius:8px;">
-          Open in Lakshya
+          Open in Taskgar
         </a>
       </div>
       <div style="border-top:1px solid #EAECF0;padding:12px 24px;font-size:11px;color:#9CA3AF;">
-        Sent to both your email and Lakshya web app · Lakshya
+        Sent to both your email and Taskgar web app · Taskgar
       </div>
     </div>
   </body>

@@ -93,9 +93,9 @@ function downloadIcs(m: ChatMeetingDTO) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Lakshya//Chat Meeting//EN",
+    "PRODID:-//Taskgar//Chat Meeting//EN",
     "BEGIN:VEVENT",
-    `UID:${m.id}@lakshya`,
+    `UID:${m.id}@taskgar`,
     `DTSTAMP:${icsDate(new Date())}`,
     `DTSTART:${icsDate(start)}`,
     `DTEND:${icsDate(end)}`,

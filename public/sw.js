@@ -1,4 +1,4 @@
-/* Lakshya Service Worker — Native Web Push Popout Notifications */
+/* Taskgar Service Worker — Native Web Push Popout Notifications */
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -12,8 +12,8 @@ self.addEventListener("push", (event) => {
   if (!event.data) return;
 
   let payload = {
-    id: "lakshya-notif",
-    title: "Lakshya Notification",
+    id: "taskgar-notif",
+    title: "Taskgar Notification",
     body: "You have a new update.",
     link: "/inbox",
   };
@@ -33,9 +33,9 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: "/logo-icon.png",
-      badge: "/logo-icon.png",
-      tag: `lakshya-${payload.id}`,
+      icon: "/logo-icon.svg",
+      badge: "/logo-icon.svg",
+      tag: `taskgar-${payload.id}`,
       renotify: true,
       data: { link: payload.link, id: payload.id },
     })

@@ -49,7 +49,7 @@ export function OfflineMonitor() {
         toast.success("Back online — connection restored");
         return;
       }
-      toast.error("Still unable to reach Lakshya servers");
+      toast.error("Still unable to reach Taskgar servers");
     } catch {
       toast.error("Still offline — please check your internet connection");
     } finally {

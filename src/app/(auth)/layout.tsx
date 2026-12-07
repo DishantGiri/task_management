@@ -1,3 +1,5 @@
+import { BrandLogo } from "@/components/shared/brand-logo";
+
 export default function AuthLayout({
   children,
 }: {
@@ -7,16 +9,7 @@ export default function AuthLayout({
     <div className="min-h-screen bg-[#F7F8FA] flex flex-col justify-between items-center p-4">
       <div className="w-full max-w-[400px] my-auto py-8">
         <div className="flex items-center justify-center mb-7">
-          <img
-            src="/logo.png"
-            alt="Lakshya — Plan · Organize · Achieve"
-            className="h-12 w-auto object-contain dark:hidden"
-          />
-          <img
-            src="/logo-dark.png"
-            alt="Lakshya — Plan · Organize · Achieve"
-            className="hidden h-12 w-auto object-contain dark:block"
-          />
+          <BrandLogo variant="full" size="lg" />
         </div>
         {children}
       </div>
@@ -25,14 +18,9 @@ export default function AuthLayout({
         <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
           <span>
             Powered by{" "}
-            <a
-              href="https://fishtailinfosolutions.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-[#20232B] hover:text-[#B55E27] transition-colors underline-offset-2 hover:underline"
-            >
-              Fishtail Infosolutions
-            </a>
+            <span className="font-semibold text-[#20232B] dark:text-[#F4F6FA]">
+              Taskgar
+            </span>
           </span>
           <span className="text-[#9CA3AF]">·</span>
           <span>

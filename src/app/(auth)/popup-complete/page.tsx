@@ -33,7 +33,7 @@ export default function PopupCompletePage() {
           Signed in successfully
         </p>
         <p className="mt-1 text-xs text-[#737987]">
-          Returning you to Lakshya Workspace...
+          Returning you to Taskgar Workspace...
         </p>
       </div>
     </div>

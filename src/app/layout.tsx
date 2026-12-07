@@ -13,13 +13,13 @@ const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem("meridian-
 const JSON_LD = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  name: "Lakshya",
+  name: "Taskgar",
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
   url: SITE_URL,
   description:
-    "Lakshya is a company work management platform to plan projects, organize Agile tasks, track Gantt milestones, manage personal to-dos, and collaborate on rich notes.",
-  logo: `${SITE_URL}/logo.png`,
+    "Taskgar is a company work management platform to plan projects, organize Agile tasks, track Gantt milestones, manage personal to-dos, and collaborate on rich notes.",
+  logo: `${SITE_URL}/logo-icon.svg`,
 };
 
 export const viewport: Viewport = {
@@ -33,15 +33,15 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  applicationName: "Lakshya",
+  applicationName: "Taskgar",
   title: {
-    default: "Lakshya | Plan, Organize, Achieve",
-    template: "%s | Lakshya",
+    default: "Taskgar",
+    template: "%s | Taskgar",
   },
   description:
     "Modern company work management platform for projects, Agile tasks, Gantt timelines, personal to-dos, rich notes, teams, and delivery insights.",
   keywords: [
-    "Lakshya",
+    "Taskgar",
     "work management",
     "project management",
     "task tracking",
@@ -50,9 +50,9 @@ export const metadata: Metadata = {
     "team collaboration",
     "notes workspace",
   ],
-  authors: [{ name: "Lakshya" }],
-  creator: "Lakshya",
-  publisher: "Lakshya",
+  authors: [{ name: "Taskgar" }],
+  creator: "Taskgar",
+  publisher: "Taskgar",
   alternates: {
     canonical: "/",
   },
@@ -70,30 +70,30 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: SITE_URL,
-    siteName: "Lakshya",
-    title: "Lakshya | Plan, Organize, Achieve",
+    siteName: "Taskgar",
+    title: "Taskgar",
     description:
       "Modern company work management platform for projects, Agile tasks, Gantt timelines, personal to-dos, rich notes, and team delivery insights.",
     images: [
       {
-        url: "/logo.png",
-        width: 788,
-        height: 184,
-        alt: "Lakshya | Plan, Organize, Achieve",
+        url: "/logo-icon.svg",
+        width: 512,
+        height: 512,
+        alt: "Taskgar",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Lakshya | Plan, Organize, Achieve",
+    title: "Taskgar",
     description:
       "Modern company work management platform for projects, Agile tasks, Gantt timelines, notes, and team delivery insights.",
-    images: ["/logo.png"],
+    images: ["/logo-icon.svg"],
   },
   icons: {
-    icon: "/logo-icon.png",
-    shortcut: "/logo-icon.png",
-    apple: "/logo-icon.png",
+    icon: "/logo-icon.svg",
+    shortcut: "/logo-icon.svg",
+    apple: "/logo-icon.svg",
   },
 };
 

@@ -184,7 +184,7 @@ export function EmployeeFormDialog({
               <Input
                 id="emp-email"
                 type="email"
-                placeholder="name@fishtailinfosolutions.com"
+                placeholder="name@taskgar.com"
                 {...register("email")}
               />
               {errors.email && (
