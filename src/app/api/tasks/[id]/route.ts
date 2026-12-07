@@ -84,6 +84,12 @@ export async function GET(
           author: {
             select: { id: true, name: true, email: true, avatarUrl: true, designation: true, role: true },
           },
+          reactions: {
+            orderBy: { createdAt: "asc" },
+            include: {
+              user: { select: { id: true, name: true } },
+            },
+          },
         },
       },
       watchers: {

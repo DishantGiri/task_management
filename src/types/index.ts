@@ -152,6 +152,15 @@ export interface TaskDetailData extends TaskListItem {
     editedAt: string | null;
     createdAt: string;
     author: UserSummary;
+    reactions?: {
+      id: string;
+      emoji: string;
+      userId: string;
+      user: {
+        id: string;
+        name: string;
+      };
+    }[];
   }[];
   watchers: {
     userId: string;

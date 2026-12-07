@@ -889,13 +889,19 @@ export async function addTaskCommentAction(values: unknown) {
       }
     }
 
+    const notificationPreview = parsed.data.content
+      .replace(/\[gif:[^|\]]+\|([^\]]+)\]/g, "[GIF: $1]")
+      .replace(/\[gif:[^\]]+\]/g, "[GIF]")
+      .replace(/\[sticker:([^\]]+)\]/g, "[Sticker: $1]")
+      .slice(0, 140);
+
     for (const mentionedId of mentionedUserIds) {
       await createNotification({
         userId: mentionedId,
         actorId: user.id,
         type: "MENTION",
         title: `${user.name} mentioned you in ${task.taskKey}`,
-        message: parsed.data.content.slice(0, 140),
+        message: notificationPreview,
         link: `/tasks?taskId=${task.parentId || task.id}`,
         taskId: task.id,
       });
@@ -918,7 +924,7 @@ export async function addTaskCommentAction(values: unknown) {
           title: resolvedParentId
             ? `New reply on ${task.taskKey}`
             : `New comment on ${task.taskKey}`,
-          message: `${user.name}: ${parsed.data.content.slice(0, 120)}`,
+          message: `${user.name}: ${notificationPreview.slice(0, 120)}`,
           link: `/tasks?taskId=${task.parentId || task.id}`,
           taskId: task.id,
         });
@@ -1004,6 +1010,64 @@ export async function deleteTaskCommentAction(commentId: string) {
     return { success: true };
   } catch {
     return { error: "Failed to delete comment." };
+  }
+}
+
+export async function toggleCommentReactionAction(
+  commentId: string,
+  emoji: string
+) {
+  try {
+    const user = await requireAuth();
+    const cleanEmoji = emoji.trim();
+    if (!cleanEmoji || cleanEmoji.length > 16) {
+      return { error: "Invalid reaction emoji." };
+    }
+
+    const comment = await prisma.comment.findUnique({
+      where: { id: commentId },
+      select: {
+        id: true,
+        taskId: true,
+        task: { select: { projectId: true } },
+      },
+    });
+    if (!comment) return { error: "Comment not found." };
+
+    const hasAccess = await canAccessProject(user, comment.task.projectId);
+    if (!hasAccess) {
+      return { error: "You do not have access to this task." };
+    }
+
+    const existing = await prisma.commentReaction.findUnique({
+      where: {
+        commentId_userId_emoji: {
+          commentId,
+          userId: user.id,
+          emoji: cleanEmoji,
+        },
+      },
+      select: { id: true },
+    });
+
+    let reacted = false;
+    if (existing) {
+      await prisma.commentReaction.delete({ where: { id: existing.id } });
+      reacted = false;
+    } else {
+      await prisma.commentReaction.create({
+        data: {
+          commentId,
+          userId: user.id,
+          emoji: cleanEmoji,
+        },
+      });
+      reacted = true;
+    }
+
+    return { success: true, reacted };
+  } catch {
+    return { error: "Failed to update reaction." };
   }
 }
 

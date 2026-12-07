@@ -44,6 +44,7 @@ import {
   deleteTaskAction,
   deleteTaskCommentAction,
   resolveQaBypassFlagAction,
+  toggleCommentReactionAction,
   toggleTaskWatchAction,
   updateTaskAction,
   updateTaskCommentAction,
@@ -90,6 +91,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PriorityBadge, TaskStatusBadge } from "@/components/shared/badges";
+import {
+  CommentPopCulturePicker,
+  CommentReactionsBar,
+  POP_STICKERS,
+  RichCommentContent,
+} from "@/components/tasks/comment-pop-culture";
 
 interface TaskDetailDrawerProps {
   taskId: string | null;
@@ -154,6 +161,11 @@ export function TaskDetailDrawer({
     "details"
   );
   const [commentText, setCommentText] = useState("");
+  const [pendingCommentMedia, setPendingCommentMedia] = useState<
+    | { type: "gif"; url: string; label: string }
+    | { type: "sticker"; id: string }
+    | null
+  >(null);
   const [postingComment, setPostingComment] = useState(false);
   const [showMentionList, setShowMentionList] = useState(false);
   const [replyingTo, setReplyingTo] = useState<{
@@ -594,11 +606,19 @@ export function TaskDetailDrawer({
 
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!task || !commentText.trim()) return;
+    const mediaToken = pendingCommentMedia
+      ? pendingCommentMedia.type === "gif"
+        ? `[gif:${pendingCommentMedia.url}|${pendingCommentMedia.label}]`
+        : `[sticker:${pendingCommentMedia.id}]`
+      : "";
+    const composedContent = [commentText.trim(), mediaToken]
+      .filter(Boolean)
+      .join("\n");
+    if (!task || !composedContent) return;
     setPostingComment(true);
     const res = await addTaskCommentAction({
       taskId: task.id,
-      content: commentText.trim(),
+      content: composedContent,
       parentId: replyingTo?.id || null,
     });
     setPostingComment(false);
@@ -607,10 +627,56 @@ export function TaskDetailDrawer({
       return;
     }
     setCommentText("");
+    setPendingCommentMedia(null);
     setReplyingTo(null);
     setShowMentionList(false);
     await loadTask(task.id, { silent: true, preserveDraft: true });
     needsBoardRefreshRef.current = true;
+  };
+
+  const handleToggleCommentReaction = async (
+    commentId: string,
+    emoji: string
+  ) => {
+    if (!task) return;
+    const currentUserName = currentUserSummary?.name || "You";
+
+    // Optimistic update
+    setTask((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        comments: prev.comments.map((c) => {
+          if (c.id !== commentId) return c;
+          const reactions = c.reactions || [];
+          const exists = reactions.some(
+            (r) => r.userId === currentUserId && r.emoji === emoji
+          );
+          return {
+            ...c,
+            reactions: exists
+              ? reactions.filter(
+                  (r) => !(r.userId === currentUserId && r.emoji === emoji)
+                )
+              : [
+                  ...reactions,
+                  {
+                    id: `opt-${Date.now()}`,
+                    emoji,
+                    userId: currentUserId,
+                    user: { id: currentUserId, name: currentUserName },
+                  },
+                ],
+          };
+        }),
+      };
+    });
+
+    const res = await toggleCommentReactionAction(commentId, emoji);
+    if (res.error) {
+      toast.error(res.error);
+      await loadTask(task.id, { silent: true, preserveDraft: true });
+    }
   };
 
   const handleSaveCommentEdit = async (commentId: string) => {
@@ -818,22 +884,6 @@ export function TaskDetailDrawer({
     const first = name.split(" ")[0];
     setCommentText((prev) => `${prev}${prev.endsWith(" ") || prev === "" ? "" : " "}@${first} `);
     setShowMentionList(false);
-  };
-
-  const renderCommentText = (text: string) => {
-    const parts = text.split(/(@[A-Za-z][A-Za-z0-9._-]*)/g);
-    return parts.map((part, i) =>
-      part.startsWith("@") ? (
-        <span
-          key={i}
-          className="rounded bg-[#FBF2EC] px-1 py-0.5 font-medium text-[#9E4F1E]"
-        >
-          {part}
-        </span>
-      ) : (
-        <span key={i}>{part}</span>
-      )
-    );
   };
 
   const completedSubtasks =
@@ -2077,7 +2127,8 @@ export function TaskDetailDrawer({
                               key={c.id}
                               className={cn(
                                 "flex gap-2.5 min-w-0",
-                                isReply && "ml-8 pl-3 border-l-2 border-[#E4E2FF]"
+                                isReply &&
+                                  "ml-8 pl-3 border-l-2 border-[#F2D8C4] dark:border-[#E29763]/30"
                               )}
                             >
                               <UserAvatar
@@ -2148,9 +2199,14 @@ export function TaskDetailDrawer({
                                   </div>
                                 ) : (
                                   <>
-                                    <p className="mt-1 text-[13px] leading-relaxed text-[#374151] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-                                      {renderCommentText(c.content)}
-                                    </p>
+                                    <RichCommentContent content={c.content} />
+                                    <CommentReactionsBar
+                                      reactions={c.reactions}
+                                      currentUserId={currentUserId}
+                                      onToggleReaction={(emoji) =>
+                                        handleToggleCommentReaction(c.id, emoji)
+                                      }
+                                    />
                                     <div className="mt-1.5 flex items-center gap-3 text-[11px] text-[#737987]">
                                       <button
                                         type="button"
@@ -2224,7 +2280,7 @@ export function TaskDetailDrawer({
                         <button
                           type="button"
                           onClick={() => setReplyingTo(null)}
-                          className="rounded p-0.5 hover:bg-[#E4E2FF]"
+                          className="rounded p-0.5 hover:bg-[#F2D8C4]/60 dark:hover:bg-[#E29763]/20"
                           aria-label="Cancel reply"
                         >
                           <X className="h-3.5 w-3.5" />
@@ -2255,6 +2311,56 @@ export function TaskDetailDrawer({
                     </div>
 
                     <form onSubmit={handleAddComment} className="space-y-2">
+                      {pendingCommentMedia && (
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#F2D8C4] bg-[#FBF2EC]/70 dark:border-[#E29763]/30 dark:bg-[#2A1E17]/70 px-2.5 py-2">
+                          {pendingCommentMedia.type === "gif" ? (
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <img
+                                src={pendingCommentMedia.url}
+                                alt={pendingCommentMedia.label}
+                                className="h-10 w-14 rounded-lg object-cover border border-[#EAECF0] dark:border-white/10 shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9E4F1E] dark:text-[#E29763]">
+                                  GIF Attached
+                                </p>
+                                <p className="truncate text-xs font-medium text-[#20232B] dark:text-[#F1F3F7]">
+                                  {pendingCommentMedia.label}
+                                </p>
+                              </div>
+                            </div>
+                          ) : (
+                            (() => {
+                              const sticker = POP_STICKERS.find(
+                                (s) => s.id === pendingCommentMedia.id
+                              );
+                              return (
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="text-lg leading-none">
+                                    {sticker?.emoji || "✨"}
+                                  </span>
+                                  <div className="min-w-0">
+                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9E4F1E] dark:text-[#E29763]">
+                                      Sticker Attached
+                                    </p>
+                                    <p className="truncate text-xs font-bold text-[#20232B] dark:text-[#F1F3F7]">
+                                      {sticker?.title || pendingCommentMedia.id}
+                                    </p>
+                                  </div>
+                                </div>
+                              );
+                            })()
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setPendingCommentMedia(null)}
+                            className="rounded-full p-1 text-[#737987] hover:bg-black/5 hover:text-[#20232B] dark:hover:bg-white/10 dark:hover:text-white"
+                            aria-label="Remove attached GIF or sticker"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
                       <div className="relative">
                         <Textarea
                           rows={2}
@@ -2264,7 +2370,7 @@ export function TaskDetailDrawer({
                             if (
                               (e.metaKey || e.ctrlKey) &&
                               e.key === "Enter" &&
-                              commentText.trim() &&
+                              (commentText.trim() || pendingCommentMedia) &&
                               !postingComment
                             ) {
                               e.preventDefault();
@@ -2295,21 +2401,41 @@ export function TaskDetailDrawer({
                           </div>
                         )}
                       </div>
-                      <div className="flex items-center justify-between">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 text-xs"
-                          onClick={() => setShowMentionList((v) => !v)}
-                        >
-                          <AtSign className="h-3.5 w-3.5" />
-                          Mention teammate
-                        </Button>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 text-xs"
+                            onClick={() => setShowMentionList((v) => !v)}
+                          >
+                            <AtSign className="h-3.5 w-3.5" />
+                            Mention
+                          </Button>
+                          <CommentPopCulturePicker
+                            onInsertEmoji={(emoji) =>
+                              setCommentText((prev) => `${prev}${emoji}`)
+                            }
+                            onInsertGif={(gif) =>
+                              setPendingCommentMedia({
+                                type: "gif",
+                                url: gif.url,
+                                label: gif.label,
+                              })
+                            }
+                            onInsertSticker={(id) =>
+                              setPendingCommentMedia({ type: "sticker", id })
+                            }
+                          />
+                        </div>
                         <Button
                           type="submit"
                           size="sm"
-                          disabled={postingComment || !commentText.trim()}
+                          disabled={
+                            postingComment ||
+                            (!commentText.trim() && !pendingCommentMedia)
+                          }
                         >
                           {postingComment ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />

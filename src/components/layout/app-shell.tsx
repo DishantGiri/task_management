@@ -74,6 +74,7 @@ import {
 } from "@/components/ui/tooltip";
 import { CreateTaskDialog } from "@/components/tasks/create-task-dialog";
 import { ThemeToggle } from "@/components/shared/theme-provider";
+import { HeaderClock } from "@/components/layout/header-clock";
 
 interface NotificationItem {
   id: string;
@@ -932,6 +933,9 @@ export function AppShell({
 
           {/* Right Controls */}
           <div className="flex items-center gap-2">
+            {/* Real-time Date & Time in User's Time Zone */}
+            <HeaderClock />
+
             {/* Light / Dark Theme Toggle */}
             <ThemeToggle />
 
