@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/permissions";
 import { getWorkspaceReferenceData } from "@/lib/queries";
 import { AppShell } from "@/components/layout/app-shell";
+import { ChatProvider } from "@/components/chat/chat-provider";
 
 export const metadata: Metadata = {
   robots: {
@@ -41,15 +42,24 @@ export default async function DashboardLayout({
   ]);
 
   return (
-    <AppShell
-      user={user}
-      initialUnreadCount={unreadCount}
-      projects={refData.projects}
-      pinnedNotes={pinnedNotes}
-      users={refData.users}
-      tags={refData.tags}
+    <ChatProvider
+      me={{
+        id: user.id,
+        name: user.name,
+        avatarUrl: user.avatarUrl,
+        designation: user.designation,
+      }}
     >
-      {children}
-    </AppShell>
+      <AppShell
+        user={user}
+        initialUnreadCount={unreadCount}
+        projects={refData.projects}
+        pinnedNotes={pinnedNotes}
+        users={refData.users}
+        tags={refData.tags}
+      >
+        {children}
+      </AppShell>
+    </ChatProvider>
   );
 }

@@ -24,7 +24,12 @@ function getLongTimeZone(date: Date, timeZone: string): string {
   }
 }
 
-export function HeaderClock() {
+export function HeaderClock({
+  variant = "header",
+}: {
+  variant?: "header" | "sidebar";
+} = {}) {
+  const inSidebar = variant === "sidebar";
   const [now, setNow] = useState<Date | null>(null);
   const [timeZone, setTimeZone] = useState<string>("UTC");
   const [use24Hour, setUse24Hour] = useState<boolean>(false);
@@ -61,7 +66,10 @@ export function HeaderClock() {
     return (
       <div
         aria-hidden="true"
-        className="hidden sm:flex h-8 w-[176px] items-center rounded-full border border-[#EAECF0] bg-[#F7F8FA] dark:border-white/[0.08] dark:bg-[#13151A] animate-pulse"
+        className={cn(
+          "h-8 items-center rounded-full border border-[#EAECF0] bg-[#F7F8FA] dark:border-white/[0.08] dark:bg-[#13151A] animate-pulse",
+          inSidebar ? "flex h-5 w-32 border-0" : "hidden sm:flex w-[176px]",
+        )}
       />
     );
   }
@@ -98,18 +106,33 @@ export function HeaderClock() {
           type="button"
           title={`${fullDate} · ${liveTime} (${timeZone})`}
           aria-label={`Current time ${liveTime} ${compactDate} in ${timeZone}`}
-          className="dm-well hidden sm:inline-flex h-8 items-center gap-2 rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-3 text-[12px] text-[#20232B] hover:border-[#B55E27]/45 hover:bg-[#FBF2EC]/60 dark:border-white/[0.08] dark:bg-[#13151A] dark:text-[#E5E9F0] dark:hover:border-[#E29763]/45 dark:hover:bg-[#1B1917] transition-colors shrink-0"
+          className={cn(
+            "h-8 items-center gap-2 rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-3 text-[12px] text-[#20232B] hover:border-[#B55E27]/45 hover:bg-[#FBF2EC]/60 dark:border-white/[0.08] dark:bg-[#13151A] dark:text-[#E5E9F0] dark:hover:border-[#E29763]/45 dark:hover:bg-[#1B1917] transition-colors shrink-0",
+            inSidebar
+              ? "flex h-7 min-w-0 flex-1 justify-start gap-1.5 border-transparent bg-transparent px-0 text-[11.5px] shadow-none hover:border-transparent hover:bg-transparent dark:border-transparent dark:bg-transparent dark:hover:border-transparent dark:hover:bg-transparent"
+              : "dm-well hidden sm:inline-flex",
+          )}
         >
           <span className="relative flex h-1.5 w-1.5 shrink-0">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#B55E27]/60 dark:bg-[#E29763]/60 opacity-75" />
             <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#B55E27] dark:bg-[#E29763]" />
           </span>
 
-          <span className="hidden xl:inline font-medium text-[#525866] dark:text-[#A8B0BE]">
+          <span
+            className={cn(
+              "font-medium text-[#525866] dark:text-[#A8B0BE]",
+              inSidebar ? "inline" : "hidden xl:inline",
+            )}
+          >
             {compactDate}
           </span>
 
-          <span className="hidden xl:inline h-3 w-px bg-[#DDE1EA] dark:bg-white/[0.12]" />
+          <span
+            className={cn(
+              "h-3 w-px bg-[#DDE1EA] dark:bg-white/[0.12]",
+              inSidebar ? "inline" : "hidden xl:inline",
+            )}
+          />
 
           <span className="font-mono font-semibold tabular-nums tracking-tight text-[#20232B] dark:text-[#F4F6FA]">
             {liveTime}
@@ -118,7 +141,9 @@ export function HeaderClock() {
       </PopoverTrigger>
 
       <PopoverContent
+        side={inSidebar ? "right" : "bottom"}
         align="end"
+        sideOffset={inSidebar ? 12 : 4}
         className="w-[272px] p-3.5 rounded-2xl border-[#EAECF0] dark:border-white/[0.09] space-y-3"
       >
         <div className="flex items-center justify-between gap-2">
@@ -134,7 +159,7 @@ export function HeaderClock() {
                 "rounded-full px-2 py-0.5 text-[10.5px] font-semibold transition-colors",
                 !use24Hour
                   ? "bg-white text-[#9E4F1E] shadow-xs dark:bg-[#2A1E17] dark:text-[#E29763]"
-                  : "text-[#737987] hover:text-[#20232B] dark:text-[#9CA3AF]"
+                  : "text-[#737987] hover:text-[#20232B] dark:text-[#9CA3AF]",
               )}
             >
               12h
@@ -146,7 +171,7 @@ export function HeaderClock() {
                 "rounded-full px-2 py-0.5 text-[10.5px] font-semibold transition-colors",
                 use24Hour
                   ? "bg-white text-[#9E4F1E] shadow-xs dark:bg-[#2A1E17] dark:text-[#E29763]"
-                  : "text-[#737987] hover:text-[#20232B] dark:text-[#9CA3AF]"
+                  : "text-[#737987] hover:text-[#20232B] dark:text-[#9CA3AF]",
               )}
             >
               24h

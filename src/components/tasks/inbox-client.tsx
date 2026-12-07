@@ -12,6 +12,7 @@ import {
   ListTodo,
   MessageSquare,
 } from "@/components/icons";
+import { Hand } from "lucide-react";
 import { toast } from "sonner";
 import {
   markAllNotificationsReadAction,
@@ -119,6 +120,8 @@ export function InboxClient({
     switch (type) {
       case "MENTION":
         return AtSign;
+      case "POKE":
+        return Hand;
       case "COMMENT_ADDED":
         return MessageSquare;
       case "DEADLINE_APPROACHING":
@@ -138,7 +141,7 @@ export function InboxClient({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-[24px] font-semibold tracking-tight text-[#20232B]">
-            Inbox
+            Notifications
           </h1>
           <p className="text-[13px] text-[#737987] mt-0.5">
             Task assignments, @mentions, comments, and upcoming deadline alerts.

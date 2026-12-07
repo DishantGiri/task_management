@@ -22,6 +22,7 @@ import {
   ListChecks as LListChecks,
   Lock as LLock,
   Megaphone as LMegaphone,
+  MessagesSquare as LMessagesSquare,
   NotebookPen as LNotebookPen,
   Search as LSearch,
   Settings as LSettings,
@@ -122,4 +123,8 @@ export const LayeredUserCheck = createLayeredIcon(
   "LayeredUserCheck"
 );
 export const LayeredUsers = createLayeredIcon(LUsers, "LayeredUsers");
+export const LayeredMessagesSquare = createLayeredIcon(
+  LMessagesSquare,
+  "LayeredMessagesSquare"
+);
 export const LayeredWifiOff = createLayeredIcon(LWifiOff, "LayeredWifiOff");

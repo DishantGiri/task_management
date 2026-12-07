@@ -201,3 +201,172 @@ export async function unregisterWebPushSubscription(): Promise<void> {
     // ignore
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Poke sound (public/poke.wav) via Web Audio.
+ * A sound started by a realtime event (not a click) is often blocked by
+ * autoplay rules for <audio>. An AudioContext unlocked once by a user gesture
+ * can play decoded buffers later without further checks.
+ * ------------------------------------------------------------------------- */
+
+const POKE_SOUND_URL = "/poke.wav";
+let pokeCtx: AudioContext | null = null;
+let pokeBuffer: AudioBuffer | null = null;
+let pokeBytes: Promise<ArrayBuffer | null> | null = null;
+let pokeSource: AudioBufferSourceNode | null = null;
+
+function getAudioContextCtor(): typeof AudioContext | null {
+  if (typeof window === "undefined") return null;
+  return (
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext ||
+    null
+  );
+}
+
+function fetchPokeBytes(): Promise<ArrayBuffer | null> {
+  if (!pokeBytes) {
+    pokeBytes = fetch(POKE_SOUND_URL, { cache: "force-cache" })
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .catch(() => null);
+  }
+  return pokeBytes;
+}
+
+async function ensurePokeBuffer(ctx: AudioContext): Promise<AudioBuffer | null> {
+  if (pokeBuffer) return pokeBuffer;
+  const bytes = await fetchPokeBytes();
+  if (!bytes) return null;
+  try {
+    // decodeAudioData detaches the buffer, so decode a copy.
+    pokeBuffer = await ctx.decodeAudioData(bytes.slice(0));
+  } catch {
+    pokeBuffer = null;
+  }
+  return pokeBuffer;
+}
+
+function unlockPokeAudio() {
+  const Ctor = getAudioContextCtor();
+  if (!Ctor) return;
+  if (!pokeCtx) pokeCtx = new Ctor();
+  if (pokeCtx.state === "suspended") void pokeCtx.resume().catch(() => {});
+  // Play one silent frame: required by Safari to fully unlock output.
+  try {
+    const silent = pokeCtx.createBuffer(1, 1, 22050);
+    const src = pokeCtx.createBufferSource();
+    src.buffer = silent;
+    src.connect(pokeCtx.destination);
+    src.start(0);
+  } catch {
+    // ignore
+  }
+  void ensurePokeBuffer(pokeCtx);
+}
+
+/**
+ * Preload the poke sound and unlock audio on every user gesture until it
+ * succeeds (cheap no-op afterwards). Call once when the app mounts.
+ */
+export function preparePokeSound(): () => void {
+  if (typeof window === "undefined") return () => {};
+  void fetchPokeBytes();
+  const onGesture = () => unlockPokeAudio();
+  const opts = { capture: true, passive: true } as const;
+  window.addEventListener("pointerdown", onGesture, opts);
+  window.addEventListener("keydown", onGesture, opts);
+  window.addEventListener("touchstart", onGesture, opts);
+  if (process.env.NODE_ENV !== "production") {
+    (window as unknown as { __lakshyaPokeSound?: () => Promise<string> }).__lakshyaPokeSound =
+      async () => {
+        await playPokeSound();
+        return pokeCtx ? `context:${pokeCtx.state}, buffer:${Boolean(pokeBuffer)}` : "no context";
+      };
+    (window as unknown as { __lakshyaStopPokeSound?: () => string }).__lakshyaStopPokeSound =
+      () => {
+        const wasPlaying = Boolean(pokeSource);
+        stopPokeSound();
+        return wasPlaying ? "stopped" : "nothing playing";
+      };
+  }
+  return () => {
+    window.removeEventListener("pointerdown", onGesture, opts);
+    window.removeEventListener("keydown", onGesture, opts);
+    window.removeEventListener("touchstart", onGesture, opts);
+  };
+}
+
+function playFallbackChime() {
+  try {
+    const a = new Audio("/notification.mp3");
+    a.volume = 0.8;
+    void a.play().catch(() => {});
+  } catch {
+    // ignore
+  }
+}
+
+/** Play public/poke.wav. Stops any poke sound that's still playing. */
+export async function playPokeSound(): Promise<void> {
+  if (typeof window === "undefined") return;
+  const Ctor = getAudioContextCtor();
+  if (!Ctor) {
+    playFallbackChime();
+    return;
+  }
+  try {
+    if (!pokeCtx) pokeCtx = new Ctor();
+    if (pokeCtx.state !== "running") {
+      await pokeCtx.resume().catch(() => {});
+    }
+    const buffer = await ensurePokeBuffer(pokeCtx);
+    if (!buffer) {
+      playFallbackChime();
+      return;
+    }
+    if (pokeCtx.state !== "running") {
+      console.warn(
+        "[poke] Sound blocked by the browser until you click or press a key on the page."
+      );
+      return;
+    }
+    try {
+      pokeSource?.stop();
+    } catch {
+      // already stopped
+    }
+    const src = pokeCtx.createBufferSource();
+    const gain = pokeCtx.createGain();
+    gain.gain.value = 0.9;
+    src.buffer = buffer;
+    src.connect(gain).connect(pokeCtx.destination);
+    src.start(0);
+    pokeSource = src;
+  } catch (err) {
+    console.warn("[poke] Could not play sound", err);
+    playFallbackChime();
+  }
+}
+
+/** Stop the poke sound right away (with a short fade so it doesn't click). */
+export function stopPokeSound(): void {
+  const src = pokeSource;
+  if (!src || !pokeCtx) return;
+  pokeSource = null;
+  try {
+    const fade = pokeCtx.createGain();
+    // Re-route through a quick fade-out, then stop.
+    src.disconnect();
+    src.connect(fade).connect(pokeCtx.destination);
+    const now = pokeCtx.currentTime;
+    fade.gain.setValueAtTime(0.9, now);
+    fade.gain.linearRampToValueAtTime(0, now + 0.12);
+    src.stop(now + 0.13);
+  } catch {
+    try {
+      src.stop();
+    } catch {
+      // already stopped
+    }
+  }
+}
