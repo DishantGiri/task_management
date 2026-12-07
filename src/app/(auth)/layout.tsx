@@ -36,7 +36,7 @@ export default function AuthLayout({
           </span>
           <span className="text-[#9CA3AF]">·</span>
           <span>
-            Designed &amp; built by{" "}
+            Designed and built with love by{" "}
             <a
               href="https://dishantgiri.com.np"
               target="_blank"
