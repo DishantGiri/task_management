@@ -147,37 +147,37 @@ export function ReminderPicker({
           </button>
         </PopoverTrigger>
 
-        <PopoverContent align="end" className="w-[300px] p-3.5 space-y-3">
+        <PopoverContent align="end" className="w-[304px] p-4 space-y-3.5">
           <div>
-            <p className="text-xs font-semibold text-[#20232B]">
+            <p className="text-[13px] font-semibold text-[#20232B]">
               Schedule Reminder
             </p>
-            <p className="text-[11px] text-[#737987] mt-0.5">
-              Notifies you on both <strong>Email</strong> and{" "}
+            <p className="text-[11.5px] text-[#737987] mt-0.5">
+              Notifies you via <strong>Email</strong> and{" "}
               <strong>Web App</strong>.
             </p>
           </div>
 
           {/* 1-Click Quick Presets */}
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => applyPreset(addMinutes(new Date(), 15))}
-              className="rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2 py-1.5 text-[11px] font-medium text-[#374151] hover:border-[#B55E27] hover:bg-[#FBF2EC] hover:text-[#9E4F1E] transition-colors text-left"
+              className="dm-pill rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-3 py-1.5 text-[11.5px] font-medium text-[#374151] hover:border-[#B55E27]/50 hover:bg-[#FBF2EC] hover:text-[#9E4F1E] transition-all text-center"
             >
               In 15 min
             </button>
             <button
               type="button"
               onClick={() => applyPreset(addHours(new Date(), 1))}
-              className="rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2 py-1.5 text-[11px] font-medium text-[#374151] hover:border-[#B55E27] hover:bg-[#FBF2EC] hover:text-[#9E4F1E] transition-colors text-left"
+              className="dm-pill rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-3 py-1.5 text-[11.5px] font-medium text-[#374151] hover:border-[#B55E27]/50 hover:bg-[#FBF2EC] hover:text-[#9E4F1E] transition-all text-center"
             >
               In 1 hour
             </button>
             <button
               type="button"
               onClick={() => applyPreset(tomorrow9am)}
-              className="rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2 py-1.5 text-[11px] font-medium text-[#374151] hover:border-[#B55E27] hover:bg-[#FBF2EC] hover:text-[#9E4F1E] transition-colors text-left col-span-2"
+              className="dm-pill rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-3 py-1.5 text-[11.5px] font-medium text-[#374151] hover:border-[#B55E27]/50 hover:bg-[#FBF2EC] hover:text-[#9E4F1E] transition-all text-center col-span-2"
             >
               Tomorrow · 9:00 AM
             </button>
@@ -185,7 +185,7 @@ export function ReminderPicker({
               <button
                 type="button"
                 onClick={() => applyPreset(oneDayBeforeDue)}
-                className="rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2 py-1.5 text-[11px] font-medium text-[#374151] hover:border-[#B55E27] hover:bg-[#FBF2EC] hover:text-[#9E4F1E] transition-colors text-left col-span-2"
+                className="dm-pill rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-3 py-1.5 text-[11.5px] font-medium text-[#374151] hover:border-[#B55E27]/50 hover:bg-[#FBF2EC] hover:text-[#9E4F1E] transition-all text-center col-span-2"
               >
                 1 day before due ({format(oneDayBeforeDue, "MMM d, 9:00 AM")})
               </button>
@@ -225,8 +225,8 @@ export function ReminderPicker({
                 <TimePickerInput />
                 <TimePickerContent align="end" />
               </TimePicker>
-              <p className="text-[10px] text-[#9CA3AF]">
-                Type e.g. 930, 14:30, or 2:30 pm — or click the clock icon.
+              <p className="text-[10.5px] text-[#737987]">
+                Type a time (e.g. 2:30 pm) or click the clock icon.
               </p>
             </div>
             <div className="flex items-center justify-between pt-1">

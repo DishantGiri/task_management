@@ -599,8 +599,8 @@ export function AppShell({
                       "group flex items-center gap-2.5 rounded-full px-3.5 py-2 text-[13px] font-medium transition-all duration-150",
                       collapsed && !isMobile ? "justify-center px-2" : "",
                       isActive
-                        ? "bg-[#FBF2EC] text-[#9E4F1E] dark:border dark:border-[#E29763]/28 dark:bg-[#E29763]/[0.13] dark:text-[#F0B489] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                        : "border border-transparent text-[#525866] hover:bg-[#F7F8FA] hover:text-[#20232B] dark:text-[#989EAA] dark:hover:bg-white/[0.045] dark:hover:border-white/[0.06] dark:hover:text-[#ECEEF2]"
+                        ? "border border-[#B55E27]/25 bg-[#F9EBDE] text-[#8F4416] shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_1px_2px_rgba(181,94,39,0.08)] dark:border-[#E29763]/28 dark:bg-[#E29763]/[0.13] dark:text-[#F0B489] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                        : "border border-transparent text-[#4B5262] hover:bg-[#ECEFF4] hover:text-[#1B1F27] dark:text-[#989EAA] dark:hover:bg-white/[0.045] dark:hover:border-white/[0.06] dark:hover:text-[#ECEEF2]"
                     )}
                   >
                     <Icon
@@ -609,7 +609,7 @@ export function AppShell({
                         "h-5 w-5 shrink-0 transition-colors duration-200",
                         isActive
                           ? "text-[#B55E27] dark:text-[#E8A677]"
-                          : "text-[#8B93A5] group-hover:text-[#B55E27] dark:text-[#7D8494] dark:group-hover:text-[#F0B98F]"
+                          : "text-[#647084] group-hover:text-[#B55E27] dark:text-[#7D8494] dark:group-hover:text-[#F0B98F]"
                       )}
                     />
                     {(!collapsed || isMobile) && (
@@ -756,7 +756,7 @@ export function AppShell({
       {/* Desktop Sticky / Fixed-Viewport Sidebar */}
       <aside
         className={cn(
-          "hidden lg:flex h-screen shrink-0 flex-col border-r border-[#EAECF0] bg-white dark:bg-[#0D0E11] dark:border-white/[0.07] transition-[width] duration-200 z-30",
+          "hidden lg:flex h-screen shrink-0 flex-col border-r border-[#D5DCE6] bg-white shadow-[1px_0_14px_-8px_rgba(15,23,42,0.12)] dark:shadow-none dark:bg-[#0D0E11] dark:border-white/[0.07] transition-[width] duration-200 z-30",
           collapsed ? "w-[68px]" : "w-[264px]"
         )}
       >
@@ -774,7 +774,7 @@ export function AppShell({
       {/* Main Content Area (independently scrollable so sidebar stays locked) */}
       <div className="flex flex-1 flex-col min-w-0 h-screen overflow-y-auto">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 flex h-[60px] shrink-0 items-center justify-between gap-3 border-b border-[#EAECF0] bg-white/95 dark:bg-[#0B0C0F]/85 dark:border-white/[0.07] backdrop-blur-md px-4 lg:px-7">
+        <header className="sticky top-0 z-30 flex h-[60px] shrink-0 items-center justify-between gap-3 border-b border-[#D5DCE6] bg-white/95 shadow-[0_1px_10px_-6px_rgba(15,23,42,0.09)] dark:shadow-none dark:bg-[#0B0C0F]/85 dark:border-white/[0.07] backdrop-blur-md px-4 lg:px-7">
           <div className="flex items-center gap-3 flex-1 max-w-md">
             <Button
               variant="ghost"

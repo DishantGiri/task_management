@@ -1608,10 +1608,10 @@ export function PersonalNotesWorkspace({
       onClick={onClick}
       title={title}
       className={cn(
-        "inline-flex h-7 w-7 items-center justify-center rounded-md text-xs transition-colors",
+        "inline-flex h-7 w-7 items-center justify-center rounded-full text-xs transition-all",
         active
-          ? "bg-[#FBF2EC] text-[#9E4F1E] font-semibold"
-          : "text-[#525866] hover:bg-[#F3F4F6] hover:text-[#20232B]"
+          ? "bg-[#FBF2EC] text-[#9E4F1E] dark:bg-[#E29763]/20 dark:text-[#F0B489] font-semibold"
+          : "text-[#525866] hover:bg-[#F3F4F6] dark:text-[#989EAA] dark:hover:bg-white/[0.08] hover:text-[#20232B]"
       )}
     >
       {children}
@@ -1912,9 +1912,9 @@ export function PersonalNotesWorkspace({
       {portalMounted &&
         openNote &&
         createPortal(
-          <div className="fixed inset-0 top-0 left-0 right-0 bottom-0 z-[45] !m-0 h-screen w-screen flex flex-col bg-white">
+          <div className="fixed inset-0 top-0 left-0 right-0 bottom-0 z-[45] !m-0 h-screen w-screen flex flex-col bg-[#F7F8FA] dark:bg-[#090A0C]">
           {/* Top Full-Screen Header */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECF0] bg-white px-4 sm:px-6 py-2.5 shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECF0] bg-white/90 dark:bg-[#0B0C0F]/85 dark:border-white/[0.07] backdrop-blur-md px-4 sm:px-6 py-2.5 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
               <Button
                 type="button"
@@ -1984,7 +1984,7 @@ export function PersonalNotesWorkspace({
 
               {openNote.canEdit && (
                 <>
-                  <label className="inline-flex items-center gap-1.5 rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2.5 h-8 cursor-pointer select-none">
+                  <label className="dm-well inline-flex items-center gap-2 rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-3 h-8 cursor-pointer select-none">
                     <Switch
                       checked={autoSave}
                       onCheckedChange={handleToggleAutoSave}
@@ -2013,9 +2013,10 @@ export function PersonalNotesWorkspace({
             </div>
           </div>
 
-          {/* Formatting Toolbar (only when user can edit) */}
+          {/* Floating Capsule Formatting Dock (only when user can edit) */}
           {openNote.canEdit && editor && (
-            <div className="flex flex-wrap items-center justify-center gap-0.5 border-b border-[#EAECF0] bg-[#FAFBFC] px-4 py-1.5 shrink-0">
+            <div className="flex justify-center px-4 pt-3.5 pb-1 shrink-0">
+              <div className="dm-card inline-flex flex-wrap items-center justify-center gap-0.5 rounded-full border border-[#EAECF0] bg-white px-2.5 py-1.5 shadow-card">
               <ToolbarBtn
                 active={editor.isActive("heading", { level: 1 })}
                 onClick={() =>
@@ -2172,13 +2173,13 @@ export function PersonalNotesWorkspace({
               {editor.isActive("table") && (
                 <>
                   <span className="mx-1 h-4 w-px bg-[#E2E6EE]" />
-                  <div className="inline-flex items-center gap-1 rounded-md border border-[#F2D8C4] bg-[#FBF2EC] px-1.5 py-0.5 text-[11px]">
+                  <div className="inline-flex items-center gap-1 rounded-full border border-[#F2D8C4] bg-[#FBF2EC] px-2 py-0.5 text-[11px]">
                     <button
                       type="button"
                       onClick={() =>
                         editor.chain().focus().addRowAfter().run()
                       }
-                      className="rounded px-1.5 py-0.5 font-medium text-[#9E4F1E] hover:bg-white"
+                      className="rounded-full px-2 py-0.5 font-medium text-[#9E4F1E] hover:bg-white"
                     >
                       + Row
                     </button>
@@ -2187,14 +2188,14 @@ export function PersonalNotesWorkspace({
                       onClick={() =>
                         editor.chain().focus().addColumnAfter().run()
                       }
-                      className="rounded px-1.5 py-0.5 font-medium text-[#9E4F1E] hover:bg-white"
+                      className="rounded-full px-2 py-0.5 font-medium text-[#9E4F1E] hover:bg-white"
                     >
                       + Col
                     </button>
                     <button
                       type="button"
                       onClick={() => editor.chain().focus().deleteRow().run()}
-                      className="rounded px-1.5 py-0.5 font-medium text-[#525866] hover:bg-white"
+                      className="rounded-full px-2 py-0.5 font-medium text-[#525866] hover:bg-white"
                     >
                       - Row
                     </button>
@@ -2203,7 +2204,7 @@ export function PersonalNotesWorkspace({
                       onClick={() =>
                         editor.chain().focus().deleteColumn().run()
                       }
-                      className="rounded px-1.5 py-0.5 font-medium text-[#525866] hover:bg-white"
+                      className="rounded-full px-2 py-0.5 font-medium text-[#525866] hover:bg-white"
                     >
                       - Col
                     </button>
@@ -2212,13 +2213,14 @@ export function PersonalNotesWorkspace({
                       onClick={() =>
                         editor.chain().focus().deleteTable().run()
                       }
-                      className="rounded px-1.5 py-0.5 font-medium text-red-600 hover:bg-red-50"
+                      className="rounded-full px-2 py-0.5 font-medium text-red-600 hover:bg-red-50"
                     >
                       Delete Table
                     </button>
                   </div>
                 </>
               )}
+              </div>
             </div>
           )}
 
@@ -2262,7 +2264,7 @@ export function PersonalNotesWorkspace({
             </div>
           )}
 
-          {/* Centered Full-Screen Document Canvas */}
+          {/* Centered Open Full-Screen Document Canvas */}
           <div className="flex-1 overflow-y-auto px-6 sm:px-12 py-8">
             <div className="mx-auto max-w-4xl space-y-5">
               {!openNote.isOwner && (
@@ -2306,7 +2308,7 @@ export function PersonalNotesWorkspace({
                     }
                   }}
                   placeholder="Untitled Note"
-                  className="block w-full resize-none overflow-hidden py-1.5 text-3xl leading-[1.3] sm:text-4xl sm:leading-[1.3] font-bold tracking-tight text-[#20232B] placeholder:text-[#CBD5E1] bg-transparent focus:outline-none disabled:opacity-100"
+                  className="block w-full resize-none overflow-hidden py-1.5 text-3xl leading-[1.3] sm:text-4xl sm:leading-[1.3] font-bold tracking-tight text-[#20232B] placeholder:text-[#9CA3AF]/55 bg-transparent focus:outline-none disabled:opacity-100"
                 />
               </div>
 

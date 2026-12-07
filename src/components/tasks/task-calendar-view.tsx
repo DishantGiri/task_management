@@ -309,10 +309,10 @@ export function TaskCalendarView({
   };
 
   return (
-    <div className="rounded-xl border border-[#EAECF0] bg-white p-5 sm:p-6 shadow-subtle">
+    <div className="dm-card rounded-[26px] border border-[#EAECF0] bg-white p-5 sm:p-6 shadow-subtle">
       <AnimatePresence mode="wait">
         <motion.div
-          className="relative mx-auto flex w-full flex-col items-start justify-center gap-7 lg:flex-row"
+          className="relative flex w-full flex-col items-start gap-6 lg:flex-row"
           layout
         >
           {/* Left: Interactive Calendar Grid */}
@@ -320,7 +320,7 @@ export function TaskCalendarView({
             layout
             className={cn(
               "w-full transition-all",
-              moreView ? "lg:w-[54%] max-w-xl" : "max-w-3xl mx-auto"
+              moreView ? "lg:w-[58%]" : "w-full"
             )}
           >
             <motion.div
@@ -342,7 +342,7 @@ export function TaskCalendarView({
                       onClick={goPrev}
                       aria-label="Previous month"
                       title="Previous month"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F1F3F7] text-[#525866] hover:bg-[#E5E8EF] hover:text-[#20232B] dark:bg-[#282D37] dark:text-[#A0A8B8] dark:hover:bg-[#323846] dark:hover:text-white transition-colors"
+                      className="dm-pill inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#EAECF0] bg-[#F1F3F7] text-[#525866] hover:bg-[#E5E8EF] hover:text-[#20232B] transition-colors"
                     >
                       <ChevronLeft className="h-4 w-4" />
                     </button>
@@ -409,7 +409,7 @@ export function TaskCalendarView({
                       onClick={goNext}
                       aria-label="Next month"
                       title="Next month"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F1F3F7] text-[#525866] hover:bg-[#E5E8EF] hover:text-[#20232B] dark:bg-[#282D37] dark:text-[#A0A8B8] dark:hover:bg-[#323846] dark:hover:text-white transition-colors"
+                      className="dm-pill inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#EAECF0] bg-[#F1F3F7] text-[#525866] hover:bg-[#E5E8EF] hover:text-[#20232B] transition-colors"
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
@@ -423,26 +423,26 @@ export function TaskCalendarView({
                   title={
                     moreView ? "Switch to calendar only" : "Show schedule panel"
                   }
-                  className="relative flex items-center gap-3 rounded-lg border border-[#E2E6EE] bg-[#F7F8FA] px-2 py-1.5 text-[#525866]"
+                  className="dm-well relative flex items-center gap-3 rounded-full border border-[#E2E6EE] bg-[#F7F8FA] px-2.5 py-1.5 text-[#525866]"
                 >
                   <Grid
                     className={cn(
                       "z-[2] h-4 w-4 transition-colors",
-                      !moreView ? "text-[#B55E27]" : "text-[#737987]"
+                      !moreView ? "text-[#B55E27] dark:text-[#F0B489]" : "text-[#737987]"
                     )}
                   />
                   <Columns3
                     className={cn(
                       "z-[2] h-4 w-4 transition-colors",
-                      moreView ? "text-[#B55E27]" : "text-[#737987]"
+                      moreView ? "text-[#B55E27] dark:text-[#F0B489]" : "text-[#737987]"
                     )}
                   />
                   <div
-                    className="absolute left-0 h-[78%] w-7 rounded-md bg-white shadow-subtle border border-[#EAECF0] transition-transform duration-300"
+                    className="dm-pill absolute left-0 h-[78%] w-7 rounded-full bg-white shadow-subtle border border-[#EAECF0] transition-transform duration-300"
                     style={{
                       top: "50%",
                       transform: moreView
-                        ? "translateY(-50%) translateX(32px)"
+                        ? "translateY(-50%) translateX(34px)"
                         : "translateY(-50%) translateX(4px)",
                     }}
                   />
@@ -602,7 +602,7 @@ export function TaskCalendarView({
           {/* Right: Animated Schedule / Deadlines Panel */}
           {moreView && (
             <motion.div
-              className="w-full lg:w-[46%] flex-1 min-w-0"
+              className="w-full lg:w-[42%] flex-1 min-w-0"
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 16 }}

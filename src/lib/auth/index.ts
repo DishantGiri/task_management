@@ -8,7 +8,62 @@ import {
   findMatchingHrmsEmployee,
   resolveOrCreateDepartmentId,
 } from "@/lib/hrms";
+import { getDiceBearAvatarUrl } from "@/lib/avatar";
 import { authConfig, SUPER_ADMIN_EMAIL } from "./auth.config";
+
+/**
+ * Checks whether a Google OAuth profile picture is an actual uploaded photo.
+ * Uses Google People API (when available with the granted access token) to
+ * detect Google's auto-generated letter placeholder (`default: true`).
+ * Returns `null` when the user has no real Google profile image so we can
+ * fall back to a deterministic DiceBear avatar.
+ */
+async function resolveGoogleAvatar(
+  rawPicture: string | null | undefined,
+  accessToken?: string | null
+): Promise<string | null> {
+  const trimmed = rawPicture?.trim();
+  if (!trimmed) return null;
+
+  // Known Google placeholder URL markers
+  if (
+    trimmed.includes("default-user") ||
+    trimmed.includes("/photo.jpg") ||
+    trimmed.includes("AAAAAAAAAAI/AAAAAAAAAAA")
+  ) {
+    return null;
+  }
+
+  if (!accessToken) return trimmed;
+
+  try {
+    const res = await fetch(
+      "https://people.googleapis.com/v1/people/me?personFields=photos",
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(2000),
+      }
+    );
+    if (res.ok) {
+      const data = (await res.json()) as {
+        photos?: Array<{
+          url?: string;
+          default?: boolean;
+          metadata?: { primary?: boolean };
+        }>;
+      };
+      const primary =
+        data.photos?.find((p) => p.metadata?.primary) ?? data.photos?.[0];
+      if (primary?.default === true) {
+        return null;
+      }
+    }
+  } catch {
+    // People API may not be enabled or may time out — fall back to rawPicture
+  }
+
+  return trimmed;
+}
 
 // Force IPv4 for Google OAuth endpoints to prevent Node 22 undici IPv6 ETIMEDOUT
 try {
@@ -97,29 +152,39 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
       const email = user.email.toLowerCase().trim();
       const isSuperAdmin = email === SUPER_ADMIN_EMAIL;
-      const googleAvatar =
+      const rawGoogleAvatar =
         (profile as { picture?: string } | undefined)?.picture ||
         user.image ||
         null;
+      const googleAvatar = await resolveGoogleAvatar(
+        rawGoogleAvatar,
+        account.access_token
+      );
 
       const existing = await prisma.user.findUnique({
         where: { email },
       });
 
       if (isSuperAdmin) {
+        const superAdminName = existing?.name || user.name || "Dishant Giri";
         const adminUser = await prisma.user.upsert({
           where: { email },
           update: {
             role: "ADMIN",
             status: "ACTIVE",
-            name: existing?.name || user.name || "Dishant Giri",
-            avatarUrl: googleAvatar || existing?.avatarUrl || null,
+            name: superAdminName,
+            avatarUrl:
+              googleAvatar ||
+              existing?.avatarUrl ||
+              getDiceBearAvatarUrl(superAdminName),
           },
           create: {
             name: user.name || "Dishant Giri",
             email,
             passwordHash: "",
-            avatarUrl: googleAvatar,
+            avatarUrl:
+              googleAvatar ||
+              getDiceBearAvatarUrl(user.name || "Dishant Giri"),
             role: "ADMIN",
             status: "ACTIVE",
             designation: "Company Administrator",
@@ -150,7 +215,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             name: displayName,
             email,
             passwordHash: "",
-            avatarUrl: googleAvatar || hrmsMatch?.pictureUrl || null,
+            avatarUrl:
+              googleAvatar ||
+              hrmsMatch?.pictureUrl ||
+              getDiceBearAvatarUrl(displayName),
             role: "EMPLOYEE",
             status: isPreApproved ? "ACTIVE" : "PENDING",
             designation: isPreApproved
@@ -212,11 +280,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           }
         }
 
+        const resolvedName =
+          existing.name || user.name || email.split("@")[0];
         const updated = await prisma.user.update({
           where: { id: existing.id },
           data: {
-            avatarUrl: googleAvatar || existing.avatarUrl || hrmsPic || null,
-            name: existing.name || user.name || email.split("@")[0],
+            avatarUrl:
+              googleAvatar ||
+              existing.avatarUrl ||
+              hrmsPic ||
+              getDiceBearAvatarUrl(resolvedName),
+            name: resolvedName,
             ...(mappedDepartmentId ? { departmentId: mappedDepartmentId } : {}),
             ...(shouldAutoApprove
               ? {

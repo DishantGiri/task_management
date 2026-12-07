@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 import {
   DndContext,
   DragEndEvent,
@@ -920,7 +921,7 @@ export function PersonalTasksClient({
           description="Use the quick capture bar above to add a personal to-do or focus goal."
         />
       ) : view === "list" ? (
-        <div className="divide-y divide-[#EAECF0] rounded-lg border border-[#EAECF0] bg-white shadow-subtle overflow-hidden">
+        <div className="dm-card divide-y divide-[#EAECF0] rounded-[24px] border border-[#EAECF0] bg-white shadow-subtle overflow-hidden">
           {filteredTasks.map((task) => {
             const isDone = task.status === "DONE";
             const overdue = isTaskOverdue(task.dueDate, task.status);
@@ -1063,16 +1064,18 @@ export function PersonalTasksClient({
                       </SelectContent>
                     </Select>
 
-                    <span
-                      className={cn(
-                        "text-xs w-[72px] text-right",
-                        overdue
-                          ? "font-semibold text-[#EF4444]"
-                          : "text-[#737987]"
-                      )}
-                    >
-                      {formatCompactDate(task.dueDate)}
-                    </span>
+                    {task.dueDate && (
+                      <span
+                        className={cn(
+                          "text-xs tabular-nums",
+                          overdue
+                            ? "font-semibold text-[#EF4444]"
+                            : "text-[#737987]"
+                        )}
+                      >
+                        {formatCompactDate(task.dueDate)}
+                      </span>
+                    )}
 
                     <ReminderPicker
                       compact
@@ -1114,91 +1117,274 @@ export function PersonalTasksClient({
 
                 {/* Expandable Personal Checklist Section */}
                 {isExpanded && (
-                  <div className="border-t border-[#F1F3F7] bg-[#FAFBFC] pl-12 pr-4 py-3 space-y-2">
-                    {totalCheckCount > 0 && (
-                      <div className="flex items-center gap-3 max-w-md mb-1">
-                        <Progress value={checkPct} className="h-1 flex-1" />
-                        <span className="text-[11px] font-medium text-[#737987]">
-                          {checkPct}%
-                        </span>
-                      </div>
-                    )}
-
-                    <div className="space-y-1 max-w-md">
-                      {task.checklist.map((item) => (
-                        <div
-                          key={item.id}
-                          className="group flex items-center justify-between gap-2 rounded-md px-2 py-1 hover:bg-white text-xs"
-                        >
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleToggleChecklistItem(task.id, item.id)
-                            }
-                            className="flex items-center gap-2 text-left flex-1 min-w-0"
-                          >
-                            {item.completed ? (
-                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#16A34A]" />
-                            ) : (
-                              <Circle className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF]" />
-                            )}
-                            <span
-                              className={cn(
-                                "truncate",
-                                item.completed
-                                  ? "line-through text-[#9CA3AF]"
-                                  : "text-[#374151]"
-                              )}
-                            >
-                              {item.title}
+                  <div className="border-t border-[#EAECF0]/70 dark:border-white/[0.05] bg-black/[0.015] dark:bg-white/[0.018] pl-11 pr-5 py-4">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                      {/* Left: Checklist Steps + Add Input */}
+                      <div className="lg:col-span-7 border-l-2 border-[#B55E27]/25 dark:border-[#E29763]/25 pl-4 space-y-2.5">
+                        {totalCheckCount > 0 && (
+                          <div className="flex items-center gap-3 max-w-md">
+                            <Progress value={checkPct} className="h-1 flex-1" />
+                            <span className="text-[11px] font-medium tabular-nums text-[#737987]">
+                              {checkPct}%
                             </span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleRemoveChecklistItem(task.id, item.id)
-                            }
-                            className="shrink-0 rounded p-1 text-[#9CA3AF] hover:bg-red-50 hover:text-red-600 transition-colors"
-                            title="Delete step"
-                            aria-label="Delete step"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
+                          </div>
+                        )}
 
-                    {/* Inline Add Step */}
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        handleAddChecklistItem(
-                          task.id,
-                          newCheckText[task.id] || ""
-                        );
-                      }}
-                      className="flex items-center gap-2 max-w-md pt-1"
-                    >
-                      <Input
-                        value={newCheckText[task.id] || ""}
-                        onChange={(e) =>
-                          setNewCheckText((prev) => ({
-                            ...prev,
-                            [task.id]: e.target.value,
-                          }))
-                        }
-                        placeholder="Add a checklist item..."
-                        className="h-7 text-xs bg-white"
-                      />
-                      <Button
-                        type="submit"
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-xs px-2.5"
-                      >
-                        Add Step
-                      </Button>
-                    </form>
+                        {task.checklist.length > 0 && (
+                          <div className="space-y-1 max-w-md">
+                            {task.checklist.map((item) => (
+                              <div
+                                key={item.id}
+                                className="group flex items-center justify-between gap-2 rounded-full px-2.5 py-1 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] text-xs transition-colors"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleToggleChecklistItem(task.id, item.id)
+                                  }
+                                  className="flex items-center gap-2 text-left flex-1 min-w-0"
+                                >
+                                  {item.completed ? (
+                                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#16A34A]" />
+                                  ) : (
+                                    <Circle className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF]" />
+                                  )}
+                                  <span
+                                    className={cn(
+                                      "truncate",
+                                      item.completed
+                                        ? "line-through text-[#9CA3AF]"
+                                        : "text-[#374151]"
+                                    )}
+                                  >
+                                    {item.title}
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleRemoveChecklistItem(task.id, item.id)
+                                  }
+                                  className="shrink-0 rounded-full p-1 text-[#9CA3AF] opacity-0 group-hover:opacity-100 hover:bg-red-50 hover:text-red-600 transition-all"
+                                  title="Delete step"
+                                  aria-label="Delete step"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Inline Add Step */}
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            handleAddChecklistItem(
+                              task.id,
+                              newCheckText[task.id] || ""
+                            );
+                          }}
+                          className="flex items-center gap-2 max-w-md"
+                        >
+                          <Input
+                            value={newCheckText[task.id] || ""}
+                            onChange={(e) =>
+                              setNewCheckText((prev) => ({
+                                ...prev,
+                                [task.id]: e.target.value,
+                              }))
+                            }
+                            placeholder="Add a checklist step..."
+                            className="h-8 text-xs"
+                          />
+                          <Button
+                            type="submit"
+                            size="sm"
+                            variant="outline"
+                            className="h-8 text-xs px-3.5 shrink-0"
+                          >
+                            Add Step
+                          </Button>
+                        </form>
+                      </div>
+
+                      {/* Right: Interactive Radial Focus Dial & Step Constellation Graphic */}
+                      <div className="lg:col-span-5 flex items-center justify-start lg:justify-end">
+                        <div className="relative flex w-full max-w-[360px] items-center gap-4 overflow-hidden rounded-[22px] border border-[#EAECF0]/80 dark:border-white/[0.06] bg-white/70 dark:bg-[#101216]/80 px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+                          {/* Subtle ambient radial glow matching completion state */}
+                          <div
+                            aria-hidden="true"
+                            className={cn(
+                              "pointer-events-none absolute -left-6 top-1/2 h-28 w-28 -translate-y-1/2 rounded-full blur-2xl transition-colors duration-500",
+                              checkPct === 100
+                                ? "bg-emerald-500/[0.14]"
+                                : "bg-[#B55E27]/[0.10] dark:bg-[#E29763]/[0.12]"
+                            )}
+                          />
+
+                          {/* Precision SVG Radial Progress Dial */}
+                          {(() => {
+                            const r = 30;
+                            const circumference = 2 * Math.PI * r;
+                            const dashOffset =
+                              circumference - (checkPct / 100) * circumference;
+                            const isComplete = checkPct === 100;
+                            const gradId = `todo-dial-${task.id}`;
+                            return (
+                              <div className="relative flex h-[80px] w-[80px] shrink-0 items-center justify-center">
+                                <svg
+                                  viewBox="0 0 80 80"
+                                  className="h-[80px] w-[80px] -rotate-90"
+                                  aria-hidden="true"
+                                >
+                                  <defs>
+                                    <linearGradient
+                                      id={gradId}
+                                      x1="0%"
+                                      y1="0%"
+                                      x2="100%"
+                                      y2="100%"
+                                    >
+                                      <stop
+                                        offset="0%"
+                                        stopColor={
+                                          isComplete ? "#34D399" : "#F0B489"
+                                        }
+                                      />
+                                      <stop
+                                        offset="100%"
+                                        stopColor={
+                                          isComplete ? "#10B981" : "#B55E27"
+                                        }
+                                      />
+                                    </linearGradient>
+                                  </defs>
+                                  {/* 12 architectural bezel tick marks */}
+                                  {Array.from({ length: 12 }).map((_, i) => {
+                                    const angle = (i * 30 * Math.PI) / 180;
+                                    const x1 = 40 + 36 * Math.cos(angle);
+                                    const y1 = 40 + 36 * Math.sin(angle);
+                                    const x2 = 40 + 38.5 * Math.cos(angle);
+                                    const y2 = 40 + 38.5 * Math.sin(angle);
+                                    return (
+                                      <line
+                                        key={i}
+                                        x1={x1}
+                                        y1={y1}
+                                        x2={x2}
+                                        y2={y2}
+                                        stroke="currentColor"
+                                        strokeWidth="1.2"
+                                        strokeLinecap="round"
+                                        className="text-black/15 dark:text-white/15"
+                                      />
+                                    );
+                                  })}
+                                  {/* Recessed circular track */}
+                                  <circle
+                                    cx="40"
+                                    cy="40"
+                                    r={r}
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="5"
+                                    className="text-[#EAECF0] dark:text-white/[0.07]"
+                                  />
+                                  {/* Animated progress arc */}
+                                  <motion.circle
+                                    cx="40"
+                                    cy="40"
+                                    r={r}
+                                    fill="none"
+                                    stroke={`url(#${gradId})`}
+                                    strokeWidth="5"
+                                    strokeLinecap="round"
+                                    strokeDasharray={circumference}
+                                    initial={false}
+                                    animate={{ strokeDashoffset: dashOffset }}
+                                    transition={{
+                                      type: "spring",
+                                      stiffness: 220,
+                                      damping: 26,
+                                    }}
+                                  />
+                                </svg>
+                                <div className="absolute inset-0 flex items-center justify-center">
+                                  <span
+                                    className={cn(
+                                      "text-[15px] font-semibold leading-none tabular-nums",
+                                      isComplete
+                                        ? "text-emerald-600 dark:text-emerald-400"
+                                        : "text-[#20232B]"
+                                    )}
+                                  >
+                                    {checkPct}%
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })()}
+
+                          {/* Interactive Step Nodes & Quick Context */}
+                          <div className="relative min-w-0 flex-1 space-y-2">
+                            <div>
+                              <p className="text-xs font-semibold text-[#20232B]">
+                                {totalCheckCount === 0
+                                  ? isDone
+                                    ? "Task completed"
+                                    : "Ready for steps"
+                                  : doneCheckCount === totalCheckCount
+                                  ? "All steps complete"
+                                  : `${doneCheckCount} of ${totalCheckCount} steps done`}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-[#737987] truncate">
+                                {task.notes
+                                  ? task.notes
+                                  : totalCheckCount === 0
+                                  ? "Break this goal into small milestones."
+                                  : `${
+                                      totalCheckCount - doneCheckCount
+                                    } remaining in ${task.category}`}
+                              </p>
+                            </div>
+
+                            {/* Interactive Clickable Step-Node Constellation */}
+                            {totalCheckCount > 0 ? (
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {task.checklist.slice(0, 10).map((item, idx) => (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() =>
+                                      handleToggleChecklistItem(task.id, item.id)
+                                    }
+                                    title={`${item.completed ? "Completed" : "Mark done"}: ${item.title}`}
+                                    className={cn(
+                                      "h-2.5 rounded-full transition-all duration-200 hover:scale-125",
+                                      item.completed
+                                        ? "w-5 bg-emerald-500/85 dark:bg-emerald-400/85"
+                                        : idx === doneCheckCount
+                                        ? "w-4 bg-[#B55E27]/75 dark:bg-[#E29763]/75"
+                                        : "w-2.5 bg-[#D5D9E2] dark:bg-white/15 hover:bg-[#B55E27]/50"
+                                    )}
+                                  />
+                                ))}
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => openTaskDrawer(task)}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] dark:border-white/[0.08] bg-[#F7F8FA] dark:bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-[#525866] hover:text-[#20232B] transition-colors"
+                              >
+                                <Pencil className="h-3 w-3 text-[#B55E27] dark:text-[#E8A677]" />
+                                Add notes
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>
