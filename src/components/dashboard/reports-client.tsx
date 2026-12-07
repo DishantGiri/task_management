@@ -575,7 +575,7 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `lakshya-work-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `taskgar-work-report-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -636,7 +636,7 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Lakshya Management Report — ${generatedAt}</title>
+  <title>Taskgar Management Report — ${generatedAt}</title>
   <style>
     @page { size: A4; margin: 14mm; }
     * { box-sizing: border-box; }
@@ -665,7 +665,7 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
 <body>
   <div class="header">
     <div>
-      <div class="brand"><span>Lakshya</span> · Executive Work Report</div>
+      <div class="brand"><span>Taskgar</span> · Executive Work Report</div>
       <div class="subtitle">Scope: ${esc(filterSummaryText)}</div>
     </div>
     <div class="meta">Generated on<br/><strong>${generatedAt}</strong></div>
@@ -741,7 +741,7 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
   </div>
 
   <div class="footer">
-    <span>Lakshya · Powered by Fishtail Infosolutions</span>
+    <span>Taskgar · Work Management Platform</span>
     <span>Confidential — For Management Review</span>
   </div>
 </body>

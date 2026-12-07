@@ -12,6 +12,7 @@ import type { SessionUser } from "@/lib/permissions";
 import { logoutAction } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/ui/avatar";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import {
   Card,
   CardContent,
@@ -49,16 +50,7 @@ export function PendingApprovalClient({ user }: { user: SessionUser }) {
     <div className="min-h-screen bg-[#F7F8FA] flex flex-col justify-center items-center p-4">
       <div className="w-full max-w-[440px]">
         <div className="flex items-center justify-center mb-7">
-          <img
-            src="/logo.png"
-            alt="Lakshya — Plan · Organize · Achieve"
-            className="h-12 w-auto object-contain dark:hidden"
-          />
-          <img
-            src="/logo-dark.png"
-            alt="Lakshya — Plan · Organize · Achieve"
-            className="hidden h-12 w-auto object-contain dark:block"
-          />
+          <BrandLogo variant="full" size="lg" />
         </div>
 
         <Card className="border-[#EAECF0] shadow-card">

@@ -92,6 +92,7 @@ import { useTheme } from "@/components/shared/theme-provider";
 import { HeaderClock } from "@/components/layout/header-clock";
 import { useChat } from "@/components/chat/chat-provider";
 import { ChatBubble } from "@/components/chat/chat-bubble";
+import { BrandLogo } from "@/components/shared/brand-logo";
 
 interface NotificationItem {
   id: string;
@@ -337,7 +338,7 @@ export function AppShell({
     if (typeof document === "undefined") return;
     const cleanCurrent = document.title.replace(/^\(\d+\)\s*/, "");
     if (!baseTitleRef.current || cleanCurrent !== baseTitleRef.current) {
-      baseTitleRef.current = cleanCurrent || "Lakshya";
+      baseTitleRef.current = cleanCurrent || "Taskgar";
     }
     document.title =
       unreadCount > 0
@@ -600,24 +601,9 @@ export function AppShell({
           onClick={() => isMobile && setMobileOpen(false)}
         >
           {collapsed && !isMobile ? (
-            <img
-              src="/logo-icon.png"
-              alt="Lakshya"
-              className="h-7 w-7 object-contain shrink-0"
-            />
+            <BrandLogo variant="icon" size="sm" />
           ) : (
-            <>
-              <img
-                src="/logo.png"
-                alt="Lakshya — Plan · Organize · Achieve"
-                className="h-9 w-auto max-w-[180px] object-contain dark:hidden"
-              />
-              <img
-                src="/logo-dark.png"
-                alt="Lakshya — Plan · Organize · Achieve"
-                className="hidden h-9 w-auto max-w-[180px] object-contain dark:block"
-              />
-            </>
+            <BrandLogo variant="full" size="md" />
           )}
         </Link>
 
@@ -1241,16 +1227,7 @@ export function AppShell({
             <Menu className="h-5 w-5" />
           </Button>
           <Link href="/dashboard" className="flex items-center">
-            <img
-              src="/logo.png"
-              alt="Lakshya"
-              className="h-7 w-auto dark:hidden"
-            />
-            <img
-              src="/logo-dark.png"
-              alt="Lakshya"
-              className="hidden h-7 w-auto dark:block"
-            />
+            <BrandLogo variant="compact" size="sm" />
           </Link>
           <Link
             href="/inbox"

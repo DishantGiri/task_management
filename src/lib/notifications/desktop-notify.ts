@@ -93,8 +93,8 @@ export function showDesktopPopoutNotification(params: {
   try {
     const notif = new window.Notification(params.title, {
       body: params.body,
-      icon: "/logo-icon.png",
-      badge: "/logo-icon.png",
+      icon: "/logo-icon.svg",
+      badge: "/logo-icon.svg",
       tag: `lakshya-${params.id}`,
       silent: false,
     });

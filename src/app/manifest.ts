@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Lakshya | Plan, Organize, Achieve",
-    short_name: "Lakshya",
+    name: "Taskgar",
+    short_name: "Taskgar",
     description:
       "Company work management platform for projects, Agile tasks, Gantt timelines, personal to-dos, and notes.",
     start_url: "/",
@@ -12,9 +12,9 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#B55E27",
     icons: [
       {
-        src: "/logo-icon.png",
-        sizes: "243x243",
-        type: "image/png",
+        src: "/logo-icon.svg",
+        sizes: "any",
+        type: "image/svg+xml",
       },
     ],
   };

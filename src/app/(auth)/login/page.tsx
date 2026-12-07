@@ -135,7 +135,7 @@ function LoginCard() {
     <Card className="border-[#EAECF0] shadow-card">
       <CardHeader className="pb-4 text-center">
         <CardTitle className="text-[18px]">
-          Sign in to Lakshya Workspace
+          Sign in to Taskgar Workspace
         </CardTitle>
         <CardDescription>
           Continue with your company Google account to access projects and tasks.
@@ -208,7 +208,7 @@ function LoginCard() {
             Admin-Controlled Workspace Access
           </div>
           <p className="text-[#737987] leading-relaxed">
-            Employees listed in Fishtail HRMS are pre-approved automatically.
+            Employees listed in Taskgar HRMS are pre-approved automatically.
             Other first-time Google sign-ins are placed on hold until an admin
             approves access.
           </p>

@@ -519,7 +519,7 @@ export function ChatProvider({
               title: event.group
                 ? `${event.from.name} poked everyone in ${event.group.name} 👉`
                 : `${event.from.name} poked you 👉`,
-              body: `Open Lakshya to poke ${first} back`,
+              body: `Open Taskgar to poke ${first} back`,
             });
           }
           break;

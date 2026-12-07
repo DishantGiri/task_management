@@ -69,7 +69,7 @@ function UserAvatar({
   }, [cleanedUrl]);
 
   const diceBearUrl = React.useMemo(
-    () => getDiceBearAvatarUrl(seed || name || "Lakshya"),
+    () => getDiceBearAvatarUrl(seed || name || "Taskgar"),
     [seed, name]
   );
 
