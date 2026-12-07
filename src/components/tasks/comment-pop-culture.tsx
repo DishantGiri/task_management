@@ -1,7 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Film, Search, Smile, SmilePlus, Sparkles, Sticker } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  Film,
+  Loader2,
+  Search,
+  Smile,
+  SmilePlus,
+  Sparkles,
+  Sticker,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   Popover,
@@ -54,87 +62,12 @@ export const COMPOSER_EMOJIS = [
   "🚨",
 ] as const;
 
-export interface CuratedGif {
+export interface GiphyMediaItem {
   id: string;
   label: string;
-  tags: string[];
+  previewUrl: string;
   url: string;
 }
-
-export const CURATED_GIFS: CuratedGif[] = [
-  {
-    id: "ship-it",
-    label: "Ship It!",
-    tags: ["ship", "launch", "deploy", "rocket", "release"],
-    url: "https://media.giphy.com/media/143vPc6b08locw/giphy.gif",
-  },
-  {
-    id: "lgtm",
-    label: "LGTM / Approved",
-    tags: ["lgtm", "approve", "thumbs up", "nice", "good", "ok"],
-    url: "https://media.giphy.com/media/111ebonMs90YLu/giphy.gif",
-  },
-  {
-    id: "celebrate",
-    label: "Party Time",
-    tags: ["party", "celebrate", "win", "done", "yay", "office"],
-    url: "https://media.giphy.com/media/artj92V8o75VPL7AeQ/giphy.gif",
-  },
-  {
-    id: "this-is-fine",
-    label: "This Is Fine",
-    tags: ["fine", "fire", "bug", "prod", "mayday", "chaos"],
-    url: "https://media.giphy.com/media/QMHoU66sBXqqLqYvGO/giphy.gif",
-  },
-  {
-    id: "mind-blown",
-    label: "Mind Blown",
-    tags: ["mind", "blown", "wow", "genius", "amazing"],
-    url: "https://media.giphy.com/media/xT0xeJpnrWC4XWblEk/giphy.gif",
-  },
-  {
-    id: "high-five",
-    label: "High Five",
-    tags: ["high five", "team", "collab", "nice", "win"],
-    url: "https://media.giphy.com/media/3oEjHV0z8S7WM4MwnK/giphy.gif",
-  },
-  {
-    id: "coding-fast",
-    label: "In The Zone",
-    tags: ["code", "typing", "fast", "hack", "focus", "cat"],
-    url: "https://media.giphy.com/media/JIX9t2j0ZTN9S/giphy.gif",
-  },
-  {
-    id: "coffee",
-    label: "Need Coffee",
-    tags: ["coffee", "morning", "tired", "caffeine", "break"],
-    url: "https://media.giphy.com/media/3oriO04qxVReM5rJEA/giphy.gif",
-  },
-  {
-    id: "applause",
-    label: "Standing Ovation",
-    tags: ["clap", "applause", "bravo", "respect", "kudos"],
-    url: "https://media.giphy.com/media/l3q2XhfQ8oCkm1Ts4/giphy.gif",
-  },
-  {
-    id: "deal-with-it",
-    label: "Deal With It",
-    tags: ["cool", "shades", "boss", "fixed", "swag"],
-    url: "https://media.giphy.com/media/1jnyRP4DorCh2/giphy.gif",
-  },
-  {
-    id: "mic-drop",
-    label: "Mic Drop",
-    tags: ["mic", "drop", "done", "boom", "finish"],
-    url: "https://media.giphy.com/media/15BuyagtKucHm/giphy.gif",
-  },
-  {
-    id: "salute",
-    label: "On It!",
-    tags: ["salute", "roger", "on it", "copy", "yes"],
-    url: "https://media.giphy.com/media/l0ExbnGIX9sMFS7PG/giphy.gif",
-  },
-];
 
 export interface PopSticker {
   id: string;
@@ -391,42 +324,55 @@ export function CommentPopCulturePicker({
 }: {
   onInsertEmoji: (emoji: string) => void;
   onInsertGif: (gif: { url: string; label: string }) => void;
-  onInsertSticker: (stickerId: string) => void;
+  onInsertSticker: (sticker: { url: string; label: string }) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"gifs" | "stickers" | "emoji">("gifs");
   const [query, setQuery] = useState("");
-  const [customGifUrl, setCustomGifUrl] = useState("");
+  const [items, setItems] = useState<GiphyMediaItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const q = query.trim().toLowerCase();
+  useEffect(() => {
+    if (!open || tab === "emoji") return;
 
-  const filteredGifs = useMemo(() => {
-    if (!q) return CURATED_GIFS;
-    return CURATED_GIFS.filter(
-      (g) =>
-        g.label.toLowerCase().includes(q) ||
-        g.tags.some((t) => t.toLowerCase().includes(q))
-    );
-  }, [q]);
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      setErrorMsg(null);
+      try {
+        const params = new URLSearchParams({
+          type: tab,
+          limit: "20",
+        });
+        if (query.trim()) {
+          params.set("q", query.trim());
+        }
+        const res = await fetch(`/api/giphy?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setItems([]);
+          setErrorMsg(json.error || "Could not load Giphy results");
+        } else {
+          setItems(Array.isArray(json.data) ? json.data : []);
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name !== "AbortError") {
+          setItems([]);
+          setErrorMsg("Unable to reach Giphy right now.");
+        }
+      } finally {
+        setLoading(false);
+      }
+    }, query.trim() ? 300 : 0);
 
-  const filteredStickers = useMemo(() => {
-    if (!q) return POP_STICKERS;
-    return POP_STICKERS.filter(
-      (s) =>
-        s.title.toLowerCase().includes(q) ||
-        s.subtitle.toLowerCase().includes(q) ||
-        s.tags.some((t) => t.toLowerCase().includes(q))
-    );
-  }, [q]);
-
-  const handleInsertCustomGif = () => {
-    const trimmed = customGifUrl.trim();
-    if (!trimmed) return;
-    if (!/^https?:\/\/.+/i.test(trimmed)) return;
-    onInsertGif({ url: trimmed, label: "GIF" });
-    setCustomGifUrl("");
-    setOpen(false);
-  };
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, tab, query]);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -445,7 +391,7 @@ export function CommentPopCulturePicker({
       <PopoverContent
         align="start"
         side="top"
-        className="w-[340px] p-0 overflow-hidden rounded-2xl border-[#EAECF0] dark:border-white/[0.09]"
+        className="w-[350px] p-0 overflow-hidden rounded-2xl border-[#EAECF0] dark:border-white/[0.09]"
       >
         {/* Tabs Header */}
         <div className="flex items-center gap-1 border-b border-[#EAECF0] dark:border-white/[0.08] bg-[#F7F8FA] dark:bg-[#111318] p-1.5">
@@ -489,8 +435,8 @@ export function CommentPopCulturePicker({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={
                   tab === "gifs"
-                    ? "Search GIFs (ship it, lgtm, coffee...)"
-                    : "Search stickers (lgtm, mayday, bug...)"
+                    ? "Search GIPHY GIFs (ship it, celebrate, coffee...)"
+                    : "Search GIPHY Stickers (fire, party, ok, cat...)"
                 }
                 className="h-8 w-full rounded-full border border-[#EAECF0] bg-[#F7F8FA] pl-8 pr-3 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#B55E27] focus:outline-none dark:border-white/[0.09] dark:bg-[#151820] dark:text-[#F1F3F7] dark:focus:border-[#E29763]/60"
               />
@@ -499,16 +445,24 @@ export function CommentPopCulturePicker({
         )}
 
         {/* Content Grid */}
-        <div className="max-h-[250px] overflow-y-auto p-2.5">
+        <div className="max-h-[268px] overflow-y-auto p-2.5">
           {tab === "gifs" && (
-            <div className="space-y-2.5">
-              {filteredGifs.length === 0 ? (
-                <p className="py-6 text-center text-xs text-[#737987]">
+            <>
+              {loading ? (
+                <div className="flex h-40 items-center justify-center">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#B55E27] dark:text-[#E29763]" />
+                </div>
+              ) : errorMsg ? (
+                <p className="py-8 text-center text-xs text-[#737987]">
+                  {errorMsg}
+                </p>
+              ) : items.length === 0 ? (
+                <p className="py-8 text-center text-xs text-[#737987]">
                   No GIFs matched &ldquo;{query}&rdquo;
                 </p>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
-                  {filteredGifs.map((gif) => (
+                  {items.map((gif) => (
                     <button
                       key={gif.id}
                       type="button"
@@ -519,83 +473,62 @@ export function CommentPopCulturePicker({
                       className="group relative h-24 overflow-hidden rounded-xl border border-[#EAECF0] bg-[#14161B] text-left transition-all hover:border-[#B55E27] dark:border-white/[0.08] dark:hover:border-[#E29763]"
                     >
                       <img
-                        src={gif.url}
+                        src={gif.previewUrl}
                         alt={gif.label}
                         loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                       />
-                      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-2 py-1 text-[10.5px] font-medium text-white truncate">
+                      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-2 py-1 text-[10px] font-medium text-white truncate">
                         {gif.label}
                       </span>
                     </button>
                   ))}
                 </div>
               )}
-
-              {/* Paste custom GIF URL */}
-              <div className="flex items-center gap-1.5 border-t border-[#EAECF0] dark:border-white/[0.08] pt-2">
-                <input
-                  type="url"
-                  value={customGifUrl}
-                  onChange={(e) => setCustomGifUrl(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      handleInsertCustomGif();
-                    }
-                  }}
-                  placeholder="Or paste any GIF URL (https://...)"
-                  className="h-7 flex-1 rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-2.5 text-[11px] text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#B55E27] focus:outline-none dark:border-white/[0.09] dark:bg-[#151820] dark:text-[#F1F3F7]"
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  disabled={!customGifUrl.trim().startsWith("http")}
-                  onClick={handleInsertCustomGif}
-                  className="h-7 rounded-full px-2.5 text-[11px]"
-                >
-                  Add
-                </Button>
-              </div>
-            </div>
+            </>
           )}
 
           {tab === "stickers" && (
-            <div className="grid grid-cols-2 gap-2">
-              {filteredStickers.map((sticker) => (
-                <button
-                  key={sticker.id}
-                  type="button"
-                  onClick={() => {
-                    onInsertSticker(sticker.id);
-                    setOpen(false);
-                  }}
-                  className={cn(
-                    "group flex items-center gap-2 rounded-xl border bg-gradient-to-br p-2 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm active:scale-95",
-                    sticker.gradient,
-                    sticker.border
-                  )}
-                >
-                  <span className="text-xl leading-none shrink-0 transition-transform group-hover:scale-110">
-                    {sticker.emoji}
-                  </span>
-                  <div className="min-w-0">
-                    <p
-                      className={cn(
-                        "truncate text-[11px] font-extrabold tracking-wide",
-                        sticker.text
-                      )}
+            <>
+              {loading ? (
+                <div className="flex h-40 items-center justify-center">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#B55E27] dark:text-[#E29763]" />
+                </div>
+              ) : errorMsg ? (
+                <p className="py-8 text-center text-xs text-[#737987]">
+                  {errorMsg}
+                </p>
+              ) : items.length === 0 ? (
+                <p className="py-8 text-center text-xs text-[#737987]">
+                  No stickers matched &ldquo;{query}&rdquo;
+                </p>
+              ) : (
+                <div className="grid grid-cols-3 gap-2">
+                  {items.map((sticker) => (
+                    <button
+                      key={sticker.id}
+                      type="button"
+                      title={sticker.label}
+                      onClick={() => {
+                        onInsertSticker({
+                          url: sticker.url,
+                          label: sticker.label,
+                        });
+                        setOpen(false);
+                      }}
+                      className="group flex h-24 items-center justify-center overflow-hidden rounded-xl border border-[#EAECF0] bg-[#F7F8FA] p-2 transition-all hover:border-[#B55E27] hover:bg-[#FBF2EC]/60 dark:border-white/[0.08] dark:bg-[#151820] dark:hover:border-[#E29763] dark:hover:bg-[#231A14]"
                     >
-                      {sticker.title}
-                    </p>
-                    <p className="truncate text-[10px] text-[#525866] dark:text-[#C5CBD6]/80">
-                      {sticker.subtitle}
-                    </p>
-                  </div>
-                </button>
-              ))}
-            </div>
+                      <img
+                        src={sticker.previewUrl}
+                        alt={sticker.label}
+                        loading="lazy"
+                        className="max-h-full max-w-full object-contain transition-transform duration-200 group-hover:scale-110"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
           )}
 
           {tab === "emoji" && (
@@ -616,12 +549,22 @@ export function CommentPopCulturePicker({
             </div>
           )}
         </div>
+
+        {/* Giphy Attribution Footer */}
+        {tab !== "emoji" && (
+          <div className="flex items-center justify-between border-t border-[#EAECF0] dark:border-white/[0.07] bg-[#F7F8FA]/80 dark:bg-[#111318] px-3 py-1.5 text-[10px] text-[#737987] dark:text-[#8B93A3]">
+            <span>{query.trim() ? `Results for "${query.trim()}"` : "Trending"}</span>
+            <span className="font-semibold tracking-wider uppercase text-[#9E4F1E] dark:text-[#E29763]">
+              Powered by GIPHY
+            </span>
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );
 }
 
-function StickerCard({ sticker }: { sticker: PopSticker }) {
+function LegacyStickerCard({ sticker }: { sticker: PopSticker }) {
   return (
     <div
       className={cn(
@@ -665,10 +608,10 @@ function renderInlineMentions(text: string) {
 }
 
 export function RichCommentContent({ content }: { content: string }) {
-  // Parse out [gif:URL|LABEL] and [sticker:ID] tokens while preserving surrounding text
   const tokenRegex = /\[(gif|sticker):([^\]]+)\]/g;
   const gifs: { url: string; label: string }[] = [];
-  const stickers: PopSticker[] = [];
+  const giphyStickers: { url: string; label: string }[] = [];
+  const legacyStickers: PopSticker[] = [];
 
   const cleanedText = content
     .replace(tokenRegex, (_match, type: string, payload: string) => {
@@ -680,9 +623,18 @@ export function RichCommentContent({ content }: { content: string }) {
           return "";
         }
       } else if (type === "sticker") {
-        const sticker = STICKER_MAP.get(payload.trim());
+        const [rawFirst, rawLabel] = payload.split("|");
+        const first = (rawFirst || "").trim();
+        if (/^https?:\/\/.+/i.test(first)) {
+          giphyStickers.push({
+            url: first,
+            label: (rawLabel || "Sticker").trim(),
+          });
+          return "";
+        }
+        const sticker = STICKER_MAP.get(first);
         if (sticker) {
-          stickers.push(sticker);
+          legacyStickers.push(sticker);
           return "";
         }
       }
@@ -698,10 +650,20 @@ export function RichCommentContent({ content }: { content: string }) {
         </p>
       )}
 
-      {stickers.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {stickers.map((s, idx) => (
-            <StickerCard key={`${s.id}-${idx}`} sticker={s} />
+      {(giphyStickers.length > 0 || legacyStickers.length > 0) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {giphyStickers.map((s, idx) => (
+            <img
+              key={`${s.url}-${idx}`}
+              src={s.url}
+              alt={s.label}
+              title={s.label}
+              loading="lazy"
+              className="h-28 w-auto max-w-[160px] object-contain drop-shadow-sm"
+            />
+          ))}
+          {legacyStickers.map((s, idx) => (
+            <LegacyStickerCard key={`${s.id}-${idx}`} sticker={s} />
           ))}
         </div>
       )}

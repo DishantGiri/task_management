@@ -94,7 +94,6 @@ import { PriorityBadge, TaskStatusBadge } from "@/components/shared/badges";
 import {
   CommentPopCulturePicker,
   CommentReactionsBar,
-  POP_STICKERS,
   RichCommentContent,
 } from "@/components/tasks/comment-pop-culture";
 
@@ -163,7 +162,7 @@ export function TaskDetailDrawer({
   const [commentText, setCommentText] = useState("");
   const [pendingCommentMedia, setPendingCommentMedia] = useState<
     | { type: "gif"; url: string; label: string }
-    | { type: "sticker"; id: string }
+    | { type: "sticker"; url: string; label: string }
     | null
   >(null);
   const [postingComment, setPostingComment] = useState(false);
@@ -609,7 +608,7 @@ export function TaskDetailDrawer({
     const mediaToken = pendingCommentMedia
       ? pendingCommentMedia.type === "gif"
         ? `[gif:${pendingCommentMedia.url}|${pendingCommentMedia.label}]`
-        : `[sticker:${pendingCommentMedia.id}]`
+        : `[sticker:${pendingCommentMedia.url}|${pendingCommentMedia.label}]`
       : "";
     const composedContent = [commentText.trim(), mediaToken]
       .filter(Boolean)
@@ -2313,44 +2312,28 @@ export function TaskDetailDrawer({
                     <form onSubmit={handleAddComment} className="space-y-2">
                       {pendingCommentMedia && (
                         <div className="flex items-center justify-between gap-2 rounded-xl border border-[#F2D8C4] bg-[#FBF2EC]/70 dark:border-[#E29763]/30 dark:bg-[#2A1E17]/70 px-2.5 py-2">
-                          {pendingCommentMedia.type === "gif" ? (
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <img
-                                src={pendingCommentMedia.url}
-                                alt={pendingCommentMedia.label}
-                                className="h-10 w-14 rounded-lg object-cover border border-[#EAECF0] dark:border-white/10 shrink-0"
-                              />
-                              <div className="min-w-0">
-                                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9E4F1E] dark:text-[#E29763]">
-                                  GIF Attached
-                                </p>
-                                <p className="truncate text-xs font-medium text-[#20232B] dark:text-[#F1F3F7]">
-                                  {pendingCommentMedia.label}
-                                </p>
-                              </div>
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <img
+                              src={pendingCommentMedia.url}
+                              alt={pendingCommentMedia.label}
+                              className={cn(
+                                "h-10 w-14 rounded-lg shrink-0",
+                                pendingCommentMedia.type === "gif"
+                                  ? "object-cover border border-[#EAECF0] dark:border-white/10"
+                                  : "object-contain bg-white/60 dark:bg-black/25 p-0.5"
+                              )}
+                            />
+                            <div className="min-w-0">
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9E4F1E] dark:text-[#E29763]">
+                                {pendingCommentMedia.type === "gif"
+                                  ? "GIF Attached"
+                                  : "Sticker Attached"}
+                              </p>
+                              <p className="truncate text-xs font-medium text-[#20232B] dark:text-[#F1F3F7]">
+                                {pendingCommentMedia.label}
+                              </p>
                             </div>
-                          ) : (
-                            (() => {
-                              const sticker = POP_STICKERS.find(
-                                (s) => s.id === pendingCommentMedia.id
-                              );
-                              return (
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span className="text-lg leading-none">
-                                    {sticker?.emoji || "✨"}
-                                  </span>
-                                  <div className="min-w-0">
-                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9E4F1E] dark:text-[#E29763]">
-                                      Sticker Attached
-                                    </p>
-                                    <p className="truncate text-xs font-bold text-[#20232B] dark:text-[#F1F3F7]">
-                                      {sticker?.title || pendingCommentMedia.id}
-                                    </p>
-                                  </div>
-                                </div>
-                              );
-                            })()
-                          )}
+                          </div>
                           <button
                             type="button"
                             onClick={() => setPendingCommentMedia(null)}
@@ -2424,8 +2407,12 @@ export function TaskDetailDrawer({
                                 label: gif.label,
                               })
                             }
-                            onInsertSticker={(id) =>
-                              setPendingCommentMedia({ type: "sticker", id })
+                            onInsertSticker={(sticker) =>
+                              setPendingCommentMedia({
+                                type: "sticker",
+                                url: sticker.url,
+                                label: sticker.label,
+                              })
                             }
                           />
                         </div>

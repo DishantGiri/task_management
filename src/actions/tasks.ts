@@ -892,6 +892,7 @@ export async function addTaskCommentAction(values: unknown) {
     const notificationPreview = parsed.data.content
       .replace(/\[gif:[^|\]]+\|([^\]]+)\]/g, "[GIF: $1]")
       .replace(/\[gif:[^\]]+\]/g, "[GIF]")
+      .replace(/\[sticker:[^|\]]+\|([^\]]+)\]/g, "[Sticker: $1]")
       .replace(/\[sticker:([^\]]+)\]/g, "[Sticker: $1]")
       .slice(0, 140);
 
