@@ -34,6 +34,7 @@ import {
 import { RecentActivityCard } from "@/components/dashboard/recent-activity-card";
 import { WorkStreakCard } from "@/components/dashboard/work-streak-card";
 import { WelcomeHero } from "@/components/dashboard/welcome-hero";
+import { HrmsAttendanceCard } from "@/components/dashboard/hrms-attendance-card";
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
@@ -307,8 +308,11 @@ export default async function DashboardPage() {
           </div>
         </div>
 
-        {/* Daily Work Streak Card */}
-        <WorkStreakCard streak={workStreak} className="xl:col-span-5" />
+        {/* Right Hero Column: HRMS Attendance + Daily Work Streak */}
+        <div className="xl:col-span-5 flex flex-col gap-5">
+          <HrmsAttendanceCard />
+          <WorkStreakCard streak={workStreak} className="flex-1" />
+        </div>
       </div>
 
       {/* Row 2: Primary Interactive Graphs */}

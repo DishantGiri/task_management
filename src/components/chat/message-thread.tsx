@@ -1483,34 +1483,48 @@ function AttachmentBlock({
 
   return (
     <div className={cn("flex flex-col gap-1.5", mine ? "items-end" : "items-start", pending && "opacity-70")}>
-      {images.length > 0 && (
-        <div
-          className={cn(
-            "grid gap-1 overflow-hidden rounded-2xl",
-            single ? "grid-cols-1" : images.length === 2 || images.length === 4 ? "grid-cols-2" : "grid-cols-3"
-          )}
-        >
-          {images.map((img, i) => (
-            <button
-              key={img.id}
-              type="button"
-              onClick={() => !pending && onOpenImage(images, i)}
-              className="group/img relative block overflow-hidden bg-[#EEF0F4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/50 dark:bg-white/[0.04]"
-              aria-label={`Open ${img.fileName}`}
-            >
-              <img
-                src={img.url}
-                alt={img.fileName}
-                loading="lazy"
-                className={cn(
-                  "object-cover transition-transform duration-200 group-hover/img:scale-[1.02]",
-                  single ? "max-h-[320px] w-auto max-w-[min(340px,100%)]" : "h-[120px] w-[120px]"
-                )}
-              />
-            </button>
-          ))}
-        </div>
-      )}
+      {images.length > 0 &&
+        (single ? (
+          <button
+            type="button"
+            onClick={() => !pending && onOpenImage(images, 0)}
+            className="group/img relative block w-fit max-w-[min(420px,100%)] overflow-hidden rounded-2xl border border-[#EAECF0]/80 bg-[#EEF0F4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/50 dark:border-white/[0.08] dark:bg-white/[0.04]"
+            aria-label={`Open ${images[0].fileName}`}
+          >
+            <img
+              src={images[0].url}
+              alt={images[0].fileName}
+              loading="lazy"
+              className="block h-auto max-h-[320px] w-auto max-w-full object-contain transition-transform duration-200 group-hover/img:scale-[1.02]"
+            />
+          </button>
+        ) : (
+          <div
+            className={cn(
+              "grid w-fit gap-1 overflow-hidden rounded-2xl",
+              images.length === 2 || images.length === 4
+                ? "grid-cols-2"
+                : "grid-cols-3"
+            )}
+          >
+            {images.map((img, i) => (
+              <button
+                key={img.id}
+                type="button"
+                onClick={() => !pending && onOpenImage(images, i)}
+                className="group/img relative block overflow-hidden bg-[#EEF0F4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/50 dark:bg-white/[0.04]"
+                aria-label={`Open ${img.fileName}`}
+              >
+                <img
+                  src={img.url}
+                  alt={img.fileName}
+                  loading="lazy"
+                  className="block h-[120px] w-[120px] object-cover transition-transform duration-200 group-hover/img:scale-[1.02]"
+                />
+              </button>
+            ))}
+          </div>
+        ))}
       {files.map((f) => (
         <a
           key={f.id}
