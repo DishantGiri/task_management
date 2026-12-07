@@ -320,6 +320,7 @@ export function PersonalTasksClient({
   const [quickCategory, setQuickCategory] = useState<string>("Focus");
   const [quickPriority, setQuickPriority] = useState<Priority>("MEDIUM");
   const [quickDueDate, setQuickDueDate] = useState("");
+  const [quickReminderAt, setQuickReminderAt] = useState<string | null>(null);
   const [quickPinned, setQuickPinned] = useState(false);
   const [creating, setCreating] = useState(false);
 
@@ -392,6 +393,7 @@ export function PersonalTasksClient({
       priority: quickPriority,
       category: quickCategory,
       dueDate: quickDueDate ? new Date(quickDueDate).toISOString() : null,
+      reminderAt: quickReminderAt,
       isPinned: quickPinned,
       checklist: [],
       completedAt: null,
@@ -403,12 +405,14 @@ export function PersonalTasksClient({
     const savedCategory = quickCategory;
     const savedPriority = quickPriority;
     const savedDueDate = quickDueDate || null;
+    const savedReminderAt = quickReminderAt;
     const savedPinned = quickPinned;
 
     // Immediately update UI & clear form in 0ms
     setTasks((prev) => [optimisticTask, ...prev]);
     setQuickTitle("");
     setQuickDueDate("");
+    setQuickReminderAt(null);
     setQuickPinned(false);
     toast.success("Personal task added");
 
@@ -417,6 +421,7 @@ export function PersonalTasksClient({
       category: savedCategory,
       priority: savedPriority,
       dueDate: savedDueDate,
+      reminderAt: savedReminderAt,
       isPinned: savedPinned,
       status: "TODO",
       checklist: [],
@@ -708,6 +713,12 @@ export function PersonalTasksClient({
               className="h-9 w-[150px] text-xs"
             />
 
+            <ReminderPicker
+              value={quickReminderAt}
+              dueDate={quickDueDate || null}
+              onChange={setQuickReminderAt}
+            />
+
             <button
               type="button"
               onClick={() => setQuickPinned((v) => !v)}
@@ -985,6 +996,22 @@ export function PersonalTasksClient({
                     >
                       {formatCompactDate(task.dueDate)}
                     </span>
+
+                    <ReminderPicker
+                      compact
+                      value={task.reminderAt ?? null}
+                      dueDate={task.dueDate}
+                      onChange={async (nextIso) => {
+                        await handleUpdateTask(task.id, {
+                          reminderAt: nextIso,
+                        });
+                        toast.success(
+                          nextIso
+                            ? "Reminder set (will notify via Email & Web App)"
+                            : "Reminder cleared"
+                        );
+                      }}
+                    />
 
                     <Button
                       variant="ghost"

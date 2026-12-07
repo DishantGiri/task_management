@@ -1,21 +1,41 @@
 "use client";
 
-import { useState } from "react";
-import { addHours, addMinutes, format, setHours, setMinutes, subDays } from "date-fns";
-import { BellRing, Clock, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useId, useState } from "react";
+import {
+  addHours,
+  addMinutes,
+  format,
+  setHours,
+  setMinutes,
+  subDays,
+} from "date-fns";
+import { Bell, BellRing } from "lucide-react";
+import { cn, getServerTodayStr } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
+import {
+  TimePicker,
+  TimePickerContent,
+  TimePickerInput,
+} from "@/components/reui/time-picker";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
 
-function toLocalDateTimeInput(iso: string | null | undefined): string {
+function extractDatePart(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return format(d, "yyyy-MM-dd'T'HH:mm");
+  return format(d, "yyyy-MM-dd");
+}
+
+function extractTimePart(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return format(d, "HH:mm");
 }
 
 function formatReminderChip(iso: string): string {
@@ -37,30 +57,42 @@ export function ReminderPicker({
   onChange: (nextIso: string | null) => void;
   compact?: boolean;
 }) {
+  const timeId = useId();
   const [open, setOpen] = useState(false);
-  const [localInput, setLocalInput] = useState(() => toLocalDateTimeInput(value));
+  const [datePart, setDatePart] = useState(() => extractDatePart(value));
+  const [timePart, setTimePart] = useState<string | null>(() =>
+    extractTimePart(value)
+  );
+
+  const todayStr = getServerTodayStr();
 
   const applyPreset = (date: Date) => {
     const iso = date.toISOString();
-    setLocalInput(toLocalDateTimeInput(iso));
+    setDatePart(extractDatePart(iso));
+    setTimePart(extractTimePart(iso));
     onChange(iso);
     setOpen(false);
   };
 
   const applyCustom = () => {
-    if (!localInput) {
+    if (!datePart) {
       onChange(null);
       setOpen(false);
       return;
     }
-    const parsed = new Date(localInput);
-    if (Number.isNaN(parsed.getTime())) return;
-    onChange(parsed.toISOString());
+    const [y, m, d] = datePart.split("-").map(Number);
+    const [hh, mm] = (timePart || "09:00").split(":").map(Number);
+    const combined = new Date(y, m - 1, d, hh || 0, mm || 0, 0, 0);
+    if (Number.isNaN(combined.getTime())) return;
+    onChange(combined.toISOString());
     setOpen(false);
   };
 
   const now = new Date();
-  const tomorrow9am = setMinutes(setHours(new Date(now.getTime() + 86400000), 9), 0);
+  const tomorrow9am = setMinutes(
+    setHours(new Date(now.getTime() + 86400000), 9),
+    0
+  );
   const oneDayBeforeDue = (() => {
     if (!dueDate) return null;
     const parsedDue = new Date(dueDate);
@@ -75,7 +107,10 @@ export function ReminderPicker({
         open={open}
         onOpenChange={(next) => {
           if (disabled) return;
-          if (next) setLocalInput(toLocalDateTimeInput(value));
+          if (next) {
+            setDatePart(extractDatePart(value) || todayStr);
+            setTimePart(extractTimePart(value) || "09:00");
+          }
           setOpen(next);
         }}
       >
@@ -83,23 +118,36 @@ export function ReminderPicker({
           <button
             type="button"
             disabled={disabled}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-md border text-xs font-medium transition-colors disabled:opacity-50",
-              compact ? "h-7 px-2" : "h-8 px-2.5",
+            aria-label={
               value
-                ? "border-[#635BDB]/40 bg-[#F0EFFF] text-[#5148C9] hover:bg-[#E4E2FF]"
-                : "border-[#E2E6EE] bg-white text-[#525866] hover:border-[#635BDB]/50 hover:text-[#20232B]"
+                ? `Reminder set for ${formatReminderChip(value)}`
+                : "Set reminder"
+            }
+            title={
+              value
+                ? `Reminder: ${formatReminderChip(value)} (Email & Web App)`
+                : "Set reminder (Email & Web App)"
+            }
+            className={cn(
+              "relative inline-flex items-center justify-center rounded-md border transition-colors disabled:opacity-50",
+              compact ? "h-7 w-7" : "h-9 w-9",
+              value
+                ? "border-[#635BDB]/50 bg-[#F0EFFF] text-[#635BDB] hover:bg-[#E4E2FF]"
+                : "border-[#E2E6EE] bg-white text-[#737987] hover:border-[#635BDB]/50 hover:text-[#20232B]"
             )}
-            title="Set reminder (sent via Email & Web App)"
           >
-            <BellRing className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate max-w-[135px]">
-              {value ? formatReminderChip(value) : "Set reminder"}
-            </span>
+            {value ? (
+              <>
+                <BellRing className="h-3.5 w-3.5 shrink-0" />
+                <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[#635BDB]" />
+              </>
+            ) : (
+              <Bell className="h-3.5 w-3.5 shrink-0" />
+            )}
           </button>
         </PopoverTrigger>
 
-        <PopoverContent align="end" className="w-[270px] p-3 space-y-3">
+        <PopoverContent align="end" className="w-[300px] p-3.5 space-y-3">
           <div>
             <p className="text-xs font-semibold text-[#20232B]">
               Schedule Reminder
@@ -110,6 +158,7 @@ export function ReminderPicker({
             </p>
           </div>
 
+          {/* 1-Click Quick Presets */}
           <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
@@ -143,23 +192,51 @@ export function ReminderPicker({
             )}
           </div>
 
-          <div className="space-y-1.5 border-t border-[#EAECF0] pt-2.5">
-            <label className="inline-flex items-center gap-1 text-[11px] font-medium text-[#525866]">
-              <Clock className="h-3 w-3" />
-              Custom date &amp; time
-            </label>
-            <input
-              type="datetime-local"
-              value={localInput}
-              onChange={(e) => setLocalInput(e.target.value)}
-              className="h-8 w-full rounded-md border border-[#E2E6EE] bg-white px-2 text-xs text-[#20232B] focus:border-[#635BDB] focus:outline-none"
-            />
+          {/* Custom Date (Calendar DatePicker) + Time (ReUI Typable TimePicker) */}
+          <div className="space-y-2.5 border-t border-[#EAECF0] pt-2.5">
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-[#525866]">
+                Date
+              </label>
+              <DatePicker
+                value={datePart}
+                minDate={todayStr}
+                placeholder="Pick reminder date"
+                align="end"
+                clearable={false}
+                onChange={setDatePart}
+                className="h-9 text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label
+                htmlFor={timeId}
+                className="text-[11px] font-medium text-[#525866]"
+              >
+                Time
+              </label>
+              <TimePicker
+                id={timeId}
+                minuteStep={5}
+                value={timePart}
+                onValueChange={setTimePart}
+              >
+                <TimePickerInput />
+                <TimePickerContent align="end" />
+              </TimePicker>
+              <p className="text-[10px] text-[#9CA3AF]">
+                Type e.g. 930, 14:30, or 2:30 pm — or click the clock icon.
+              </p>
+            </div>
+
             <div className="flex items-center justify-between pt-1">
               {value ? (
                 <button
                   type="button"
                   onClick={() => {
-                    setLocalInput("");
+                    setDatePart("");
+                    setTimePart(null);
                     onChange(null);
                     setOpen(false);
                   }}
@@ -174,27 +251,15 @@ export function ReminderPicker({
                 type="button"
                 size="sm"
                 className="h-7 px-3 text-xs"
-                disabled={!localInput}
+                disabled={!datePart || !timePart}
                 onClick={applyCustom}
               >
-                Save
+                Save Reminder
               </Button>
             </div>
           </div>
         </PopoverContent>
       </Popover>
-
-      {value && !disabled && (
-        <button
-          type="button"
-          onClick={() => onChange(null)}
-          title="Clear reminder"
-          aria-label="Clear reminder"
-          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[#9CA3AF] hover:bg-red-50 hover:text-red-600 transition-colors"
-        >
-          <X className="h-3 w-3" />
-        </button>
-      )}
     </div>
   );
 }
