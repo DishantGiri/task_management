@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import {
   Film,
@@ -10,6 +11,8 @@ import {
   Sparkles,
   Sticker,
 } from "lucide-react";
+import { EmojiStyle, Theme, type EmojiClickData } from "emoji-picker-react";
+import { useTheme } from "@/components/shared/theme-provider";
 import { cn } from "@/lib/utils";
 import {
   Popover,
@@ -17,6 +20,15 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
+
+const EmojiPicker = dynamic(() => import("emoji-picker-react"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-[280px] w-full items-center justify-center">
+      <Loader2 className="h-5 w-5 animate-spin text-[#B55E27] dark:text-[#E29763]" />
+    </div>
+  ),
+});
 
 export const QUICK_REACTION_EMOJIS = [
   "👍",
@@ -234,6 +246,8 @@ export function CommentReactionsBar({
   onToggleReaction: (emoji: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const { resolvedTheme } = useTheme();
+  const pickerTheme = resolvedTheme === "dark" ? Theme.DARK : Theme.LIGHT;
 
   const grouped = useMemo(() => {
     const map = new Map<
@@ -294,23 +308,26 @@ export function CommentReactionsBar({
         <PopoverContent
           align="start"
           side="top"
-          className="w-auto p-1.5 rounded-2xl border-[#EAECF0] dark:border-white/[0.09]"
+          className="w-auto p-0 border-0 bg-transparent shadow-none"
         >
-          <div className="grid grid-cols-7 gap-0.5">
-            {QUICK_REACTION_EMOJIS.map((emoji) => (
-              <button
-                key={emoji}
-                type="button"
-                onClick={() => {
-                  onToggleReaction(emoji);
-                  setOpen(false);
-                }}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-base hover:bg-[#FBF2EC] dark:hover:bg-[#2A1E17] transition-transform hover:scale-115 active:scale-95"
-              >
-                {emoji}
-              </button>
-            ))}
-          </div>
+          <EmojiPicker
+            open={open}
+            reactionsDefaultOpen
+            theme={pickerTheme}
+            emojiStyle={EmojiStyle.NATIVE}
+            lazyLoadEmojis
+            width={320}
+            height={360}
+            previewConfig={{ showPreview: false }}
+            onReactionClick={(data: EmojiClickData) => {
+              onToggleReaction(data.emoji);
+              setOpen(false);
+            }}
+            onEmojiClick={(data: EmojiClickData) => {
+              onToggleReaction(data.emoji);
+              setOpen(false);
+            }}
+          />
         </PopoverContent>
       </Popover>
     </div>
@@ -328,6 +345,8 @@ export function CommentPopCulturePicker({
 }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"gifs" | "stickers" | "emoji">("gifs");
+  const { resolvedTheme } = useTheme();
+  const pickerTheme = resolvedTheme === "dark" ? Theme.DARK : Theme.LIGHT;
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<GiphyMediaItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -445,7 +464,11 @@ export function CommentPopCulturePicker({
         )}
 
         {/* Content Grid */}
-        <div className="max-h-[268px] overflow-y-auto p-2.5">
+        <div
+          className={cn(
+            tab === "emoji" ? "p-0" : "max-h-[268px] overflow-y-auto p-2.5"
+          )}
+        >
           {tab === "gifs" && (
             <>
               {loading ? (
@@ -532,21 +555,19 @@ export function CommentPopCulturePicker({
           )}
 
           {tab === "emoji" && (
-            <div className="grid grid-cols-6 gap-1">
-              {COMPOSER_EMOJIS.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  onClick={() => {
-                    onInsertEmoji(emoji);
-                    setOpen(false);
-                  }}
-                  className="flex h-9 w-full items-center justify-center rounded-xl text-lg hover:bg-[#FBF2EC] dark:hover:bg-[#2A1E17] transition-transform hover:scale-115 active:scale-95"
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
+            <EmojiPicker
+              theme={pickerTheme}
+              emojiStyle={EmojiStyle.NATIVE}
+              lazyLoadEmojis
+              width="100%"
+              height={320}
+              previewConfig={{ showPreview: false }}
+              skinTonesDisabled
+              onEmojiClick={(data: EmojiClickData) => {
+                onInsertEmoji(data.emoji);
+                setOpen(false);
+              }}
+            />
           )}
         </div>
 
