@@ -143,6 +143,28 @@ export function CreateTaskDialog({
       : null;
   }, [projects, projectId]);
 
+  const assigneeCandidates = useMemo(
+    () =>
+      users.filter((u) => {
+        if (selectedProjectMemberIds) {
+          return selectedProjectMemberIds.has(u.id);
+        }
+        return true;
+      }),
+    [users, selectedProjectMemberIds]
+  );
+
+  // Clear assignee if switching to a project where the chosen user is not a member
+  useEffect(() => {
+    if (
+      assigneeId &&
+      selectedProjectMemberIds &&
+      !selectedProjectMemberIds.has(assigneeId)
+    ) {
+      setValue("assigneeId", "", { shouldValidate: false });
+    }
+  }, [assigneeId, selectedProjectMemberIds, setValue]);
+
   const collaboratorCandidates = useMemo(
     () =>
       users.filter((u) => {
@@ -339,11 +361,17 @@ export function CreateTaskDialog({
                   <SelectValue placeholder="Select assignee" />
                 </SelectTrigger>
                 <SelectContent>
-                  {users.map((u) => (
-                    <SelectItem key={u.id} value={u.id}>
-                      {u.name}
-                    </SelectItem>
-                  ))}
+                  {assigneeCandidates.length === 0 ? (
+                    <div className="px-2.5 py-2 text-xs text-[#737987]">
+                      No project members available
+                    </div>
+                  ) : (
+                    assigneeCandidates.map((u) => (
+                      <SelectItem key={u.id} value={u.id}>
+                        {u.name}
+                      </SelectItem>
+                    ))
+                  )}
                 </SelectContent>
               </Select>
               {errors.assigneeId && (

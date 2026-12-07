@@ -139,7 +139,7 @@ export async function createTaskAction(values: unknown) {
       new Set(data.collaboratorIds.filter((id) => id && id !== data.assigneeId))
     );
 
-    if (collaboratorIds.length > 0) {
+    if (data.assigneeId || collaboratorIds.length > 0) {
       const proj = await prisma.project.findUnique({
         where: { id: data.projectId },
         select: {
@@ -154,6 +154,11 @@ export async function createTaskAction(values: unknown) {
         proj.managerId,
         ...proj.members.map((m) => m.userId),
       ]);
+      if (data.assigneeId && !projectMemberSet.has(data.assigneeId)) {
+        return {
+          error: "Only members of this project can be assigned to its tasks.",
+        };
+      }
       const invalidCollaborator = collaboratorIds.find(
         (id) => !projectMemberSet.has(id)
       );
@@ -458,6 +463,31 @@ export async function updateTaskAction(values: unknown) {
         ? new Date(data.reminderAt)
         : null;
       updateData.reminderSentAt = null;
+    }
+
+    if (
+      perm.fullEdit &&
+      data.assigneeId &&
+      data.assigneeId !== existing.assigneeId
+    ) {
+      const proj = await prisma.project.findUnique({
+        where: { id: existing.projectId },
+        select: {
+          managerId: true,
+          members: { select: { userId: true } },
+        },
+      });
+      if (proj) {
+        const projectMemberSet = new Set([
+          proj.managerId,
+          ...proj.members.map((m) => m.userId),
+        ]);
+        if (!projectMemberSet.has(data.assigneeId)) {
+          return {
+            error: "Only members of this project can be assigned to its tasks.",
+          };
+        }
+      }
     }
 
     const updated = await prisma.task.update({

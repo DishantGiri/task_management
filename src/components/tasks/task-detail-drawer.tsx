@@ -1246,11 +1246,22 @@ export function TaskDetailDrawer({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="__unassigned__">Unassigned</SelectItem>
-                        {users.map((u) => (
-                          <SelectItem key={u.id} value={u.id}>
-                            {u.name}
-                          </SelectItem>
-                        ))}
+                        {users
+                          .filter((u) => {
+                            if (u.id === draftAssigneeId) return true;
+                            if (
+                              task.project.memberIds &&
+                              task.project.memberIds.length > 0
+                            ) {
+                              return task.project.memberIds.includes(u.id);
+                            }
+                            return true;
+                          })
+                          .map((u) => (
+                            <SelectItem key={u.id} value={u.id}>
+                              {u.name}
+                            </SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -1751,11 +1762,21 @@ export function TaskDetailDrawer({
                               <SelectItem value="__unassigned__">
                                 Unassigned
                               </SelectItem>
-                              {users.map((u) => (
-                                <SelectItem key={u.id} value={u.id}>
-                                  {u.name}
-                                </SelectItem>
-                              ))}
+                              {users
+                                .filter((u) => {
+                                  if (
+                                    task.project.memberIds &&
+                                    task.project.memberIds.length > 0
+                                  ) {
+                                    return task.project.memberIds.includes(u.id);
+                                  }
+                                  return true;
+                                })
+                                .map((u) => (
+                                  <SelectItem key={u.id} value={u.id}>
+                                    {u.name}
+                                  </SelectItem>
+                                ))}
                             </SelectContent>
                           </Select>
 
