@@ -4,8 +4,12 @@ import { useEffect, useState } from "react";
 import {
   Bell,
   BellOff,
+  CalendarClock,
   Crown,
   Hand,
+  Pin,
+  PinOff,
+  Video,
   LogOut,
   MessageCircle,
   MoreHorizontal,
@@ -20,6 +24,7 @@ import { useChat } from "@/components/chat/chat-provider";
 import {
   ConversationAvatar,
   PersonAvatar,
+  messagePreview,
   conversationTitle,
   otherMembers,
 } from "@/components/chat/chat-utils";
@@ -32,7 +37,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { ChatConversationDTO } from "@/lib/chat/types";
+import type { ChatConversationDTO, ChatMeetingDTO } from "@/lib/chat/types";
 
 export function ConversationDetails({
   conversation: conv,
@@ -43,8 +48,18 @@ export function ConversationDetails({
   onClose?: () => void;
   onOpenConversation: (id: string) => void;
 }) {
-  const { me, onlineUserIds, updateConversation, leaveConversation, openDirect, poke } =
-    useChat();
+  const {
+    me,
+    onlineUserIds,
+    updateConversation,
+    leaveConversation,
+    openDirect,
+    poke,
+    pins,
+    setConversationPinned,
+    focusMessage,
+  } = useChat();
+  const pinned = pins[conv.id] ?? [];
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(conv.name ?? "");
   const [description, setDescription] = useState(conv.description ?? "");
@@ -269,6 +284,53 @@ export function ConversationDetails({
           </div>
         )}
 
+        {/* Pin conversation */}
+        <div className="mx-4 mb-4">
+          <button
+            type="button"
+            onClick={() => void setConversationPinned(conv.id, !conv.pinnedAt)}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[12.5px] font-medium text-[#525866] transition-colors hover:bg-[#F5F6F8] dark:text-[#AEB4C0] dark:hover:bg-white/[0.04]"
+          >
+            {conv.pinnedAt ? (
+              <PinOff className="h-3.5 w-3.5" />
+            ) : (
+              <Pin className="h-3.5 w-3.5" />
+            )}
+            {conv.pinnedAt ? "Unpin from top of chat list" : "Pin to top of chat list"}
+          </button>
+        </div>
+
+        <UpcomingMeetings conversationId={conv.id} />
+
+        {pinned.length > 0 && (
+          <div className="px-2 pb-4">
+            <p className="px-3 pb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+              Pinned messages · {pinned.length}
+            </p>
+            <ul className="space-y-0.5">
+              {pinned.slice(0, 5).map((m) => (
+                <li key={m.id}>
+                  <button
+                    type="button"
+                    onClick={() => focusMessage(conv.id, m.id)}
+                    className="flex w-full items-start gap-2 rounded-xl px-3 py-1.5 text-left hover:bg-[#F5F6F8] dark:hover:bg-white/[0.035]"
+                  >
+                    <Pin className="mt-0.5 h-3 w-3 shrink-0 rotate-45 text-[#B55E27] dark:text-[#E29763]" />
+                    <span className="min-w-0 text-[12.5px]">
+                      <span className="font-medium text-[#20232B] dark:text-[#E6E8EE]">
+                        {m.sender.name.split(" ")[0]}:
+                      </span>{" "}
+                      <span className="text-[#6B7280] dark:text-[#8B919E]">
+                        {messagePreview(m, 90)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* Members */}
         {isGroup && (
           <div className="px-2 pb-4">
@@ -378,6 +440,79 @@ export function ConversationDetails({
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+function UpcomingMeetings({ conversationId }: { conversationId: string }) {
+  const [meetings, setMeetings] = useState<ChatMeetingDTO[] | null>(null);
+  const { threads } = useChat();
+  // Refetch when new messages (e.g. a meeting card, RSVP or cancel) land in this thread.
+  const version = threads[conversationId]?.items.length ?? 0;
+
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/chat/conversations/${conversationId}/meetings`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { data: [] }))
+      .then((j) => alive && setMeetings(j.data ?? []))
+      .catch(() => alive && setMeetings([]));
+    return () => {
+      alive = false;
+    };
+  }, [conversationId, version]);
+
+  if (!meetings?.length) return null;
+  return (
+    <div className="px-2 pb-4">
+      <p className="px-3 pb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+        Upcoming meetings
+      </p>
+      <ul className="space-y-0.5">
+        {meetings.map((m) => {
+          const start = new Date(m.startsAt);
+          const live = Date.now() >= start.getTime();
+          return (
+            <li
+              key={m.id}
+              className="flex items-center gap-2.5 rounded-xl px-3 py-1.5 hover:bg-[#F5F6F8] dark:hover:bg-white/[0.035]"
+            >
+              <CalendarClock
+                className={cn(
+                  "h-3.5 w-3.5 shrink-0",
+                  live ? "text-[#B55E27] dark:text-[#E29763]" : "text-[#9CA3AF]"
+                )}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[12.5px] font-medium text-[#20232B] dark:text-[#E6E8EE]">
+                  {m.title}
+                </span>
+                <span className="block text-[11px] text-[#8B919E]">
+                  {live
+                    ? "Happening now"
+                    : start.toLocaleString(undefined, {
+                        weekday: "short",
+                        month: "short",
+                        day: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
+                </span>
+              </span>
+              {m.link && (
+                <a
+                  href={m.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Join ${m.title}`}
+                  className="rounded-full p-1.5 text-[#B55E27] hover:bg-[#FBF2EC] dark:text-[#E29763] dark:hover:bg-[#2A1E17]"
+                >
+                  <Video className="h-3.5 w-3.5" />
+                </a>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

@@ -1,0 +1,536 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  addMinutes,
+  format,
+  formatDistanceToNowStrict,
+  isSameDay,
+  isTomorrow,
+} from "date-fns";
+import {
+  BellRing,
+  CalendarClock,
+  CalendarPlus,
+  Check,
+  Clock,
+  HelpCircle,
+  Loader2,
+  Video,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useChat } from "@/components/chat/chat-provider";
+import { PersonAvatar } from "@/components/chat/chat-utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import type { ChatMeetingDTO, ChatMeetingResponse } from "@/lib/chat/types";
+
+/* ------------------------------- helpers --------------------------------- */
+
+function useNow(intervalMs = 30_000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(t);
+  }, [intervalMs]);
+  return now;
+}
+
+function meetingStatus(m: ChatMeetingDTO, now: number) {
+  const start = new Date(m.startsAt).getTime();
+  const end = start + m.durationMin * 60_000;
+  if (m.cancelledAt) return { key: "cancelled" as const, label: "Cancelled" };
+  if (now >= end) return { key: "ended" as const, label: "Ended" };
+  if (now >= start) return { key: "live" as const, label: "Happening now" };
+  const mins = (start - now) / 60_000;
+  if (mins <= 60) {
+    return {
+      key: "soon" as const,
+      label: `Starts in ${Math.max(1, Math.round(mins))} min`,
+    };
+  }
+  return {
+    key: "upcoming" as const,
+    label: `In ${formatDistanceToNowStrict(new Date(start))}`,
+  };
+}
+
+function formatWhen(m: ChatMeetingDTO) {
+  const start = new Date(m.startsAt);
+  const end = addMinutes(start, m.durationMin);
+  const day = isSameDay(start, new Date())
+    ? "Today"
+    : isTomorrow(start)
+    ? "Tomorrow"
+    : format(start, "EEE, MMM d");
+  return `${day} · ${format(start, "h:mm a")} – ${format(end, "h:mm a")}`;
+}
+
+function remindLabel(minutes: number) {
+  if (minutes === 0) return "At start time";
+  if (minutes === 1440) return "1 day before";
+  if (minutes >= 60) return `${minutes / 60} hour before`;
+  return `${minutes} min before`;
+}
+
+function icsDate(d: Date) {
+  return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+}
+
+function icsEscape(s: string) {
+  return s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/[,;]/g, (c) => `\\${c}`);
+}
+
+function downloadIcs(m: ChatMeetingDTO) {
+  const start = new Date(m.startsAt);
+  const end = addMinutes(start, m.durationMin);
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Lakshya//Chat Meeting//EN",
+    "BEGIN:VEVENT",
+    `UID:${m.id}@lakshya`,
+    `DTSTAMP:${icsDate(new Date())}`,
+    `DTSTART:${icsDate(start)}`,
+    `DTEND:${icsDate(end)}`,
+    `SUMMARY:${icsEscape(m.title)}`,
+    m.description ? `DESCRIPTION:${icsEscape(m.description + (m.link ? `\n\n${m.link}` : ""))}` : m.link ? `DESCRIPTION:${icsEscape(m.link)}` : "",
+    m.link ? `URL:${m.link}` : "",
+    m.remindMinutes > 0
+      ? `BEGIN:VALARM\nTRIGGER:-PT${m.remindMinutes}M\nACTION:DISPLAY\nDESCRIPTION:${icsEscape(m.title)}\nEND:VALARM`
+      : "",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].filter(Boolean);
+  const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${m.title.replace(/[^\w\- ]+/g, "").trim() || "meeting"}.ics`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* ------------------------------ meeting card ------------------------------ */
+
+const RSVP_OPTIONS: { value: ChatMeetingResponse; label: string; icon: typeof Check }[] = [
+  { value: "GOING", label: "Going", icon: Check },
+  { value: "MAYBE", label: "Maybe", icon: HelpCircle },
+  { value: "DECLINED", label: "Can't go", icon: X },
+];
+
+export function MeetingCard({
+  meeting,
+  canManage,
+  compact,
+}: {
+  meeting: ChatMeetingDTO;
+  /** Organizer or group admin */
+  canManage: boolean;
+  compact?: boolean;
+}) {
+  const { me, rsvpMeeting, cancelMeeting } = useChat();
+  const now = useNow();
+  const status = meetingStatus(meeting, now);
+  const mine = meeting.rsvps.find((r) => r.userId === me.id)?.response ?? null;
+  const going = meeting.rsvps.filter((r) => r.response === "GOING");
+  const maybe = meeting.rsvps.filter((r) => r.response === "MAYBE").length;
+  const [busy, setBusy] = useState<ChatMeetingResponse | "cancel" | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const inactive = status.key === "cancelled" || status.key === "ended";
+
+  return (
+    <div
+      className={cn(
+        "overflow-hidden rounded-2xl border bg-white dark:bg-[#1A1C22]",
+        compact ? "w-[min(300px,100%)]" : "w-[min(360px,100%)]",
+        status.key === "live"
+          ? "border-[#B55E27]/50 dark:border-[#E29763]/50"
+          : "border-[#ECEEF2] dark:border-white/[0.07]",
+        inactive && "opacity-75"
+      )}
+    >
+      <div className="flex items-start gap-3 p-3.5">
+        <span
+          className={cn(
+            "flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl leading-none",
+            inactive
+              ? "bg-[#F3F4F6] text-[#9CA3AF] dark:bg-white/[0.05]"
+              : "bg-[#FBF2EC] text-[#9E4F1E] dark:bg-[#2A1E17] dark:text-[#F0B489]"
+          )}
+        >
+          <span className="text-[9.5px] font-semibold uppercase">
+            {format(new Date(meeting.startsAt), "MMM")}
+          </span>
+          <span className="text-[16px] font-bold">{format(new Date(meeting.startsAt), "d")}</span>
+        </span>
+        <div className="min-w-0 flex-1">
+          <p
+            className={cn(
+              "text-[11px] font-semibold uppercase tracking-wide",
+              status.key === "live" || status.key === "soon"
+                ? "text-[#B55E27] dark:text-[#E29763]"
+                : status.key === "cancelled"
+                ? "text-red-500"
+                : "text-[#8B919E]"
+            )}
+          >
+            {status.key === "live" && (
+              <span className="mr-1.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-current align-middle" />
+            )}
+            {status.label}
+          </p>
+          <p
+            className={cn(
+              "mt-0.5 text-[14px] font-semibold text-[#20232B] dark:text-[#F4F6FA]",
+              status.key === "cancelled" && "line-through"
+            )}
+          >
+            {meeting.title}
+          </p>
+          <p className="mt-0.5 flex items-center gap-1 text-[12px] text-[#6B7280] dark:text-[#9AA1AD]">
+            <Clock className="h-3 w-3 shrink-0" />
+            {formatWhen(meeting)}
+          </p>
+          {meeting.remindMinutes > 0 && !inactive && (
+            <p className="mt-0.5 flex items-center gap-1 text-[11.5px] text-[#9CA3AF]">
+              <BellRing className="h-3 w-3 shrink-0" />
+              Reminder {remindLabel(meeting.remindMinutes)}
+            </p>
+          )}
+          {meeting.description && (
+            <p className="mt-1.5 whitespace-pre-wrap text-[12.5px] text-[#525866] dark:text-[#AEB4C0]">
+              {meeting.description}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {!inactive && meeting.link && (
+        <div className="px-3.5 pb-3">
+          <a
+            href={meeting.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              "flex w-full items-center justify-center gap-1.5 rounded-full py-2 text-[12.5px] font-semibold transition-colors",
+              status.key === "live" || status.key === "soon"
+                ? "bg-[#B55E27] text-white hover:bg-[#9E4F1E] dark:bg-[#E29763] dark:text-[#1A120C] dark:hover:bg-[#EBA77A]"
+                : "border border-[#EAECF0] text-[#20232B] hover:bg-[#F7F8FA] dark:border-white/[0.09] dark:text-[#E6E8EE] dark:hover:bg-white/[0.04]"
+            )}
+          >
+            <Video className="h-3.5 w-3.5" />
+            Join meeting
+          </a>
+        </div>
+      )}
+
+      <div className="flex items-center gap-2 border-t border-[#F0F1F4] px-3.5 py-2.5 dark:border-white/[0.05]">
+        <div className="flex -space-x-1.5">
+          {going.slice(0, 4).map((r) => (
+            <PersonAvatar key={r.userId} user={{ ...r.user, designation: null }} size="xs" />
+          ))}
+        </div>
+        <span className="text-[11.5px] text-[#8B919E]">
+          {going.length} going{maybe ? ` · ${maybe} maybe` : ""}
+        </span>
+        <div className="ml-auto flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => downloadIcs(meeting)}
+            title="Add to calendar (.ics)"
+            aria-label="Add to calendar"
+            className="rounded-full p-1.5 text-[#9CA3AF] transition-colors hover:bg-[#F3F4F6] hover:text-[#20232B] dark:hover:bg-white/[0.06] dark:hover:text-white"
+          >
+            <CalendarPlus className="h-3.5 w-3.5" />
+          </button>
+          {canManage && !inactive && (
+            <button
+              type="button"
+              onClick={async () => {
+                if (!confirmCancel) {
+                  setConfirmCancel(true);
+                  setTimeout(() => setConfirmCancel(false), 3000);
+                  return;
+                }
+                setBusy("cancel");
+                await cancelMeeting(meeting);
+                setBusy(null);
+              }}
+              className={cn(
+                "rounded-full px-2 py-1 text-[11.5px] font-medium transition-colors",
+                confirmCancel
+                  ? "bg-red-600 text-white"
+                  : "text-[#9CA3AF] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10"
+              )}
+            >
+              {busy === "cancel" ? "Cancelling…" : confirmCancel ? "Confirm cancel" : "Cancel"}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {!inactive && (
+        <div className="grid grid-cols-3 gap-1 border-t border-[#F0F1F4] p-1.5 dark:border-white/[0.05]">
+          {RSVP_OPTIONS.map((o) => {
+            const active = mine === o.value;
+            return (
+              <button
+                key={o.value}
+                type="button"
+                disabled={busy !== null}
+                onClick={async () => {
+                  setBusy(o.value);
+                  await rsvpMeeting(meeting, o.value);
+                  setBusy(null);
+                }}
+                aria-pressed={active}
+                className={cn(
+                  "flex items-center justify-center gap-1 rounded-lg py-1.5 text-[12px] font-medium transition-colors",
+                  active
+                    ? o.value === "DECLINED"
+                      ? "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300"
+                      : "bg-[#FBF2EC] text-[#9E4F1E] dark:bg-[#2A1E17] dark:text-[#F0B489]"
+                    : "text-[#525866] hover:bg-[#F5F6F8] dark:text-[#AEB4C0] dark:hover:bg-white/[0.04]"
+                )}
+              >
+                {busy === o.value ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <o.icon className="h-3 w-3" />
+                )}
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------- schedule dialog ----------------------------- */
+
+const DURATIONS = [15, 30, 45, 60, 90, 120];
+const REMINDERS = [
+  { value: 0, label: "At start time only" },
+  { value: 5, label: "5 minutes before" },
+  { value: 10, label: "10 minutes before" },
+  { value: 15, label: "15 minutes before" },
+  { value: 30, label: "30 minutes before" },
+  { value: 60, label: "1 hour before" },
+  { value: 1440, label: "1 day before" },
+];
+
+function nextHalfHour() {
+  const d = new Date(Date.now() + 15 * 60_000);
+  d.setSeconds(0, 0);
+  d.setMinutes(d.getMinutes() < 30 ? 30 : 60);
+  return d;
+}
+
+function toLocalInput(d: Date, kind: "date" | "time") {
+  return kind === "date" ? format(d, "yyyy-MM-dd") : format(d, "HH:mm");
+}
+
+const fieldClass =
+  "dm-well h-10 w-full rounded-xl border border-[#E2E6EE] bg-white px-3.5 text-[13px] text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#B55E27] focus:outline-none focus:ring-2 focus:ring-[#B55E27]/15 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-[#E6E8EE] dark:[color-scheme:dark] dark:focus:border-[#E29763]/60";
+
+export function ScheduleMeetingDialog({
+  open,
+  onOpenChange,
+  conversationId,
+  conversationLabel,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  conversationId: string;
+  conversationLabel: string;
+}) {
+  const { createMeeting } = useChat();
+  const initial = useMemo(() => nextHalfHour(), [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [title, setTitle] = useState("");
+  const [date, setDate] = useState(toLocalInput(initial, "date"));
+  const [time, setTime] = useState(toLocalInput(initial, "time"));
+  const [duration, setDuration] = useState(30);
+  const [link, setLink] = useState("");
+  const [description, setDescription] = useState("");
+  const [remind, setRemind] = useState(10);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setTitle("");
+    setDate(toLocalInput(initial, "date"));
+    setTime(toLocalInput(initial, "time"));
+    setDuration(30);
+    setLink("");
+    setDescription("");
+    setRemind(10);
+    setError(null);
+    setBusy(false);
+  }, [open, initial]);
+
+  const startsAt = useMemo(() => {
+    const d = new Date(`${date}T${time}`);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }, [date, time]);
+
+  const submit = async () => {
+    setError(null);
+    if (!title.trim()) return setError("Give the meeting a title");
+    if (!startsAt) return setError("Pick a valid date and time");
+    if (startsAt.getTime() < Date.now() - 60_000) return setError("Pick a time in the future");
+    if (link.trim() && !/^https?:\/\/\S+$/i.test(link.trim())) {
+      return setError("Meeting link must start with https://");
+    }
+    setBusy(true);
+    const ok = await createMeeting(conversationId, {
+      title: title.trim(),
+      description: description.trim() || undefined,
+      startsAt: startsAt.toISOString(),
+      durationMin: duration,
+      link: link.trim() || undefined,
+      remindMinutes: remind,
+    });
+    setBusy(false);
+    if (ok) onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-[460px] gap-0 p-0">
+        <DialogHeader className="px-6 pb-4 pt-6">
+          <DialogTitle className="flex items-center gap-2 text-[17px]">
+            <CalendarClock className="h-[18px] w-[18px] text-[#B55E27] dark:text-[#E29763]" />
+            Schedule a meeting
+          </DialogTitle>
+          <DialogDescription className="text-[12.5px]">
+            Everyone in {conversationLabel} gets an invite and a reminder before it starts.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form
+          className="space-y-3 px-6"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <input
+            autoFocus
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={200}
+            placeholder="Title, e.g. Sprint planning"
+            aria-label="Meeting title"
+            className={fieldClass}
+          />
+          <div className="grid grid-cols-[1.3fr_1fr] gap-2">
+            <label className="space-y-1">
+              <span className="text-[11.5px] font-medium text-[#6B7280] dark:text-[#9AA1AD]">Date</span>
+              <input
+                type="date"
+                value={date}
+                min={format(new Date(), "yyyy-MM-dd")}
+                onChange={(e) => setDate(e.target.value)}
+                className={fieldClass}
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-[11.5px] font-medium text-[#6B7280] dark:text-[#9AA1AD]">Time</span>
+              <input
+                type="time"
+                value={time}
+                step={300}
+                onChange={(e) => setTime(e.target.value)}
+                className={fieldClass}
+              />
+            </label>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="space-y-1">
+              <span className="text-[11.5px] font-medium text-[#6B7280] dark:text-[#9AA1AD]">Duration</span>
+              <select
+                value={duration}
+                onChange={(e) => setDuration(Number(e.target.value))}
+                className={fieldClass}
+              >
+                {DURATIONS.map((d) => (
+                  <option key={d} value={d}>
+                    {d < 60 ? `${d} minutes` : d === 60 ? "1 hour" : `${d / 60} hours`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1">
+              <span className="text-[11.5px] font-medium text-[#6B7280] dark:text-[#9AA1AD]">Reminder</span>
+              <select
+                value={remind}
+                onChange={(e) => setRemind(Number(e.target.value))}
+                className={fieldClass}
+              >
+                {REMINDERS.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <input
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="Meeting link (Google Meet, Zoom…) — optional"
+            aria-label="Meeting link"
+            inputMode="url"
+            className={fieldClass}
+          />
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            maxLength={2000}
+            rows={2}
+            placeholder="Agenda or notes — optional"
+            aria-label="Meeting description"
+            className={cn(fieldClass, "h-auto resize-none py-2.5")}
+          />
+          {startsAt && (
+            <p className="text-[12px] text-[#6B7280] dark:text-[#9AA1AD]">
+              {format(startsAt, "EEEE, MMMM d 'at' h:mm a")} ·{" "}
+              {Intl.DateTimeFormat().resolvedOptions().timeZone}
+            </p>
+          )}
+          {error && <p className="text-[12px] font-medium text-red-500">{error}</p>}
+          <button type="submit" className="hidden" />
+        </form>
+
+        <div className="mt-4 flex justify-end gap-2 border-t border-[#EAECF0] px-6 py-4 dark:border-white/[0.06]">
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="rounded-full px-4 py-2 text-[13px] font-medium text-[#525866] hover:bg-[#F3F4F6] dark:text-[#AEB4C0] dark:hover:bg-white/[0.06]"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => void submit()}
+            disabled={busy}
+            className="flex items-center gap-2 rounded-full bg-[#B55E27] px-5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#9E4F1E] disabled:opacity-60 dark:bg-[#E29763] dark:text-[#1A120C]"
+          >
+            {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            Schedule
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

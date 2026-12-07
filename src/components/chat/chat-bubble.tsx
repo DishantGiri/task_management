@@ -237,7 +237,11 @@ export function ChatBubble() {
                     />
                   </div>
                 ) : (
-                  <MessageThread conversation={active} compact />
+                  <MessageThread
+                    conversation={active}
+                    compact
+                    onExit={() => setActiveId(null)}
+                  />
                 )
               ) : (
                 <div className="h-full bg-white dark:bg-[#111216]">

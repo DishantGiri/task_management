@@ -5,6 +5,7 @@ import {
   syncUpcomingDeadlineNotifications,
 } from "@/lib/permissions";
 import { processDueCustomReminders } from "@/lib/notifications/process-reminders";
+import { processDueMeetingReminders } from "@/lib/chat/meetings";
 
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
@@ -16,6 +17,7 @@ export async function GET(request: NextRequest) {
   void Promise.all([
     syncUpcomingDeadlineNotifications(user.id),
     processDueCustomReminders({ userId: user.id, respectThrottle: true }),
+    processDueMeetingReminders({ respectThrottle: true }),
   ]).catch(() => {});
 
   const { searchParams } = new URL(request.url);

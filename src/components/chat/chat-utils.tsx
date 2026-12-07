@@ -3,6 +3,7 @@
 import { format, isSameDay, isSameYear, isYesterday, differenceInMinutes } from "date-fns";
 import { Users } from "lucide-react";
 import { UserAvatar } from "@/components/ui/avatar";
+import { plainText } from "@/components/chat/rich-text";
 import { cn } from "@/lib/utils";
 import type {
   ChatConversationDTO,
@@ -42,12 +43,14 @@ export function extractMediaTokens(content: string): {
 
 /** One-line preview for lists, toasts and notifications. */
 export function messagePreview(
-  msg: Pick<ChatMessageDTO, "content" | "attachments" | "deletedAt">,
+  msg: Pick<ChatMessageDTO, "content" | "attachments" | "deletedAt"> &
+    Partial<Pick<ChatMessageDTO, "type" | "meeting">>,
   max = 120
 ): string {
   if (msg.deletedAt) return "Message deleted";
+  if (msg.type === "MEETING") return `📅 ${msg.meeting?.title ?? msg.content}`;
   const { text, media } = extractMediaTokens(msg.content);
-  let out = text.replace(/\s+/g, " ");
+  let out = plainText(text).replace(/\s+/g, " ");
   if (!out) {
     if (media.length) out = media[0].kind === "gif" ? "GIF" : "Sticker";
     else if (msg.attachments?.length) {

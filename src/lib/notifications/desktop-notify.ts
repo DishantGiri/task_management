@@ -370,3 +370,20 @@ export function stopPokeSound(): void {
     }
   }
 }
+
+/** Meeting reminder chime: always plays (not tied to the desktop-notification toggle). */
+export function playReminderSound(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const a = new Audio("/notification.mp3");
+    a.volume = 0.9;
+    void a.play().catch(() => {});
+  } catch {
+    // ignore
+  }
+}
+
+/** Meeting reminders get a richer toast from the chat provider instead. */
+export function isMeetingReminderNotification(n: { type: string; title: string }): boolean {
+  return n.type === "MEETING" && n.title.startsWith("📅");
+}

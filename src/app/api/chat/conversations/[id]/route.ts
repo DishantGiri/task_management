@@ -38,6 +38,9 @@ const patchSchema = z.object({
   removeMemberId: z.string().min(1).optional(),
   promoteMemberId: z.string().min(1).optional(),
   muted: z.boolean().optional(),
+  pinned: z.boolean().optional(),
+  /** Mark unread starting at this message (Google Chat "Mark as unread"). */
+  markUnreadFromMessageId: z.string().min(1).optional(),
 });
 
 export async function PATCH(request: NextRequest, { params }: Ctx) {
@@ -58,12 +61,30 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   const input = parsed.data;
   const me = row.members.find((m) => m.userId === user.id)!;
 
-  // Mute is personal and allowed everywhere.
+  // Mute, pin and unread are personal and allowed everywhere.
   if (typeof input.muted === "boolean") {
     await prisma.chatMember.update({
       where: { id: me.id },
       data: { isMuted: input.muted },
     });
+  }
+  if (typeof input.pinned === "boolean") {
+    await prisma.chatMember.update({
+      where: { id: me.id },
+      data: { pinnedAt: input.pinned ? new Date() : null },
+    });
+  }
+  if (input.markUnreadFromMessageId) {
+    const target = await prisma.chatMessage.findFirst({
+      where: { id: input.markUnreadFromMessageId, conversationId: id },
+      select: { createdAt: true },
+    });
+    if (target) {
+      await prisma.chatMember.update({
+        where: { id: me.id },
+        data: { lastReadAt: new Date(target.createdAt.getTime() - 1) },
+      });
+    }
   }
 
   const wantsGroupChange =

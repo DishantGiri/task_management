@@ -13,14 +13,18 @@ import { toast } from "sonner";
 import {
   playNotificationChime,
   playPokeSound,
+  playReminderSound,
   preparePokeSound,
   showDesktopPopoutNotification,
   stopPokeSound,
 } from "@/lib/notifications/desktop-notify";
 import { PokeToast } from "@/components/chat/poke-toast";
+import { MeetingReminderToast } from "@/components/chat/meeting-reminder-toast";
 import type {
   ChatAttachmentDTO,
   ChatConversationDTO,
+  ChatMeetingDTO,
+  ChatMeetingResponse,
   ChatMessageDTO,
   ChatStreamEvent,
   ChatUser,
@@ -56,6 +60,15 @@ export interface ConversationPatch {
   muted?: boolean;
 }
 
+export interface CreateMeetingInput {
+  title: string;
+  description?: string;
+  startsAt: string;
+  durationMin: number;
+  link?: string;
+  remindMinutes: number;
+}
+
 interface ChatContextValue {
   me: ChatUser;
   ready: boolean;
@@ -89,6 +102,23 @@ interface ChatContextValue {
   leaveConversation: (conversationId: string) => Promise<boolean>;
   /** Mark a conversation as on-screen so new messages are auto-read. */
   setViewing: (conversationId: string, viewing: boolean) => void;
+  /** Pinned messages per conversation (loaded on demand). */
+  pins: Record<string, ChatMessageDTO[]>;
+  loadPins: (conversationId: string) => Promise<void>;
+  setMessagePinned: (messageId: string, pinned: boolean) => Promise<void>;
+  toggleReaction: (message: ChatMessageDTO, emoji: string) => Promise<void>;
+  setConversationPinned: (conversationId: string, pinned: boolean) => Promise<void>;
+  markUnreadFrom: (conversationId: string, messageId: string) => Promise<void>;
+  searchMessages: (q: string) => Promise<ChatMessageDTO[]>;
+  /** Ask the open thread to scroll to (and flash) a message. */
+  focusTarget: { conversationId: string; messageId: string; nonce: number } | null;
+  focusMessage: (conversationId: string, messageId: string) => void;
+  createMeeting: (
+    conversationId: string,
+    input: CreateMeetingInput
+  ) => Promise<boolean>;
+  rsvpMeeting: (meeting: ChatMeetingDTO, response: ChatMeetingResponse) => Promise<void>;
+  cancelMeeting: (meeting: ChatMeetingDTO) => Promise<void>;
   /** Poke someone: plays a sound and alert on their side. */
   poke: (userId: string, name?: string, silent?: boolean) => Promise<boolean>;
   /** Poke everyone else in a group chat. */
@@ -118,10 +148,15 @@ const EMPTY_THREAD: ThreadState = {
 };
 
 function sortConversations(list: ChatConversationDTO[]) {
-  return [...list].sort(
-    (a, b) =>
-      new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime()
-  );
+  return [...list].sort((a, b) => {
+    // Pinned conversations first (most recently pinned on top), then by activity.
+    if (a.pinnedAt || b.pinnedAt) {
+      if (!a.pinnedAt) return 1;
+      if (!b.pinnedAt) return -1;
+      return new Date(b.pinnedAt).getTime() - new Date(a.pinnedAt).getTime();
+    }
+    return new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime();
+  });
 }
 
 async function jsonFetch<T>(
@@ -159,6 +194,8 @@ export function ChatProvider({
   const [directory, setDirectory] = useState<ChatUser[]>([]);
   const [bubbleOpen, setBubbleOpen] = useState(false);
   const [pokeSignal, setPokeSignal] = useState(0);
+  const [pins, setPins] = useState<Record<string, ChatMessageDTO[]>>({});
+  const [focusTarget, setFocusTarget] = useState<ChatContextValue["focusTarget"]>(null);
   const pokeRef = useRef<
     (userId: string, name?: string, silent?: boolean) => Promise<boolean>
   >(
@@ -384,6 +421,19 @@ export function ChatProvider({
                 : c
             )
           );
+          setPins((prev) => {
+            const list = prev[msg.conversationId];
+            if (!list) return prev;
+            const without = list.filter((m) => m.id !== msg.id);
+            const next =
+              msg.pinnedAt && !msg.deletedAt
+                ? [msg, ...without].sort(
+                    (a, b) =>
+                      new Date(b.pinnedAt!).getTime() - new Date(a.pinnedAt!).getTime()
+                  )
+                : without;
+            return { ...prev, [msg.conversationId]: next };
+          });
           break;
         }
         case "conversation": {
@@ -470,6 +520,47 @@ export function ChatProvider({
                 ? `${event.from.name} poked everyone in ${event.group.name} 👉`
                 : `${event.from.name} poked you 👉`,
               body: `Open Lakshya to poke ${first} back`,
+            });
+          }
+          break;
+        }
+        case "meeting-reminder": {
+          playReminderSound();
+          const { meeting, phase, conversationTitle } = event;
+          toast.custom(
+            (t) => (
+              <MeetingReminderToast
+                meeting={meeting}
+                phase={phase}
+                conversationTitle={conversationTitle}
+                onOpenChat={() => {
+                  setBubbleConversationId(meeting.conversationId);
+                  setBubbleOpen(true);
+                }}
+                onDismiss={() => toast.dismiss(t)}
+              />
+            ),
+            {
+              id: `meeting-${meeting.id}-${phase}`,
+              duration: phase === "now" ? 30_000 : 15_000,
+              unstyled: true,
+              style: {
+                background: "transparent",
+                border: "none",
+                boxShadow: "none",
+                padding: 0,
+                width: "auto",
+              },
+            }
+          );
+          if (document.hidden) {
+            showDesktopPopoutNotification({
+              id: `meeting-${meeting.id}-${phase}`,
+              title: `📅 ${meeting.title}`,
+              body: phase === "now" ? "Starting now" : "Starting soon",
+              onClick: () => {
+                if (meeting.link) window.open(meeting.link, "_blank", "noopener");
+              },
             });
           }
           break;
@@ -707,6 +798,10 @@ export function ChatProvider({
         deletedAt: null,
         sender: me,
         attachments,
+        reactions: [],
+        pinnedAt: null,
+        pinnedBy: null,
+        meeting: null,
         replyTo: replyTo
           ? {
               id: replyTo.id,
@@ -836,6 +931,145 @@ export function ChatProvider({
     return true;
   }, []);
 
+  const replaceMessage = useCallback(
+    (msg: ChatMessageDTO) => {
+      patchThread(msg.conversationId, (t) => ({
+        ...t,
+        items: t.items.map((m) => (m.id === msg.id ? msg : m)),
+      }));
+    },
+    [patchThread]
+  );
+
+  const loadPins = useCallback(async (conversationId: string) => {
+    const res = await jsonFetch<ChatMessageDTO[]>(
+      `/api/chat/conversations/${conversationId}/pins`
+    );
+    if (res.ok && res.data) setPins((p) => ({ ...p, [conversationId]: res.data! }));
+  }, []);
+
+  const setMessagePinned = useCallback(
+    async (messageId: string, pinned: boolean) => {
+      const res = await jsonFetch<ChatMessageDTO>(`/api/chat/messages/${messageId}/pin`, {
+        method: "POST",
+        body: JSON.stringify({ pinned }),
+      });
+      if (!res.ok) toast.error(res.error || "Couldn't update the pin");
+      else if (res.data) replaceMessage(res.data);
+    },
+    [replaceMessage]
+  );
+
+  const toggleReaction = useCallback(
+    async (message: ChatMessageDTO, emoji: string) => {
+      // Optimistic toggle.
+      const mine = message.reactions.find((r) => r.userId === me.id && r.emoji === emoji);
+      const optimistic: ChatMessageDTO = {
+        ...message,
+        reactions: mine
+          ? message.reactions.filter((r) => r !== mine)
+          : [
+              ...message.reactions,
+              { id: `tmp-${Date.now()}`, emoji, userId: me.id, user: { id: me.id, name: me.name } },
+            ],
+      };
+      replaceMessage(optimistic);
+      const res = await jsonFetch<ChatMessageDTO>(
+        `/api/chat/messages/${message.id}/reactions`,
+        { method: "POST", body: JSON.stringify({ emoji }) }
+      );
+      if (!res.ok) {
+        replaceMessage(message);
+        toast.error(res.error || "Couldn't react");
+      } else if (res.data) replaceMessage(res.data);
+    },
+    [me.id, me.name, replaceMessage]
+  );
+
+  const setConversationPinned = useCallback(
+    async (conversationId: string, pinned: boolean) => {
+      setConversations((prev) =>
+        sortConversations(
+          prev.map((c) =>
+            c.id === conversationId
+              ? { ...c, pinnedAt: pinned ? new Date().toISOString() : null }
+              : c
+          )
+        )
+      );
+      const res = await jsonFetch<ChatConversationDTO>(
+        `/api/chat/conversations/${conversationId}`,
+        { method: "PATCH", body: JSON.stringify({ pinned }) }
+      );
+      if (!res.ok) toast.error(res.error || "Couldn't pin the conversation");
+      else if (res.data) upsertConversation(res.data);
+    },
+    [upsertConversation]
+  );
+
+  const markUnreadFrom = useCallback(
+    async (conversationId: string, messageId: string) => {
+      const res = await jsonFetch<ChatConversationDTO>(
+        `/api/chat/conversations/${conversationId}`,
+        { method: "PATCH", body: JSON.stringify({ markUnreadFromMessageId: messageId }) }
+      );
+      if (!res.ok) toast.error(res.error || "Couldn't mark as unread");
+      else if (res.data) upsertConversation(res.data);
+    },
+    [upsertConversation]
+  );
+
+  const searchMessages = useCallback(async (q: string) => {
+    const res = await jsonFetch<ChatMessageDTO[]>(
+      `/api/chat/search?q=${encodeURIComponent(q)}`
+    );
+    return res.ok && res.data ? res.data : [];
+  }, []);
+
+  const focusMessage = useCallback((conversationId: string, messageId: string) => {
+    setFocusTarget({ conversationId, messageId, nonce: Date.now() });
+  }, []);
+
+  const createMeeting = useCallback(
+    async (conversationId: string, input: CreateMeetingInput) => {
+      const res = await jsonFetch<ChatMessageDTO>(
+        `/api/chat/conversations/${conversationId}/meetings`,
+        { method: "POST", body: JSON.stringify(input) }
+      );
+      if (!res.ok) {
+        toast.error(res.error || "Couldn't schedule the meeting");
+        return false;
+      }
+      toast.success("Meeting scheduled");
+      return true;
+    },
+    []
+  );
+
+  const rsvpMeeting = useCallback(
+    async (meeting: ChatMeetingDTO, response: ChatMeetingResponse) => {
+      const res = await jsonFetch<ChatMessageDTO>(`/api/chat/meetings/${meeting.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ response }),
+      });
+      if (!res.ok) toast.error(res.error || "Couldn't save your response");
+      else if (res.data) replaceMessage(res.data);
+    },
+    [replaceMessage]
+  );
+
+  const cancelMeeting = useCallback(
+    async (meeting: ChatMeetingDTO) => {
+      const res = await jsonFetch<ChatMessageDTO>(`/api/chat/meetings/${meeting.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ cancel: true }),
+      });
+      if (!res.ok) toast.error(res.error || "Couldn't cancel the meeting");
+      else if (res.data) replaceMessage(res.data);
+    },
+    [replaceMessage]
+  );
+
   const poke = useCallback(async (userId: string, name?: string, silent = false) => {
     const res = await jsonFetch("/api/poke", {
       method: "POST",
@@ -918,6 +1152,18 @@ export function ChatProvider({
       updateConversation,
       leaveConversation,
       setViewing,
+      pins,
+      loadPins,
+      setMessagePinned,
+      toggleReaction,
+      setConversationPinned,
+      markUnreadFrom,
+      searchMessages,
+      focusTarget,
+      focusMessage,
+      createMeeting,
+      rsvpMeeting,
+      cancelMeeting,
       poke,
       pokeGroup,
       pokeSignal,
@@ -949,6 +1195,18 @@ export function ChatProvider({
       updateConversation,
       leaveConversation,
       setViewing,
+      pins,
+      loadPins,
+      setMessagePinned,
+      toggleReaction,
+      setConversationPinned,
+      markUnreadFrom,
+      searchMessages,
+      focusTarget,
+      focusMessage,
+      createMeeting,
+      rsvpMeeting,
+      cancelMeeting,
       poke,
       pokeGroup,
       pokeSignal,
