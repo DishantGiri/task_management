@@ -19,6 +19,7 @@ import {
 } from "@/components/icons";
 import { getCurrentUser } from "@/lib/permissions";
 import { getDashboardData } from "@/lib/queries";
+import { getUserWorkStreak } from "@/lib/queries/streak";
 import { prisma } from "@/lib/prisma";
 import {
   cn,
@@ -39,24 +40,27 @@ import {
   TaskStatusDonut,
 } from "@/components/dashboard/dashboard-charts";
 import { RecentActivityCard } from "@/components/dashboard/recent-activity-card";
+import { WorkStreakCard } from "@/components/dashboard/work-streak-card";
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?reauth=1");
 
-  const [data, pendingApprovalCount, qaBypassedCount] = await Promise.all([
-    getDashboardData(user),
-    user.role === "ADMIN"
-      ? prisma.user.count({
-          where: { status: { in: ["PENDING", "INVITED"] } },
-        })
-      : Promise.resolve(0),
-    user.role === "ADMIN"
-      ? prisma.task.count({
-          where: { qaBypassed: true, status: "DONE", parentId: null },
-        })
-      : Promise.resolve(0),
-  ]);
+  const [data, workStreak, pendingApprovalCount, qaBypassedCount] =
+    await Promise.all([
+      getDashboardData(user),
+      getUserWorkStreak(user.id),
+      user.role === "ADMIN"
+        ? prisma.user.count({
+            where: { status: { in: ["PENDING", "INVITED"] } },
+          })
+        : Promise.resolve(0),
+      user.role === "ADMIN"
+        ? prisma.task.count({
+            where: { qaBypassed: true, status: "DONE", parentId: null },
+          })
+        : Promise.resolve(0),
+    ]);
 
   const isAdmin = user.role === "ADMIN";
   const isEmployee = user.role === "EMPLOYEE";
@@ -201,6 +205,9 @@ export default async function DashboardPage() {
           )}
         </div>
       </div>
+
+      {/* Daily Work Streak */}
+      <WorkStreakCard streak={workStreak} />
 
       {/* Compact KPI Strip */}
       <div
