@@ -22,7 +22,9 @@ import {
   Calendar as KCalendar,
   CalendarClock as KCalendarClock,
   CalendarDays as KCalendarDays,
+  ChartArea as KChartArea,
   ChartBar as KChartBar,
+  ChartColumnIncreasing as KChartColumnIncreasing,
   ChartGantt as KChartGantt,
   Check as KCheck,
   Checkbox as KCheckbox,
@@ -43,6 +45,7 @@ import {
   FileText as KFileText,
   Filter as KFilter,
   Flag as KFlag,
+  Flame as KFlame,
   FolderKanban as KFolderKanban,
   GitBranch as KGitBranch,
   Grid as KGrid,
@@ -103,6 +106,7 @@ import {
   Trash as KTrash,
   TriangleAlert as KTriangleAlert,
   Type as KType,
+  Trophy as KTrophy,
   Underline as KUnderline,
   Undo as KUndo,
   Upload as KUpload,
@@ -233,6 +237,10 @@ export const Sun = createLineIcon(KSun, "Sun");
 export const Table2 = createLineIcon(KTable, "Table2");
 export const Tag = createLineIcon(KTag, "Tag");
 export const Trash2 = createLineIcon(KTrash, "Trash2");
+export const Trophy = createLineIcon(KTrophy, "Trophy");
+export const ChartArea = createLineIcon(KChartArea, "ChartArea");
+export const ChartColumn = createLineIcon(KChartColumnIncreasing, "ChartColumn");
+export const Flame = createLineIcon(KFlame, "Flame");
 export const Upload = createLineIcon(KUpload, "Upload");
 export const User = createLineIcon(KUser, "User");
 export const UserCheck = createLineIcon(KUserCheck, "UserCheck");

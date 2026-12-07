@@ -477,9 +477,9 @@ export const getDashboardData = cache(async (user: SessionUser) => {
     (t) => t.status !== "DONE" && t.dueDate && t.dueDate < todayStart
   ).length;
 
-  // Build 7-day completion & creation trend from real DB timestamps
-  const trendData = Array.from({ length: 7 }).map((_, i) => {
-    const day = subDays(todayStart, 6 - i);
+  // Build 14-day (and 7-day slice) completion & creation trend from real DB timestamps
+  const trend14Days = Array.from({ length: 14 }).map((_, i) => {
+    const day = subDays(todayStart, 13 - i);
     const nextDay = new Date(day.getTime() + 24 * 60 * 60 * 1000);
     const completed = allTopTasks.filter(
       (t) => t.completedAt && t.completedAt >= day && t.completedAt < nextDay
@@ -493,6 +493,46 @@ export const getDashboardData = cache(async (user: SessionUser) => {
       created,
     };
   });
+  const trendData = trend14Days.slice(-7);
+
+  const priorityDistribution = [
+    {
+      name: "Urgent",
+      value: allTopTasks.filter(
+        (t) => t.priority === "MAYDAY" || t.priority === "URGENT"
+      ).length,
+      open: allTopTasks.filter(
+        (t) =>
+          t.status !== "DONE" &&
+          (t.priority === "MAYDAY" || t.priority === "URGENT")
+      ).length,
+      color: "#EF4444",
+    },
+    {
+      name: "High",
+      value: allTopTasks.filter((t) => t.priority === "HIGH").length,
+      open: allTopTasks.filter(
+        (t) => t.status !== "DONE" && t.priority === "HIGH"
+      ).length,
+      color: "#E29763",
+    },
+    {
+      name: "Medium",
+      value: allTopTasks.filter((t) => t.priority === "MEDIUM").length,
+      open: allTopTasks.filter(
+        (t) => t.status !== "DONE" && t.priority === "MEDIUM"
+      ).length,
+      color: "#3B82F6",
+    },
+    {
+      name: "Low",
+      value: allTopTasks.filter((t) => t.priority === "LOW").length,
+      open: allTopTasks.filter(
+        (t) => t.status !== "DONE" && t.priority === "LOW"
+      ).length,
+      color: "#94A3B8",
+    },
+  ];
 
   const statusDistribution = [
     {
@@ -567,7 +607,9 @@ export const getDashboardData = cache(async (user: SessionUser) => {
     })),
     workload: workload.slice(0, 7),
     trendData,
+    trend14Days,
     statusDistribution,
+    priorityDistribution,
   };
     }
   );
