@@ -6,8 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
   Bell,
-  BellOff,
-  BellRing,
   BookmarkCheck,
   Building2,
   Calendar,
@@ -33,15 +31,11 @@ import {
 import { cn, formatRelativeTime } from "@/lib/utils";
 import { toast } from "sonner";
 import {
-  type DesktopPermissionState,
   getDesktopNotificationPermission,
   isDesktopNotifyEnabled,
   playNotificationChime,
   registerWebPushSubscription,
-  requestDesktopNotificationPermission,
-  setDesktopNotifyEnabled,
   showDesktopPopoutNotification,
-  unregisterWebPushSubscription,
 } from "@/lib/notifications/desktop-notify";
 import type { SessionUser } from "@/lib/permissions";
 import type { ProjectSummary, TagSummary, UserSummary } from "@/types";
@@ -210,13 +204,10 @@ export function AppShell({
       );
   }, []);
 
-  // Notifications state with near-real-time polling + OS desktop popouts
+  // Notifications state with near-real-time SSE + OS desktop popouts
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [desktopPerm, setDesktopPerm] =
-    useState<DesktopPermissionState>("default");
-  const [desktopEnabled, setDesktopEnabled] = useState(true);
   const seenNotifIdsRef = useRef<Set<string> | null>(null);
   const baseTitleRef = useRef<string>("");
 
@@ -229,8 +220,6 @@ export function AppShell({
   useEffect(() => {
     const perm = getDesktopNotificationPermission();
     const enabled = isDesktopNotifyEnabled();
-    setDesktopPerm(perm);
-    setDesktopEnabled(enabled);
     if (perm === "granted" && enabled) {
       void registerWebPushSubscription();
     }
@@ -394,38 +383,6 @@ export function AppShell({
       document.removeEventListener("visibilitychange", onFocusOrVisible);
     };
   }, [fetchNotifications, router]);
-
-  const handleEnableDesktopPopouts = async () => {
-    const perm = await requestDesktopNotificationPermission();
-    setDesktopPerm(perm);
-    if (perm === "granted") {
-      setDesktopEnabled(true);
-      await registerWebPushSubscription();
-      showDesktopPopoutNotification({
-        id: `welcome-${Date.now()}`,
-        title: "Desktop popouts enabled",
-        body: "You will now receive Lakshya notifications even when the browser is minimized or closed.",
-      });
-      toast.success("Desktop popout & background push enabled");
-    } else if (perm === "denied") {
-      toast.error(
-        "Browser blocked notifications. Enable them in your browser site settings."
-      );
-    }
-  };
-
-  const handleToggleDesktopPopouts = async () => {
-    const next = !desktopEnabled;
-    setDesktopEnabled(next);
-    setDesktopNotifyEnabled(next);
-    if (next) {
-      await registerWebPushSubscription();
-      toast.success("Desktop popout notifications turned on");
-    } else {
-      await unregisterWebPushSubscription();
-      toast.success("Desktop popouts muted");
-    }
-  };
 
   // Instant sync when notifications are read on the /inbox page
   useEffect(() => {
@@ -1004,68 +961,6 @@ export function AppShell({
                     </button>
                   )}
                 </div>
-
-                {/* Desktop Popout Notifications Controls */}
-                {desktopPerm !== "unsupported" && (
-                  <div className="flex items-center justify-between gap-2 border-b border-[#EAECF0] bg-[#F7F8FA] px-3.5 py-2 text-[11px]">
-                    {desktopPerm === "default" ? (
-                      <>
-                        <span className="inline-flex items-center gap-1.5 text-[#525866]">
-                          <BellRing className="h-3.5 w-3.5 text-[#635BDB] shrink-0" />
-                          Popout alerts when minimized
-                        </span>
-                        <button
-                          type="button"
-                          onClick={handleEnableDesktopPopouts}
-                          className="rounded-md bg-[#635BDB] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#5148C9] shrink-0"
-                        >
-                          Enable
-                        </button>
-                      </>
-                    ) : desktopPerm === "granted" ? (
-                      <>
-                        <span className="inline-flex items-center gap-1.5 text-[#525866]">
-                          {desktopEnabled ? (
-                            <BellRing className="h-3.5 w-3.5 text-[#16A34A] shrink-0" />
-                          ) : (
-                            <BellOff className="h-3.5 w-3.5 text-[#9CA3AF] shrink-0" />
-                          )}
-                          Desktop popouts {desktopEnabled ? "on" : "muted"}
-                        </span>
-                        <div className="flex items-center gap-2 shrink-0">
-                          {desktopEnabled && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                playNotificationChime();
-                                showDesktopPopoutNotification({
-                                  id: `test-${Date.now()}`,
-                                  title: "Lakshya Popout Test",
-                                  body: "Desktop notifications are working — you'll see alerts even when minimized.",
-                                });
-                              }}
-                              className="font-medium text-[#635BDB] hover:text-[#5148C9]"
-                            >
-                              Test
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={handleToggleDesktopPopouts}
-                            className="font-medium text-[#737987] hover:text-[#20232B]"
-                          >
-                            {desktopEnabled ? "Mute" : "Turn on"}
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 text-[#737987]">
-                        <BellOff className="h-3.5 w-3.5 text-[#9CA3AF] shrink-0" />
-                        Desktop popouts blocked in browser site settings
-                      </span>
-                    )}
-                  </div>
-                )}
 
                 <div className="max-h-[340px] overflow-y-auto divide-y divide-[#EAECF0]">
                   {notifications.length === 0 ? (

@@ -24,6 +24,9 @@ export function setDesktopNotifyEnabled(enabled: boolean): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(DESKTOP_NOTIFY_PREF_KEY, enabled ? "on" : "off");
+    window.dispatchEvent(
+      new CustomEvent("lakshya:desktop-notify-changed", { detail: { enabled } })
+    );
   } catch {
     // ignore storage errors
   }
@@ -51,7 +54,7 @@ let cachedNotificationAudio: HTMLAudioElement | null = null;
  * Silently no-ops if browser autoplay policy blocks audio before user interaction.
  */
 export function playNotificationChime(): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !isDesktopNotifyEnabled()) return;
   try {
     if (!cachedNotificationAudio) {
       cachedNotificationAudio = new Audio("/notification.mp3");

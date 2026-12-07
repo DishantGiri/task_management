@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  Bell,
+  BellOff,
+  BellRing,
   Building2,
   Check,
   KeyRound,
@@ -19,6 +22,15 @@ import {
 import { toast } from "sonner";
 import type { SessionUser } from "@/lib/permissions";
 import {
+  type DesktopPermissionState,
+  getDesktopNotificationPermission,
+  isDesktopNotifyEnabled,
+  registerWebPushSubscription,
+  requestDesktopNotificationPermission,
+  setDesktopNotifyEnabled,
+  unregisterWebPushSubscription,
+} from "@/lib/notifications/desktop-notify";
+import {
   changePasswordAction,
   createDepartmentAction,
   createTagAction,
@@ -30,6 +42,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RoleBadge } from "@/components/shared/badges";
@@ -68,6 +81,42 @@ export function SettingsClient({
   const [tagName, setTagName] = useState("");
   const [tagColor, setTagColor] = useState("#635BDB");
   const [savingTag, setSavingTag] = useState(false);
+
+  // Notification preferences
+  const [desktopPerm, setDesktopPerm] =
+    useState<DesktopPermissionState>("default");
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+
+  useEffect(() => {
+    setDesktopPerm(getDesktopNotificationPermission());
+    setNotificationsEnabled(isDesktopNotifyEnabled());
+  }, []);
+
+  const handleToggleNotifications = async (checked: boolean) => {
+    if (checked && desktopPerm === "default") {
+      const perm = await requestDesktopNotificationPermission();
+      setDesktopPerm(perm);
+      if (perm === "denied") {
+        setNotificationsEnabled(false);
+        setDesktopNotifyEnabled(false);
+        toast.error(
+          "Browser blocked notifications. Enable them in your browser site settings."
+        );
+        return;
+      }
+    }
+
+    setNotificationsEnabled(checked);
+    setDesktopNotifyEnabled(checked);
+
+    if (checked) {
+      await registerWebPushSubscription();
+      toast.success("Notifications unmuted");
+    } else {
+      await unregisterWebPushSubscription();
+      toast.success("Notifications muted");
+    }
+  };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,6 +240,10 @@ export function SettingsClient({
             <User className="h-3.5 w-3.5" />
             Profile
           </TabsTrigger>
+          <TabsTrigger value="notifications" className="gap-1.5">
+            <Bell className="h-3.5 w-3.5" />
+            Notifications
+          </TabsTrigger>
           <TabsTrigger value="security" className="gap-1.5">
             <KeyRound className="h-3.5 w-3.5" />
             Security
@@ -208,6 +261,63 @@ export function SettingsClient({
             </TabsTrigger>
           )}
         </TabsList>
+
+        <TabsContent value="notifications">
+          <Card>
+            <CardHeader>
+              <CardTitle>Notification Preferences</CardTitle>
+              <CardDescription>
+                Control desktop popout alerts and notification sounds for this
+                browser.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {desktopPerm === "unsupported" ? (
+                <div className="rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-4 text-xs text-[#737987]">
+                  Your browser does not support desktop push notifications.
+                  In-app notifications in your Inbox will still work normally.
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-4 rounded-lg border border-[#EAECF0] bg-[#FAFBFC] p-4">
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={
+                        notificationsEnabled && desktopPerm !== "denied"
+                          ? "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F0EFFF] text-[#635BDB]"
+                          : "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#9CA3AF]"
+                      }
+                    >
+                      {notificationsEnabled && desktopPerm !== "denied" ? (
+                        <BellRing className="h-4 w-4" />
+                      ) : (
+                        <BellOff className="h-4 w-4" />
+                      )}
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold text-[#20232B]">
+                        Desktop Popouts &amp; Sound
+                      </p>
+                      <p className="text-xs text-[#737987] mt-0.5">
+                        {desktopPerm === "denied"
+                          ? "Notifications are blocked in your browser site settings. Allow notifications for this site to unmute."
+                          : notificationsEnabled
+                          ? "Active — you will receive popout alerts and sound even when the browser is minimized."
+                          : "Muted — desktop popouts and notification sounds are paused on this device."}
+                      </p>
+                    </div>
+                  </div>
+
+                  <Switch
+                    checked={notificationsEnabled && desktopPerm !== "denied"}
+                    disabled={desktopPerm === "denied"}
+                    onCheckedChange={handleToggleNotifications}
+                    aria-label="Toggle notifications"
+                  />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         <TabsContent value="profile">
           <Card>

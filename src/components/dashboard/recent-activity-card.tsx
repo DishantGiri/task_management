@@ -80,7 +80,7 @@ export function RecentActivityCard({
   title = "Recent Activity",
   subtitle = "Latest updates across projects and tasks",
   showProjectFilter = true,
-  pageSize = 8,
+  pageSize = 5,
   className,
 }: {
   activities: ActivityFeedItem[];
@@ -291,20 +291,20 @@ export function RecentActivityCard({
               {paginated.map((act) => (
                 <div
                   key={act.id}
-                  className="flex items-start gap-3 px-5 py-3 hover:bg-[#F7F8FA]/60 transition-colors"
+                  className="flex items-start gap-2.5 px-5 py-2 hover:bg-[#F7F8FA]/60 transition-colors"
                 >
                   <UserAvatar
                     name={act.actor.name}
                     avatarUrl={act.actor.avatarUrl}
-                    size="sm"
+                    size="xs"
                     className="mt-0.5 shrink-0"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="text-[12.5px] text-[#20232B] leading-snug break-words [overflow-wrap:anywhere]">
+                    <p className="text-[12px] text-[#20232B] leading-snug line-clamp-2 break-words [overflow-wrap:anywhere]">
                       <span className="font-medium">{act.actor.name}</span>{" "}
                       <span className="text-[#525866]">{act.description}</span>
                     </p>
-                    <div className="mt-1 flex items-center gap-2 text-[11px] text-[#9CA3AF]">
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-[#9CA3AF]">
                       <span>{formatRelativeTime(act.createdAt)}</span>
                       {act.project && (
                         <>
