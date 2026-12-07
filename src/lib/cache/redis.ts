@@ -160,5 +160,8 @@ export async function invalidateWorkspaceCache(): Promise<void> {
 export async function invalidatePersonalTasksCache(
   userId: string
 ): Promise<void> {
-  await invalidateCachePrefix(`meridian:personal:${userId}`);
+  await Promise.all([
+    invalidateCachePrefix(`meridian:personal:v2:${userId}`),
+    invalidateCachePrefix(`meridian:personal:${userId}`),
+  ]);
 }

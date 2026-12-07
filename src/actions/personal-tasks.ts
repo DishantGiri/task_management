@@ -140,6 +140,7 @@ export async function updatePersonalTaskAction(values: unknown) {
         ...updated,
         checklist: parseChecklist(updated.checklist),
         dueDate: updated.dueDate?.toISOString() ?? null,
+        reminderAt: updated.reminderAt?.toISOString() ?? null,
         completedAt: updated.completedAt?.toISOString() ?? null,
         createdAt: updated.createdAt.toISOString(),
         updatedAt: updated.updatedAt.toISOString(),
