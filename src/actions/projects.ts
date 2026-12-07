@@ -202,6 +202,76 @@ export async function updateProjectAction(values: unknown) {
   }
 }
 
+export async function setProjectArchiveStatusAction(
+  projectId: string,
+  archive: boolean
+) {
+  try {
+    const user = await requireAuth();
+    const allowed = await canManageProject(user, projectId);
+    if (!allowed) {
+      return {
+        error: "You do not have permission to archive or restore this project.",
+      };
+    }
+
+    const existing = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        description: true,
+        color: true,
+        status: true,
+      },
+    });
+    if (!existing) return { error: "Project not found." };
+
+    if (archive && existing.status !== "COMPLETED") {
+      return {
+        error: "Only completed projects can be moved to Archive.",
+      };
+    }
+
+    const nextStatus = archive ? "ARCHIVED" : "COMPLETED";
+
+    await prisma.project.update({
+      where: { id: projectId },
+      data: { status: nextStatus },
+    });
+
+    await createActivityLog({
+      action: archive ? "PROJECT_ARCHIVED" : "PROJECT_RESTORED",
+      entityType: "PROJECT",
+      entityId: existing.id,
+      description: archive
+        ? `archived completed project ${existing.name}`
+        : `restored project ${existing.name} from archive`,
+      actorId: user.id,
+      projectId: existing.id,
+    });
+
+    await invalidateWorkspaceCache();
+    void indexProjectToElastic({
+      id: existing.id,
+      code: existing.code,
+      name: existing.name,
+      description: existing.description,
+      color: existing.color,
+      status: nextStatus,
+    }).catch(() => {});
+
+    revalidatePath("/projects");
+    revalidatePath(`/projects/${existing.id}`);
+    revalidatePath("/dashboard");
+    revalidatePath("/reports");
+    return { success: true, status: nextStatus };
+  } catch {
+    return { error: "Failed to update project archive status." };
+  }
+}
+
 export async function deleteProjectAction(projectId: string) {
   try {
     const user = await requireAuth();

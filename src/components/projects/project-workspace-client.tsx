@@ -20,6 +20,7 @@ import {
   UserPlus,
   Users,
 } from "@/components/icons";
+import { Archive, ArchiveRestore } from "lucide-react";
 import { toast } from "sonner";
 import type { ProjectMemberRole, Role } from "@prisma/client";
 import type {
@@ -35,6 +36,7 @@ import {
   addProjectMemberAction,
   addProjectMembersBatchAction,
   removeProjectMemberAction,
+  setProjectArchiveStatusAction,
 } from "@/actions/projects";
 import { cn, formatRelativeTime, formatShortDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -104,6 +106,7 @@ export function ProjectWorkspaceClient({
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [selectedRole, setSelectedRole] = useState<ProjectMemberRole>("MEMBER");
   const [addingMember, setAddingMember] = useState(false);
+  const [archiving, setArchiving] = useState(false);
 
   // Current members filter & search state
   const [existingSearch, setExistingSearch] = useState("");
@@ -227,6 +230,22 @@ export function ProjectWorkspaceClient({
     router.refresh();
   };
 
+  const handleToggleArchive = async (archive: boolean) => {
+    setArchiving(true);
+    const res = await setProjectArchiveStatusAction(project.id, archive);
+    setArchiving(false);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success(
+      archive
+        ? `"${project.name}" moved to Archive`
+        : `"${project.name}" restored from Archive`
+    );
+    router.refresh();
+  };
+
   return (
     <div className="space-y-5">
       {/* Breadcrumb */}
@@ -292,14 +311,46 @@ export function ProjectWorkspaceClient({
           {/* Right Progress & Actions */}
           <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0 min-w-[200px]">
             {canManage && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setEditOpen(true)}
-              >
-                <Pencil className="h-3.5 w-3.5" />
-                Edit Project
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {project.status === "COMPLETED" && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={archiving}
+                    onClick={() => handleToggleArchive(true)}
+                  >
+                    {archiving ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Archive className="h-3.5 w-3.5" />
+                    )}
+                    Archive Project
+                  </Button>
+                )}
+                {project.status === "ARCHIVED" && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={archiving}
+                    onClick={() => handleToggleArchive(false)}
+                  >
+                    {archiving ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <ArchiveRestore className="h-3.5 w-3.5" />
+                    )}
+                    Restore Project
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setEditOpen(true)}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit Project
+                </Button>
+              </div>
             )}
             <div className="w-full sm:w-52">
               <div className="flex items-center justify-between text-xs mb-1">
@@ -314,6 +365,56 @@ export function ProjectWorkspaceClient({
             </div>
           </div>
         </div>
+
+        {/* Completed -> Archive Prompt Banner */}
+        {canManage && project.status === "COMPLETED" && (
+          <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/70 dark:border-emerald-500/25 dark:bg-emerald-950/30 px-4 py-2.5 text-xs">
+            <span className="text-emerald-900 dark:text-emerald-200">
+              This project is marked <strong>Completed</strong>. Keep it in{" "}
+              <strong>Archive</strong> to keep your active projects list clean.
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={archiving}
+              onClick={() => handleToggleArchive(true)}
+              className="h-7 shrink-0 border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-950/60 dark:text-emerald-200"
+            >
+              {archiving ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Archive className="h-3.5 w-3.5" />
+              )}
+              Move to Archive
+            </Button>
+          </div>
+        )}
+
+        {/* Archived Notice Banner */}
+        {project.status === "ARCHIVED" && (
+          <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#EAECF0] bg-[#F7F8FA] dark:border-white/[0.08] dark:bg-[#111318] px-4 py-2.5 text-xs">
+            <span className="inline-flex items-center gap-2 text-[#525866] dark:text-[#A8B0BE]">
+              <Archive className="h-3.5 w-3.5 shrink-0 text-[#737987]" />
+              This project is stored in <strong>Archive</strong> for reference.
+            </span>
+            {canManage && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={archiving}
+                onClick={() => handleToggleArchive(false)}
+                className="h-7 shrink-0"
+              >
+                {archiving ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <ArchiveRestore className="h-3.5 w-3.5" />
+                )}
+                Restore from Archive
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Workspace Tabs */}

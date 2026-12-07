@@ -13,10 +13,14 @@ import {
   Search,
   Trash2,
 } from "@/components/icons";
+import { Archive, ArchiveRestore } from "lucide-react";
 import { toast } from "sonner";
 import type { Role } from "@prisma/client";
 import type { ProjectListItem, UserSummary } from "@/types";
-import { deleteProjectAction } from "@/actions/projects";
+import {
+  deleteProjectAction,
+  setProjectArchiveStatusAction,
+} from "@/actions/projects";
 import { formatShortDate } from "@/lib/utils";
 import { matchesPhoneticQuery } from "@/lib/search/phonetic";
 import { Button } from "@/components/ui/button";
@@ -66,6 +70,7 @@ export function ProjectsListClient({
 }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
+  const [archiveTab, setArchiveTab] = useState<"active" | "archived">("active");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [priorityFilter, setPriorityFilter] = useState("ALL");
   const [page, setPage] = useState(1);
@@ -79,10 +84,24 @@ export function ProjectsListClient({
   const canCreate =
     currentUserRole === "ADMIN" || currentUserRole === "MANAGER";
 
+  const activeProjectsCount = useMemo(
+    () => projects.filter((p) => p.status !== "ARCHIVED").length,
+    [projects]
+  );
+  const archivedProjectsCount = useMemo(
+    () => projects.filter((p) => p.status === "ARCHIVED").length,
+    [projects]
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return projects.filter((p) => {
-      if (statusFilter !== "ALL" && p.status !== statusFilter) return false;
+      if (archiveTab === "archived") {
+        if (p.status !== "ARCHIVED") return false;
+      } else {
+        if (p.status === "ARCHIVED") return false;
+        if (statusFilter !== "ALL" && p.status !== statusFilter) return false;
+      }
       if (priorityFilter !== "ALL" && p.priority !== priorityFilter)
         return false;
       if (
@@ -93,7 +112,7 @@ export function ProjectsListClient({
       }
       return true;
     });
-  }, [projects, search, statusFilter, priorityFilter]);
+  }, [projects, search, archiveTab, statusFilter, priorityFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -111,6 +130,23 @@ export function ProjectsListClient({
     }
     toast.success(`Project "${deletingProject.name}" deleted`);
     setDeletingProject(null);
+    router.refresh();
+  };
+
+  const handleToggleArchive = async (
+    project: ProjectListItem,
+    archive: boolean
+  ) => {
+    const res = await setProjectArchiveStatusAction(project.id, archive);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success(
+      archive
+        ? `"${project.name}" moved to Archive`
+        : `"${project.name}" restored from Archive`
+    );
     router.refresh();
   };
 
@@ -143,6 +179,39 @@ export function ProjectsListClient({
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2.5">
+        {/* Active vs Archived Toggle */}
+        <div className="inline-flex items-center rounded-full border border-[#EAECF0] bg-[#F7F8FA] p-0.5 dark:border-white/[0.08] dark:bg-[#111318]">
+          <button
+            type="button"
+            onClick={() => {
+              setArchiveTab("active");
+              setPage(1);
+            }}
+            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+              archiveTab === "active"
+                ? "bg-white text-[#9E4F1E] shadow-xs dark:bg-[#2A1E17] dark:text-[#E29763]"
+                : "text-[#737987] hover:text-[#20232B] dark:text-[#9CA3AF] dark:hover:text-[#F4F6FA]"
+            }`}
+          >
+            Projects ({activeProjectsCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setArchiveTab("archived");
+              setPage(1);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+              archiveTab === "archived"
+                ? "bg-white text-[#9E4F1E] shadow-xs dark:bg-[#2A1E17] dark:text-[#E29763]"
+                : "text-[#737987] hover:text-[#20232B] dark:text-[#9CA3AF] dark:hover:text-[#F4F6FA]"
+            }`}
+          >
+            <Archive className="h-3 w-3" />
+            Archived ({archivedProjectsCount})
+          </button>
+        </div>
+
         <div className="relative flex-1 min-w-[220px] max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#647082]" />
           <input
@@ -154,19 +223,20 @@ export function ProjectsListClient({
           />
         </div>
 
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-9 w-[148px] text-xs">
-            <SelectValue placeholder="All Statuses" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All Statuses</SelectItem>
-            <SelectItem value="ACTIVE">Active</SelectItem>
-            <SelectItem value="PLANNING">Planning</SelectItem>
-            <SelectItem value="ON_HOLD">On Hold</SelectItem>
-            <SelectItem value="COMPLETED">Completed</SelectItem>
-            <SelectItem value="ARCHIVED">Archived</SelectItem>
-          </SelectContent>
-        </Select>
+        {archiveTab === "active" && (
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="h-9 w-[148px] text-xs">
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All Statuses</SelectItem>
+              <SelectItem value="ACTIVE">Active</SelectItem>
+              <SelectItem value="PLANNING">Planning</SelectItem>
+              <SelectItem value="ON_HOLD">On Hold</SelectItem>
+              <SelectItem value="COMPLETED">Completed</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
 
         <Select value={priorityFilter} onValueChange={setPriorityFilter}>
           <SelectTrigger className="h-9 w-[148px] text-xs">
@@ -257,6 +327,22 @@ export function ProjectsListClient({
                           <Pencil className="h-3.5 w-3.5 text-[#737987]" />
                           Edit Project
                         </DropdownMenuItem>
+                        {project.status === "COMPLETED" && (
+                          <DropdownMenuItem
+                            onClick={() => handleToggleArchive(project, true)}
+                          >
+                            <Archive className="h-3.5 w-3.5 text-[#737987]" />
+                            Move to Archive
+                          </DropdownMenuItem>
+                        )}
+                        {project.status === "ARCHIVED" && (
+                          <DropdownMenuItem
+                            onClick={() => handleToggleArchive(project, false)}
+                          >
+                            <ArchiveRestore className="h-3.5 w-3.5 text-[#737987]" />
+                            Restore from Archive
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem
                           className="text-red-600 focus:text-red-600 focus:bg-red-50"
                           onClick={() => setDeletingProject(project)}
