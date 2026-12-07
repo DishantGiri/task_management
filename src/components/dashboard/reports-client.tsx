@@ -2,21 +2,37 @@
 
 import { useMemo, useState } from "react";
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { Filter, RotateCcw } from "lucide-react";
-import { Download, FileText } from "@/components/icons";
+import {
+  ChartArea,
+  ChartColumn,
+  Download,
+  FileText,
+  RotateCcw,
+  SlidersHorizontal,
+  X,
+} from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -24,6 +40,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { UserAvatar } from "@/components/ui/avatar";
 import { ProjectStatusBadge } from "@/components/shared/badges";
 import type { Priority, ProjectStatus, TaskStatus } from "@prisma/client";
 
@@ -51,6 +68,7 @@ export interface ReportUserRecord {
   id: string;
   name: string;
   departmentId: string | null;
+  avatarUrl?: string | null;
 }
 
 export interface ReportDepartmentRecord {
@@ -70,11 +88,62 @@ type StatusFilter = "ALL" | TaskStatus | "OVERDUE";
 
 const DATE_RANGE_OPTIONS: { value: DateRangeFilter; label: string }[] = [
   { value: "ALL", label: "All Time" },
-  { value: "7D", label: "7 Days" },
-  { value: "30D", label: "30 Days" },
-  { value: "90D", label: "90 Days" },
-  { value: "THIS_MONTH", label: "This Month" },
+  { value: "7D", label: "7D" },
+  { value: "30D", label: "30D" },
+  { value: "90D", label: "90D" },
+  { value: "THIS_MONTH", label: "Month" },
 ];
+
+interface TooltipPayloadEntry {
+  name?: string;
+  value?: number;
+  color?: string;
+}
+
+function GlassReportTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: TooltipPayloadEntry[];
+  label?: string;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+
+  return (
+    <div className="dm-card min-w-[146px] rounded-2xl border border-[#D5DCE6] bg-white/95 px-3.5 py-2.5 text-xs shadow-lg backdrop-blur-md dark:border-white/[0.10] dark:bg-[#14161B]/95">
+      {label && (
+        <p className="mb-1.5 text-[11px] font-semibold text-[#20232B] dark:text-[#F1F3F7]">
+          {label}
+        </p>
+      )}
+      <div className="space-y-1">
+        {payload.map((entry, idx) => (
+          <div
+            key={idx}
+            className="flex items-center justify-between gap-4 text-[11.5px]"
+          >
+            <span className="flex items-center gap-2 text-[#525866] dark:text-[#9CA3B2]">
+              <span
+                className="h-2.5 w-1 rounded-full"
+                style={{ backgroundColor: entry.color || "#E29763" }}
+              />
+              {entry.name}
+            </span>
+            <span className="font-semibold tabular-nums text-[#20232B] dark:text-[#F4F6FA]">
+              {entry.value ?? 0}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function formatShortDay(d: Date): string {
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
 
 export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
   const [dateRange, setDateRange] = useState<DateRangeFilter>("ALL");
@@ -84,14 +153,24 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
   const [priority, setPriority] = useState<string>("ALL");
   const [status, setStatus] = useState<StatusFilter>("ALL");
 
-  const activeFilterCount = [
-    dateRange !== "ALL",
+  // Interactive chart toggles
+  const [velocityMode, setVelocityMode] = useState<"area" | "bar">("area");
+  const [breakdownTab, setBreakdownTab] = useState<"stages" | "priority">(
+    "stages"
+  );
+  const [workloadMode, setWorkloadMode] = useState<"bars" | "chart">("bars");
+  const [hoveredStage, setHoveredStage] = useState<string | null>(null);
+
+  const dimensionFilterCount = [
     projectId !== "ALL",
     departmentId !== "ALL",
     employeeId !== "ALL",
     priority !== "ALL",
     status !== "ALL",
   ].filter(Boolean).length;
+
+  const activeFilterCount =
+    dimensionFilterCount + (dateRange !== "ALL" ? 1 : 0);
 
   const resetFilters = () => {
     setDateRange("ALL");
@@ -116,6 +195,14 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
     return map;
   }, [dataset.users]);
 
+  const departmentNameMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const d of dataset.departments) {
+      map.set(d.id, d.name);
+    }
+    return map;
+  }, [dataset.departments]);
+
   const data = useMemo(() => {
     const now = new Date();
     const todayStart = new Date(
@@ -136,7 +223,8 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
     }
 
     const isOverdue = (t: ReportTaskRecord) =>
-      t.status !== "DONE" && Boolean(t.dueDate && new Date(t.dueDate) < todayStart);
+      t.status !== "DONE" &&
+      Boolean(t.dueDate && new Date(t.dueDate) < todayStart);
 
     const filteredTasks = dataset.tasks.filter((t) => {
       if (projectId !== "ALL" && t.projectId !== projectId) return false;
@@ -167,7 +255,9 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
     });
 
     const totalTasks = filteredTasks.length;
-    const completedTasks = filteredTasks.filter((t) => t.status === "DONE").length;
+    const completedTasks = filteredTasks.filter(
+      (t) => t.status === "DONE"
+    ).length;
     const overdueTasks = filteredTasks.filter(isOverdue).length;
 
     const completedWithDue = filteredTasks.filter(
@@ -183,36 +273,123 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
         ? 100
         : 0;
 
+    // Velocity trend series derived from filtered tasks
+    const bucketCount =
+      dateRange === "7D" ? 7 : dateRange === "90D" ? 12 : 14;
+    const stepDays =
+      dateRange === "7D"
+        ? 1
+        : dateRange === "30D" || dateRange === "THIS_MONTH"
+        ? 2
+        : dateRange === "90D"
+        ? 7
+        : 1;
+
+    const velocitySeries = Array.from({ length: bucketCount }).map((_, idx) => {
+      const endOffset = (bucketCount - 1 - idx) * stepDays;
+      const bucketEnd = new Date(
+        todayStart.getTime() - (endOffset - 1) * 86_400_000
+      );
+      const bucketStart = new Date(
+        bucketEnd.getTime() - stepDays * 86_400_000
+      );
+
+      let created = 0;
+      let completed = 0;
+      for (const t of filteredTasks) {
+        const cAt = new Date(t.createdAt);
+        if (cAt >= bucketStart && cAt < bucketEnd) created += 1;
+        if (t.completedAt) {
+          const dAt = new Date(t.completedAt);
+          if (dAt >= bucketStart && dAt < bucketEnd) completed += 1;
+        }
+      }
+
+      return {
+        label: formatShortDay(bucketStart),
+        created,
+        completed,
+      };
+    });
+
+    const velocityCreatedTotal = velocitySeries.reduce(
+      (s, b) => s + b.created,
+      0
+    );
+    const velocityCompletedTotal = velocitySeries.reduce(
+      (s, b) => s + b.completed,
+      0
+    );
+
+    const statusBreakdown = [
+      {
+        name: "To Do",
+        value: filteredTasks.filter((t) => t.status === "TODO").length,
+        color: "#94A3B8",
+      },
+      {
+        name: "In Progress",
+        value: filteredTasks.filter((t) => t.status === "IN_PROGRESS").length,
+        color: "#3B82F6",
+      },
+      {
+        name: "In Review",
+        value: filteredTasks.filter((t) => t.status === "IN_REVIEW").length,
+        color: "#F59E0B",
+      },
+      {
+        name: "Done",
+        value: completedTasks,
+        color: "#22C55E",
+      },
+    ];
+
     const priorityBreakdown = [
       {
         name: "Mayday",
         count: filteredTasks.filter((t) => t.priority === "MAYDAY").length,
+        open: filteredTasks.filter(
+          (t) => t.priority === "MAYDAY" && t.status !== "DONE"
+        ).length,
         color: "#B91C1C",
       },
       {
         name: "Urgent",
         count: filteredTasks.filter((t) => t.priority === "URGENT").length,
+        open: filteredTasks.filter(
+          (t) => t.priority === "URGENT" && t.status !== "DONE"
+        ).length,
         color: "#EF4444",
       },
       {
         name: "High",
         count: filteredTasks.filter((t) => t.priority === "HIGH").length,
-        color: "#F59E0B",
+        open: filteredTasks.filter(
+          (t) => t.priority === "HIGH" && t.status !== "DONE"
+        ).length,
+        color: "#E29763",
       },
       {
         name: "Medium",
         count: filteredTasks.filter((t) => t.priority === "MEDIUM").length,
+        open: filteredTasks.filter(
+          (t) => t.priority === "MEDIUM" && t.status !== "DONE"
+        ).length,
         color: "#3B82F6",
       },
       {
         name: "Low",
         count: filteredTasks.filter((t) => t.priority === "LOW").length,
+        open: filteredTasks.filter(
+          (t) => t.priority === "LOW" && t.status !== "DONE"
+        ).length,
         color: "#94A3B8",
       },
     ];
 
     const filteredUsers = dataset.users.filter((u) => {
-      if (departmentId !== "ALL" && u.departmentId !== departmentId) return false;
+      if (departmentId !== "ALL" && u.departmentId !== departmentId)
+        return false;
       if (employeeId !== "ALL" && u.id !== employeeId) return false;
       return true;
     });
@@ -227,6 +404,10 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
           id: u.id,
           name: u.name.split(" ")[0],
           fullName: u.name,
+          avatarUrl: u.avatarUrl ?? null,
+          department:
+            (u.departmentId && departmentNameMap.get(u.departmentId)) ||
+            "General",
           total: userTasks.length,
           active,
           completed,
@@ -289,6 +470,10 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
         totalProjects: filteredProjects.length,
         activeEmployees: filteredUsers.length,
       },
+      velocitySeries,
+      velocityCreatedTotal,
+      velocityCompletedTotal,
+      statusBreakdown,
       priorityBreakdown,
       workloadData,
       departmentStats,
@@ -303,39 +488,66 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
     priority,
     status,
     userDepartmentMap,
+    departmentNameMap,
   ]);
+
+  const activeFilterChips = useMemo(() => {
+    const chips: { key: string; label: string; onClear: () => void }[] = [];
+    if (projectId !== "ALL") {
+      const p = dataset.projects.find((x) => x.id === projectId);
+      if (p)
+        chips.push({
+          key: "project",
+          label: `Project: ${p.name}`,
+          onClear: () => setProjectId("ALL"),
+        });
+    }
+    if (departmentId !== "ALL") {
+      const d = dataset.departments.find((x) => x.id === departmentId);
+      if (d)
+        chips.push({
+          key: "department",
+          label: `Dept: ${d.name}`,
+          onClear: () => setDepartmentId("ALL"),
+        });
+    }
+    if (employeeId !== "ALL") {
+      const u = dataset.users.find((x) => x.id === employeeId);
+      if (u)
+        chips.push({
+          key: "employee",
+          label: `Member: ${u.name}`,
+          onClear: () => setEmployeeId("ALL"),
+        });
+    }
+    if (priority !== "ALL") {
+      chips.push({
+        key: "priority",
+        label: `Priority: ${priority}`,
+        onClear: () => setPriority("ALL"),
+      });
+    }
+    if (status !== "ALL") {
+      chips.push({
+        key: "status",
+        label: `Status: ${status.replace(/_/g, " ")}`,
+        onClear: () => setStatus("ALL"),
+      });
+    }
+    return chips;
+  }, [projectId, departmentId, employeeId, priority, status, dataset]);
 
   const filterSummaryText = useMemo(() => {
     const parts: string[] = [];
     if (dateRange !== "ALL") {
       parts.push(
-        DATE_RANGE_OPTIONS.find((o) => o.value === dateRange)?.label || dateRange
+        DATE_RANGE_OPTIONS.find((o) => o.value === dateRange)?.label ||
+          dateRange
       );
     }
-    if (projectId !== "ALL") {
-      const p = dataset.projects.find((x) => x.id === projectId);
-      if (p) parts.push(`Project: ${p.name}`);
-    }
-    if (departmentId !== "ALL") {
-      const d = dataset.departments.find((x) => x.id === departmentId);
-      if (d) parts.push(`Dept: ${d.name}`);
-    }
-    if (employeeId !== "ALL") {
-      const u = dataset.users.find((x) => x.id === employeeId);
-      if (u) parts.push(`Member: ${u.name}`);
-    }
-    if (priority !== "ALL") parts.push(`Priority: ${priority}`);
-    if (status !== "ALL") parts.push(`Status: ${status.replace(/_/g, " ")}`);
+    for (const c of activeFilterChips) parts.push(c.label);
     return parts.length > 0 ? parts.join(" · ") : "All Workspace Data";
-  }, [
-    dateRange,
-    projectId,
-    departmentId,
-    employeeId,
-    priority,
-    status,
-    dataset,
-  ]);
+  }, [dateRange, activeFilterChips]);
 
   const exportCSV = () => {
     const headers = [
@@ -563,16 +775,40 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
     }, 150);
   };
 
+  // Derived helpers for donut & bars
+  const activeStageSlices = data.statusBreakdown.filter((s) => s.value > 0);
+  const stageTotal = data.summary.totalTasks;
+  const stagePieData =
+    stageTotal > 0
+      ? activeStageSlices
+      : [{ name: "Empty", value: 1, color: "rgba(148, 163, 184, 0.25)" }];
+  const hoveredStageItem = hoveredStage
+    ? data.statusBreakdown.find((s) => s.name === hoveredStage) ?? null
+    : null;
+
+  const maxPriorityCount = Math.max(
+    ...data.priorityBreakdown.map((p) => p.count),
+    1
+  );
+  const maxWorkloadTotal = Math.max(
+    ...data.workloadData.map((w) => w.total),
+    1
+  );
+  const velocityYMax = Math.max(
+    ...data.velocitySeries.map((v) => Math.max(v.created, v.completed)),
+    0
+  );
+
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Page Header + Export Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-[24px] font-semibold tracking-tight text-[#20232B] dark:text-[#F4F6FA]">
             Reports &amp; Analytics
           </h1>
-          <p className="text-[13px] text-[#737987] dark:text-[#9CA3AF] mt-0.5">
-            Real-time company delivery metrics, workload distribution, and project health.
+          <p className="text-[13px] text-[#737987] dark:text-[#8E95A4] mt-0.5">
+            Real-time delivery velocity, workload balance, and project health.
           </p>
         </div>
 
@@ -588,265 +824,984 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
         </div>
       </div>
 
-      {/* Analytics Filter Bar */}
-      <div className="dm-card rounded-2xl border border-[#EAECF0] bg-white p-4 shadow-subtle dark:border-white/[0.08] dark:bg-[#13151A] space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
-            <Filter className="h-3.5 w-3.5 text-[#B55E27] dark:text-[#E29763]" />
-            <span className="text-xs font-semibold text-[#20232B] dark:text-[#F4F6FA]">
-              Performance Filters
-            </span>
-            {activeFilterCount > 0 && (
-              <span className="rounded-full bg-[#FBF2EC] px-2 py-0.5 text-[10.5px] font-semibold text-[#9E4F1E] dark:bg-[#2A1E17] dark:text-[#E29763]">
-                {activeFilterCount} active
-              </span>
-            )}
+      {/* Compact Single-Row Command Filter Strip (replaces bulky 2-row filter slab) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Timeframe Segmented Control */}
+        <div className="dm-well inline-flex flex-wrap items-center rounded-full border border-[#EAECF0] bg-[#EEF1F6] p-1 dark:border-white/[0.08]">
+          {DATE_RANGE_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setDateRange(opt.value)}
+              className={cn(
+                "rounded-full px-3.5 py-1 text-xs font-medium transition-all",
+                dateRange === opt.value
+                  ? "dm-pill text-[#B55E27] dark:text-[#E8A677]"
+                  : "text-[#737987] hover:text-[#20232B] dark:text-[#8E95A4] dark:hover:text-[#ECEEF2]"
+              )}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Right: Active Scope Chips + Dimension Filter Popover */}
+        <div className="flex flex-wrap items-center gap-2">
+          {activeFilterChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={chip.onClear}
+              className="dm-pill-accent inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all"
+            >
+              <span>{chip.label}</span>
+              <X className="h-3 w-3 opacity-75" />
+            </button>
+          ))}
+
+          {activeFilterCount > 0 && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-[#737987] hover:text-[#B55E27] dark:text-[#8E95A4] dark:hover:text-[#E8A677] transition-colors"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset
+            </button>
+          )}
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  "inline-flex h-9 items-center gap-2 rounded-full border px-4 text-xs font-medium transition-all",
+                  dimensionFilterCount > 0
+                    ? "dm-pill-accent"
+                    : "dm-pill text-[#20232B] dark:text-[#ECEEF2]"
+                )}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>Filters</span>
+                {dimensionFilterCount > 0 && (
+                  <span className="font-semibold tabular-nums">
+                    ({dimensionFilterCount})
+                  </span>
+                )}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              className="w-[320px] sm:w-[360px] p-4 space-y-3.5"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#20232B] dark:text-[#F4F6FA]">
+                  Filter Scope
+                </span>
+                {activeFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="text-[11px] font-medium text-[#B55E27] hover:underline dark:text-[#E8A677]"
+                  >
+                    Clear all
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="space-y-1">
+                  <span className="text-[11px] font-medium text-[#737987]">
+                    Project
+                  </span>
+                  <Select value={projectId} onValueChange={setProjectId}>
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue placeholder="All Projects" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL">All Projects</SelectItem>
+                      {dataset.projects.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-medium text-[#737987]">
+                      Department
+                    </span>
+                    <Select
+                      value={departmentId}
+                      onValueChange={(val) => {
+                        setDepartmentId(val);
+                        if (val !== "ALL" && employeeId !== "ALL") {
+                          const selectedEmp = dataset.users.find(
+                            (u) => u.id === employeeId
+                          );
+                          if (selectedEmp && selectedEmp.departmentId !== val) {
+                            setEmployeeId("ALL");
+                          }
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="h-9 text-xs">
+                        <SelectValue placeholder="All Depts" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ALL">All Departments</SelectItem>
+                        {dataset.departments.map((d) => (
+                          <SelectItem key={d.id} value={d.id}>
+                            {d.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-medium text-[#737987]">
+                      Member
+                    </span>
+                    <Select value={employeeId} onValueChange={setEmployeeId}>
+                      <SelectTrigger className="h-9 text-xs">
+                        <SelectValue placeholder="All Members" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ALL">All Employees</SelectItem>
+                        {availableUsers.map((u) => (
+                          <SelectItem key={u.id} value={u.id}>
+                            {u.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-medium text-[#737987]">
+                      Priority
+                    </span>
+                    <Select value={priority} onValueChange={setPriority}>
+                      <SelectTrigger className="h-9 text-xs">
+                        <SelectValue placeholder="All Priorities" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ALL">All Priorities</SelectItem>
+                        <SelectItem value="MAYDAY">Mayday</SelectItem>
+                        <SelectItem value="URGENT">Urgent</SelectItem>
+                        <SelectItem value="HIGH">High</SelectItem>
+                        <SelectItem value="MEDIUM">Medium</SelectItem>
+                        <SelectItem value="LOW">Low</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <span className="text-[11px] font-medium text-[#737987]">
+                      Status
+                    </span>
+                    <Select
+                      value={status}
+                      onValueChange={(v) => setStatus(v as StatusFilter)}
+                    >
+                      <SelectTrigger className="h-9 text-xs">
+                        <SelectValue placeholder="All Statuses" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ALL">All Statuses</SelectItem>
+                        <SelectItem value="TODO">To Do</SelectItem>
+                        <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
+                        <SelectItem value="IN_REVIEW">In Review</SelectItem>
+                        <SelectItem value="DONE">Done</SelectItem>
+                        <SelectItem value="OVERDUE">Overdue Only</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+      </div>
+
+      {/* Unified Open-Air Executive Telemetry Ribbon (replaces 4 separate KPI boxes) */}
+      <div className="dm-card rounded-[24px] border border-[#EAECF0] bg-white px-6 py-5 dark:border-white/[0.08] dark:bg-[#13151A]">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-5 lg:gap-y-0 lg:divide-x lg:divide-[#EAECF0] dark:lg:divide-white/[0.07]">
+          <div className="lg:pr-6">
+            <div className="flex items-center gap-2">
+              <span className="h-3.5 w-1 rounded-full bg-[#B55E27] dark:bg-[#E29763]" />
+              <p className="text-xs font-medium text-[#737987] dark:text-[#8E95A4]">
+                Completion Rate
+              </p>
+            </div>
+            <p className="mt-2.5 text-[30px] font-bold leading-none tracking-tight tabular-nums text-[#20232B] dark:text-[#F4F6FA]">
+              {data.summary.completionRate}%
+            </p>
+            <p className="mt-1.5 text-[11.5px] text-[#737987] dark:text-[#8E95A4]">
+              {data.summary.completedTasks} of {data.summary.totalTasks} tasks
+              done
+            </p>
           </div>
 
-          {/* Time Period Segmented Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <div className="inline-flex flex-wrap items-center rounded-full border border-[#EAECF0] bg-[#F7F8FA] p-0.5 dark:border-white/[0.08] dark:bg-[#0E1015]">
-              {DATE_RANGE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setDateRange(opt.value)}
-                  className={cn(
-                    "rounded-full px-2.5 py-1 text-[11.5px] font-medium transition-colors",
-                    dateRange === opt.value
-                      ? "bg-white text-[#9E4F1E] shadow-xs dark:bg-[#2A1E17] dark:text-[#E29763]"
-                      : "text-[#737987] hover:text-[#20232B] dark:text-[#9CA3AF] dark:hover:text-[#F4F6FA]"
-                  )}
-                >
-                  {opt.label}
-                </button>
-              ))}
+          <div className="lg:px-6">
+            <div className="flex items-center gap-2">
+              <span className="h-3.5 w-1 rounded-full bg-[#22C55E]" />
+              <p className="text-xs font-medium text-[#737987] dark:text-[#8E95A4]">
+                On-Time Delivery
+              </p>
+            </div>
+            <p className="mt-2.5 text-[30px] font-bold leading-none tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">
+              {data.summary.onTimeRate}%
+            </p>
+            <p className="mt-1.5 text-[11.5px] text-[#737987] dark:text-[#8E95A4]">
+              Completed on or before due
+            </p>
+          </div>
+
+          <div className="lg:px-6">
+            <div className="flex items-center gap-2">
+              <span className="h-3.5 w-1 rounded-full bg-[#EF4444]" />
+              <p className="text-xs font-medium text-[#737987] dark:text-[#8E95A4]">
+                Overdue Tasks
+              </p>
+            </div>
+            <p
+              className={cn(
+                "mt-2.5 text-[30px] font-bold leading-none tracking-tight tabular-nums",
+                data.summary.overdueTasks > 0
+                  ? "text-[#EF4444]"
+                  : "text-[#20232B] dark:text-[#F4F6FA]"
+              )}
+            >
+              {data.summary.overdueTasks}
+            </p>
+            <p className="mt-1.5 text-[11.5px] text-[#737987] dark:text-[#8E95A4]">
+              {data.summary.overdueTasks > 0
+                ? "Requiring immediate focus"
+                : "All deadlines on track"}
+            </p>
+          </div>
+
+          <div className="lg:pl-6">
+            <div className="flex items-center gap-2">
+              <span className="h-3.5 w-1 rounded-full bg-[#3B82F6]" />
+              <p className="text-xs font-medium text-[#737987] dark:text-[#8E95A4]">
+                Active Workforce
+              </p>
+            </div>
+            <p className="mt-2.5 text-[30px] font-bold leading-none tracking-tight tabular-nums text-[#B55E27] dark:text-[#E8A677]">
+              {data.summary.activeEmployees}
+            </p>
+            <p className="mt-1.5 text-[11.5px] text-[#737987] dark:text-[#8E95A4]">
+              Across {data.summary.totalProjects}{" "}
+              {data.summary.totalProjects === 1 ? "project" : "projects"}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 1: Delivery Velocity Trend + Stage / Priority Breakdown */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Delivery Velocity Area/Bar Chart */}
+        <Card className="lg:col-span-7">
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 pb-2">
+            <div>
+              <CardTitle>Delivery Velocity</CardTitle>
+              <p className="text-xs text-[#737987] mt-0.5">
+                Tasks created vs. completed across the selected window
+              </p>
             </div>
 
-            {activeFilterCount > 0 && (
-              <Button
+            <div className="dm-well inline-flex items-center rounded-full border border-[#EAECF0] bg-[#EEF1F6] p-0.5 dark:border-white/[0.07]">
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
-                onClick={resetFilters}
-                className="h-7 gap-1 rounded-full px-2.5 text-[11.5px] text-[#737987] hover:text-[#B55E27] dark:hover:text-[#E29763]"
+                onClick={() => setVelocityMode("area")}
+                aria-label="Area chart view"
+                className={cn(
+                  "flex h-7 w-7 items-center justify-center rounded-full transition-all",
+                  velocityMode === "area"
+                    ? "dm-pill text-[#B55E27] dark:text-[#E8A677]"
+                    : "text-[#737987] hover:text-[#20232B] dark:text-[#8B919E] dark:hover:text-[#ECEEF2]"
+                )}
               >
-                <RotateCcw className="h-3 w-3" />
-                Reset
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {/* Dimension Dropdowns */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-          {/* Project Filter */}
-          <Select value={projectId} onValueChange={setProjectId}>
-            <SelectTrigger className="h-9 text-xs">
-              <SelectValue placeholder="All Projects" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Projects</SelectItem>
-              {dataset.projects.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  <span className="inline-flex items-center gap-2">
-                    <span
-                      className="h-2 w-2 rounded-full shrink-0"
-                      style={{ backgroundColor: p.color }}
-                    />
-                    <span className="truncate">{p.name}</span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* Department Filter */}
-          <Select
-            value={departmentId}
-            onValueChange={(val) => {
-              setDepartmentId(val);
-              if (val !== "ALL" && employeeId !== "ALL") {
-                const selectedEmp = dataset.users.find(
-                  (u) => u.id === employeeId
-                );
-                if (selectedEmp && selectedEmp.departmentId !== val) {
-                  setEmployeeId("ALL");
-                }
-              }
-            }}
-          >
-            <SelectTrigger className="h-9 text-xs">
-              <SelectValue placeholder="All Departments" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Departments</SelectItem>
-              {dataset.departments.map((d) => (
-                <SelectItem key={d.id} value={d.id}>
-                  {d.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* Employee Filter */}
-          <Select value={employeeId} onValueChange={setEmployeeId}>
-            <SelectTrigger className="h-9 text-xs">
-              <SelectValue placeholder="All Employees" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Employees</SelectItem>
-              {availableUsers.map((u) => (
-                <SelectItem key={u.id} value={u.id}>
-                  {u.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* Priority Filter */}
-          <Select value={priority} onValueChange={setPriority}>
-            <SelectTrigger className="h-9 text-xs">
-              <SelectValue placeholder="All Priorities" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Priorities</SelectItem>
-              <SelectItem value="MAYDAY">Mayday</SelectItem>
-              <SelectItem value="URGENT">Urgent</SelectItem>
-              <SelectItem value="HIGH">High</SelectItem>
-              <SelectItem value="MEDIUM">Medium</SelectItem>
-              <SelectItem value="LOW">Low</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {/* Status Filter */}
-          <Select
-            value={status}
-            onValueChange={(v) => setStatus(v as StatusFilter)}
-          >
-            <SelectTrigger className="h-9 text-xs">
-              <SelectValue placeholder="All Statuses" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Statuses</SelectItem>
-              <SelectItem value="TODO">To Do</SelectItem>
-              <SelectItem value="IN_PROGRESS">In Progress</SelectItem>
-              <SelectItem value="IN_REVIEW">In Review</SelectItem>
-              <SelectItem value="DONE">Done</SelectItem>
-              <SelectItem value="OVERDUE">Overdue Only</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {/* KPI Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="dm-card rounded-2xl border border-[#EAECF0] bg-white p-4 shadow-subtle dark:border-white/[0.08] dark:bg-[#13151A]">
-          <p className="text-xs font-medium text-[#737987]">Completion Rate</p>
-          <p className="mt-1.5 text-2xl font-semibold tabular-nums text-[#20232B] dark:text-[#F4F6FA]">
-            {data.summary.completionRate}%
-          </p>
-          <p className="mt-1 text-[11px] text-[#737987]">
-            {data.summary.completedTasks} of {data.summary.totalTasks} tasks done
-          </p>
-        </div>
-        <div className="dm-card rounded-2xl border border-[#EAECF0] bg-white p-4 shadow-subtle dark:border-white/[0.08] dark:bg-[#13151A]">
-          <p className="text-xs font-medium text-[#737987]">On-Time Delivery</p>
-          <p className="mt-1.5 text-2xl font-semibold tabular-nums text-[#16A34A]">
-            {data.summary.onTimeRate}%
-          </p>
-          <p className="mt-1 text-[11px] text-[#737987]">
-            Completed on or before due date
-          </p>
-        </div>
-        <div className="dm-card rounded-2xl border border-[#EAECF0] bg-white p-4 shadow-subtle dark:border-white/[0.08] dark:bg-[#13151A]">
-          <p className="text-xs font-medium text-[#737987]">Overdue Tasks</p>
-          <p className="mt-1.5 text-2xl font-semibold tabular-nums text-[#EF4444]">
-            {data.summary.overdueTasks}
-          </p>
-          <p className="mt-1 text-[11px] text-[#737987]">
-            Requiring immediate attention
-          </p>
-        </div>
-        <div className="dm-card rounded-2xl border border-[#EAECF0] bg-white p-4 shadow-subtle dark:border-white/[0.08] dark:bg-[#13151A]">
-          <p className="text-xs font-medium text-[#737987]">Active Workforce</p>
-          <p className="mt-1.5 text-2xl font-semibold tabular-nums text-[#B55E27] dark:text-[#E29763]">
-            {data.summary.activeEmployees}
-          </p>
-          <p className="mt-1 text-[11px] text-[#737987]">
-            Across {data.summary.totalProjects} tracked projects
-          </p>
-        </div>
-      </div>
-
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <Card className="lg:col-span-7">
-          <CardHeader className="pb-2">
-            <CardTitle>Employee Workload &amp; Completion</CardTitle>
-            <p className="text-xs text-[#737987]">
-              Active vs. completed tasks per team member
-            </p>
+                <ChartArea className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setVelocityMode("bar")}
+                aria-label="Bar chart view"
+                className={cn(
+                  "flex h-7 w-7 items-center justify-center rounded-full transition-all",
+                  velocityMode === "bar"
+                    ? "dm-pill text-[#B55E27] dark:text-[#E8A677]"
+                    : "text-[#737987] hover:text-[#20232B] dark:text-[#8B919E] dark:hover:text-[#ECEEF2]"
+                )}
+              >
+                <ChartColumn className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </CardHeader>
-          <CardContent>
-            {data.workloadData.length === 0 ? (
-              <div className="flex h-[260px] items-center justify-center text-xs text-[#737987]">
-                No employee workload data matches the active filters.
+
+          <CardContent className="pt-2 space-y-4">
+            {/* Open-air inline figures */}
+            <div className="flex flex-wrap items-center gap-6">
+              <div className="flex items-center gap-2.5">
+                <span className="h-7 w-1 rounded-full bg-[#E29763]" />
+                <div>
+                  <p className="text-[11px] font-medium text-[#737987] leading-none">
+                    Created
+                  </p>
+                  <p className="mt-1 text-[17px] font-bold leading-none tabular-nums text-[#20232B] dark:text-[#F4F6FA]">
+                    {data.velocityCreatedTotal}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <span className="h-7 w-1 rounded-full bg-[#22C55E]" />
+                <div>
+                  <p className="text-[11px] font-medium text-[#737987] leading-none">
+                    Completed
+                  </p>
+                  <p className="mt-1 text-[17px] font-bold leading-none tabular-nums text-[#20232B] dark:text-[#F4F6FA]">
+                    {data.velocityCompletedTotal}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <span className="h-7 w-px bg-[#EAECF0] dark:bg-white/[0.08]" />
+                <div>
+                  <p className="text-[11px] font-medium text-[#737987] leading-none">
+                    Closure Ratio
+                  </p>
+                  <p className="mt-1 text-[17px] font-bold leading-none tabular-nums text-[#20232B] dark:text-[#F4F6FA]">
+                    {data.velocityCreatedTotal > 0
+                      ? Math.round(
+                          (data.velocityCompletedTotal /
+                            data.velocityCreatedTotal) *
+                            100
+                        )
+                      : 0}
+                    %
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="h-[230px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                {velocityMode === "area" ? (
+                  <AreaChart
+                    data={data.velocitySeries}
+                    margin={{ top: 10, right: 10, left: -24, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient
+                        id="reportCreatedGrad"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor="#E29763"
+                          stopOpacity={0.34}
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor="#E29763"
+                          stopOpacity={0}
+                        />
+                      </linearGradient>
+                      <linearGradient
+                        id="reportCompletedGrad"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor="#22C55E"
+                          stopOpacity={0.32}
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor="#22C55E"
+                          stopOpacity={0}
+                        />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid
+                      strokeDasharray="3 5"
+                      vertical={false}
+                      stroke="rgba(148, 163, 184, 0.16)"
+                    />
+                    <XAxis
+                      dataKey="label"
+                      axisLine={false}
+                      tickLine={false}
+                      interval="preserveStartEnd"
+                      tick={{ fontSize: 11, fill: "#7C8494" }}
+                      dy={6}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      domain={[0, Math.max(velocityYMax + 1, 3)]}
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 11, fill: "#7C8494" }}
+                    />
+                    <Tooltip
+                      cursor={{
+                        stroke: "rgba(226, 151, 99, 0.35)",
+                        strokeWidth: 1.5,
+                        strokeDasharray: "4 4",
+                      }}
+                      content={<GlassReportTooltip />}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="created"
+                      name="Created"
+                      stroke="#E29763"
+                      strokeWidth={2.5}
+                      fill="url(#reportCreatedGrad)"
+                      dot={false}
+                      activeDot={{
+                        r: 5,
+                        fill: "#E29763",
+                        stroke: "rgba(226, 151, 99, 0.35)",
+                        strokeWidth: 5,
+                      }}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="completed"
+                      name="Completed"
+                      stroke="#22C55E"
+                      strokeWidth={2.5}
+                      fill="url(#reportCompletedGrad)"
+                      dot={false}
+                      activeDot={{
+                        r: 5,
+                        fill: "#22C55E",
+                        stroke: "rgba(34, 197, 94, 0.35)",
+                        strokeWidth: 5,
+                      }}
+                    />
+                  </AreaChart>
+                ) : (
+                  <BarChart
+                    data={data.velocitySeries}
+                    margin={{ top: 10, right: 10, left: -24, bottom: 0 }}
+                    barGap={4}
+                  >
+                    <defs>
+                      <linearGradient
+                        id="reportCreatedBar"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor="#E9A878"
+                          stopOpacity={0.95}
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor="#B55E27"
+                          stopOpacity={0.7}
+                        />
+                      </linearGradient>
+                      <linearGradient
+                        id="reportCompletedBar"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor="#34D399"
+                          stopOpacity={0.95}
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor="#16A34A"
+                          stopOpacity={0.72}
+                        />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid
+                      strokeDasharray="3 5"
+                      vertical={false}
+                      stroke="rgba(148, 163, 184, 0.16)"
+                    />
+                    <XAxis
+                      dataKey="label"
+                      axisLine={false}
+                      tickLine={false}
+                      interval="preserveStartEnd"
+                      tick={{ fontSize: 11, fill: "#7C8494" }}
+                      dy={6}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      domain={[0, Math.max(velocityYMax + 1, 3)]}
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 11, fill: "#7C8494" }}
+                    />
+                    <Tooltip
+                      cursor={{ fill: "rgba(226, 151, 99, 0.08)", radius: 10 }}
+                      content={<GlassReportTooltip />}
+                    />
+                    <Bar
+                      dataKey="created"
+                      name="Created"
+                      fill="url(#reportCreatedBar)"
+                      radius={[7, 7, 3, 3]}
+                      maxBarSize={18}
+                    />
+                    <Bar
+                      dataKey="completed"
+                      name="Completed"
+                      fill="url(#reportCompletedBar)"
+                      radius={[7, 7, 3, 3]}
+                      maxBarSize={18}
+                    />
+                  </BarChart>
+                )}
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Stage & Priority Breakdown Switchable Panel */}
+        <Card className="lg:col-span-5">
+          <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
+            <div>
+              <CardTitle>Task Distribution</CardTitle>
+              <p className="text-xs text-[#737987] mt-0.5">
+                {breakdownTab === "stages"
+                  ? "Filtered tasks grouped by workflow stage"
+                  : "Urgency balance across filtered tasks"}
+              </p>
+            </div>
+
+            <div className="dm-well inline-flex items-center rounded-full border border-[#EAECF0] bg-[#EEF1F6] p-0.5 text-[11px] dark:border-white/[0.07]">
+              <button
+                type="button"
+                onClick={() => setBreakdownTab("stages")}
+                className={cn(
+                  "rounded-full px-2.5 py-1 font-medium transition-all",
+                  breakdownTab === "stages"
+                    ? "dm-pill text-[#20232B] dark:text-[#F4F6FA]"
+                    : "text-[#737987] hover:text-[#20232B] dark:text-[#8B919E]"
+                )}
+              >
+                Stages
+              </button>
+              <button
+                type="button"
+                onClick={() => setBreakdownTab("priority")}
+                className={cn(
+                  "rounded-full px-2.5 py-1 font-medium transition-all",
+                  breakdownTab === "priority"
+                    ? "dm-pill text-[#20232B] dark:text-[#F4F6FA]"
+                    : "text-[#737987] hover:text-[#20232B] dark:text-[#8B919E]"
+                )}
+              >
+                Priority
+              </button>
+            </div>
+          </CardHeader>
+
+          <CardContent className="pt-3">
+            {breakdownTab === "stages" ? (
+              <div className="flex flex-col sm:flex-row items-center gap-6 py-2">
+                <div className="relative h-[184px] w-[184px] shrink-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={stagePieData}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        startAngle={90}
+                        endAngle={-270}
+                        innerRadius={58}
+                        outerRadius={78}
+                        cornerRadius={activeStageSlices.length > 1 ? 8 : 0}
+                        paddingAngle={activeStageSlices.length > 1 ? 4 : 0}
+                        strokeWidth={0}
+                        onMouseEnter={(_, idx) => {
+                          if (stageTotal > 0 && stagePieData[idx]) {
+                            setHoveredStage(stagePieData[idx].name);
+                          }
+                        }}
+                        onMouseLeave={() => setHoveredStage(null)}
+                      >
+                        {stagePieData.map((entry, idx) => (
+                          <Cell
+                            key={idx}
+                            fill={entry.color}
+                            fillOpacity={
+                              hoveredStage !== null &&
+                              hoveredStage !== entry.name
+                                ? 0.3
+                                : 1
+                            }
+                            style={{
+                              transition: "fill-opacity 180ms ease",
+                              cursor: stageTotal > 0 ? "pointer" : "default",
+                            }}
+                          />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+                    {hoveredStageItem ? (
+                      <>
+                        <span className="text-[22px] font-bold leading-none tabular-nums text-[#20232B] dark:text-[#F4F6FA]">
+                          {stageTotal > 0
+                            ? Math.round(
+                                (hoveredStageItem.value / stageTotal) * 100
+                              )
+                            : 0}
+                          %
+                        </span>
+                        <span className="mt-1 text-xs font-medium text-[#737987] truncate max-w-[92px]">
+                          {hoveredStageItem.name}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-[26px] font-bold leading-none tabular-nums text-[#20232B] dark:text-[#F4F6FA]">
+                          {stageTotal}
+                        </span>
+                        <span className="mt-1 text-xs font-medium text-[#737987]">
+                          {stageTotal === 1 ? "Task" : "Tasks"}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex-1 w-full space-y-3">
+                  {data.statusBreakdown.map((item) => {
+                    const pct =
+                      stageTotal > 0
+                        ? Math.round((item.value / stageTotal) * 100)
+                        : 0;
+                    const dimmed =
+                      hoveredStage !== null && hoveredStage !== item.name;
+                    return (
+                      <div
+                        key={item.name}
+                        onMouseEnter={() => setHoveredStage(item.name)}
+                        onMouseLeave={() => setHoveredStage(null)}
+                        className={cn(
+                          "transition-opacity duration-150 cursor-default",
+                          dimmed ? "opacity-45" : "opacity-100"
+                        )}
+                      >
+                        <div className="flex items-baseline justify-between text-xs">
+                          <span className="font-medium text-[#374151] dark:text-[#D5DAE4]">
+                            {item.name}
+                          </span>
+                          <div className="flex items-baseline gap-2.5 tabular-nums">
+                            <span className="font-semibold text-[#20232B] dark:text-[#F4F6FA]">
+                              {item.value}
+                            </span>
+                            <span className="w-8 text-right text-[11px] text-[#737987]">
+                              {pct}%
+                            </span>
+                          </div>
+                        </div>
+                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E6EBF2] dark:bg-white/[0.06]">
+                          <div
+                            className="h-full rounded-full transition-all duration-500"
+                            style={{
+                              width: `${pct > 0 ? Math.max(pct, 6) : 0}%`,
+                              backgroundColor: item.color,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             ) : (
-              <div className="h-[260px] w-full">
+              <div className="space-y-4 py-1">
+                {data.priorityBreakdown.map((item) => {
+                  const pct =
+                    data.summary.totalTasks > 0
+                      ? Math.round((item.count / data.summary.totalTasks) * 100)
+                      : 0;
+                  const barWidth =
+                    item.count > 0
+                      ? Math.max((item.count / maxPriorityCount) * 100, 8)
+                      : 0;
+
+                  return (
+                    <div key={item.name}>
+                      <div className="flex items-baseline justify-between text-xs">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="h-3 w-1 rounded-full"
+                            style={{ backgroundColor: item.color }}
+                          />
+                          <span className="font-medium text-[#20232B] dark:text-[#ECEEF2]">
+                            {item.name}
+                          </span>
+                          {item.open > 0 && (
+                            <span className="text-[11px] text-[#737987] dark:text-[#8E95A4]">
+                              {item.open} open
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-baseline gap-2.5 tabular-nums">
+                          <span className="font-semibold text-[#20232B] dark:text-[#F4F6FA]">
+                            {item.count}
+                          </span>
+                          <span className="w-8 text-right text-[11px] text-[#737987]">
+                            {pct}%
+                          </span>
+                        </div>
+                      </div>
+                      <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#E6EBF2] dark:bg-white/[0.06]">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${barWidth}%`,
+                            backgroundColor: item.color,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Row 2: Employee Workload + Department Performance */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Employee Workload & Completion */}
+        <Card className="lg:col-span-7">
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 pb-2">
+            <div>
+              <CardTitle>Employee Workload &amp; Completion</CardTitle>
+              <p className="text-xs text-[#737987] mt-0.5">
+                Done, active, and overdue load across team members
+              </p>
+            </div>
+
+            <div className="dm-well inline-flex items-center rounded-full border border-[#EAECF0] bg-[#EEF1F6] p-0.5 text-[11px] dark:border-white/[0.07]">
+              <button
+                type="button"
+                onClick={() => setWorkloadMode("bars")}
+                className={cn(
+                  "rounded-full px-2.5 py-1 font-medium transition-all",
+                  workloadMode === "bars"
+                    ? "dm-pill text-[#20232B] dark:text-[#F4F6FA]"
+                    : "text-[#737987] hover:text-[#20232B] dark:text-[#8B919E]"
+                )}
+              >
+                Roster
+              </button>
+              <button
+                type="button"
+                onClick={() => setWorkloadMode("chart")}
+                className={cn(
+                  "rounded-full px-2.5 py-1 font-medium transition-all",
+                  workloadMode === "chart"
+                    ? "dm-pill text-[#20232B] dark:text-[#F4F6FA]"
+                    : "text-[#737987] hover:text-[#20232B] dark:text-[#8B919E]"
+                )}
+              >
+                Chart
+              </button>
+            </div>
+          </CardHeader>
+
+          <CardContent className="pt-2">
+            {data.workloadData.length === 0 ? (
+              <div className="flex h-[240px] items-center justify-center text-xs text-[#737987]">
+                No employee workload data matches the active filters.
+              </div>
+            ) : workloadMode === "bars" ? (
+              <div className="space-y-4">
+                <div className="flex items-center justify-end gap-4 text-[11px] text-[#737987]">
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-1.5 w-3 rounded-full bg-[#22C55E]" />
+                    Completed
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-1.5 w-3 rounded-full bg-[#E29763]" />
+                    Active
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-1.5 w-3 rounded-full bg-[#EF4444]" />
+                    Overdue
+                  </span>
+                </div>
+
+                <div className="divide-y divide-[#EAECF0]/70 dark:divide-white/[0.05]">
+                  {data.workloadData.map((w) => {
+                    const onTimeActive = Math.max(0, w.active - w.overdue);
+                    const doneW = (w.completed / maxWorkloadTotal) * 100;
+                    const activeW = (onTimeActive / maxWorkloadTotal) * 100;
+                    const overdueW = (w.overdue / maxWorkloadTotal) * 100;
+                    return (
+                      <div
+                        key={w.id}
+                        className="flex items-center gap-3.5 py-3 first:pt-0 last:pb-0"
+                      >
+                        <UserAvatar
+                          name={w.fullName}
+                          avatarUrl={w.avatarUrl}
+                          size="md"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <div className="flex items-baseline gap-2 min-w-0">
+                              <span className="truncate text-[13px] font-medium text-[#20232B] dark:text-[#ECEEF2]">
+                                {w.fullName}
+                              </span>
+                              <span className="hidden sm:inline truncate text-[11px] text-[#737987]">
+                                {w.department}
+                              </span>
+                            </div>
+                            <div className="flex items-baseline gap-2.5 text-[11.5px] shrink-0 tabular-nums">
+                              <span className="font-semibold text-[#20232B] dark:text-[#F4F6FA]">
+                                {w.total} {w.total === 1 ? "task" : "tasks"}
+                              </span>
+                              {w.overdue > 0 && (
+                                <span className="font-medium text-[#EF4444]">
+                                  {w.overdue} overdue
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-[#E6EBF2] dark:bg-white/[0.06] gap-0.5">
+                            {w.completed > 0 && (
+                              <div
+                                title={`${w.completed} completed`}
+                                className="h-full rounded-full bg-[#22C55E] transition-all duration-500"
+                                style={{ width: `${Math.max(doneW, 5)}%` }}
+                              />
+                            )}
+                            {onTimeActive > 0 && (
+                              <div
+                                title={`${onTimeActive} active`}
+                                className="h-full rounded-full bg-[#E29763] transition-all duration-500"
+                                style={{ width: `${Math.max(activeW, 5)}%` }}
+                              />
+                            )}
+                            {w.overdue > 0 && (
+                              <div
+                                title={`${w.overdue} overdue`}
+                                className="h-full rounded-full bg-[#EF4444] transition-all duration-500"
+                                style={{ width: `${Math.max(overdueW, 5)}%` }}
+                              />
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="h-[250px] w-full pt-2">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={data.workloadData}
-                    margin={{ top: 10, right: 12, left: -20, bottom: 0 }}
+                    margin={{ top: 10, right: 12, left: -22, bottom: 0 }}
+                    barGap={4}
                   >
+                    <defs>
+                      <linearGradient
+                        id="wlActiveGrad"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop offset="0%" stopColor="#E9A878" />
+                        <stop offset="100%" stopColor="#B55E27" />
+                      </linearGradient>
+                      <linearGradient
+                        id="wlDoneGrad"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop offset="0%" stopColor="#34D399" />
+                        <stop offset="100%" stopColor="#16A34A" />
+                      </linearGradient>
+                    </defs>
                     <CartesianGrid
-                      strokeDasharray="3 3"
+                      strokeDasharray="3 5"
                       vertical={false}
-                      stroke="#EAECF0"
+                      stroke="rgba(148, 163, 184, 0.16)"
                     />
                     <XAxis
                       dataKey="name"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11, fill: "#737987" }}
+                      tick={{ fontSize: 11, fill: "#7C8494" }}
+                      dy={6}
                     />
                     <YAxis
                       allowDecimals={false}
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fontSize: 11, fill: "#737987" }}
+                      tick={{ fontSize: 11, fill: "#7C8494" }}
                     />
                     <Tooltip
-                      cursor={{ fill: "rgba(181, 94, 39, 0.06)" }}
-                      contentStyle={{
-                        backgroundColor: "#FFFFFF",
-                        border: "1px solid #EAECF0",
-                        borderRadius: "10px",
-                        fontSize: "12px",
-                        color: "#20232B",
-                      }}
+                      cursor={{ fill: "rgba(226, 151, 99, 0.08)", radius: 10 }}
+                      content={<GlassReportTooltip />}
                     />
                     <Bar
                       dataKey="active"
                       name="Active"
-                      fill="#B55E27"
-                      radius={[3, 3, 0, 0]}
-                      maxBarSize={26}
+                      fill="url(#wlActiveGrad)"
+                      radius={[7, 7, 3, 3]}
+                      maxBarSize={24}
                     />
                     <Bar
                       dataKey="completed"
                       name="Completed"
-                      fill="#16A34A"
-                      radius={[3, 3, 0, 0]}
-                      maxBarSize={26}
+                      fill="url(#wlDoneGrad)"
+                      radius={[7, 7, 3, 3]}
+                      maxBarSize={24}
                     />
                     <Bar
                       dataKey="overdue"
                       name="Overdue"
                       fill="#EF4444"
-                      radius={[3, 3, 0, 0]}
-                      maxBarSize={26}
+                      radius={[7, 7, 3, 3]}
+                      maxBarSize={24}
                     />
                   </BarChart>
                 </ResponsiveContainer>
@@ -855,160 +1810,83 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
           </CardContent>
         </Card>
 
+        {/* Department Performance Visual Breakdown */}
         <Card className="lg:col-span-5">
           <CardHeader className="pb-2">
-            <CardTitle>Tasks by Priority</CardTitle>
-            <p className="text-xs text-[#737987]">
-              Urgency distribution across filtered tasks
+            <CardTitle>Department Performance</CardTitle>
+            <p className="text-xs text-[#737987] mt-0.5">
+              Headcount and task closure rate by department
             </p>
           </CardHeader>
-          <CardContent>
-            <div className="h-[260px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={data.priorityBreakdown}
-                  layout="vertical"
-                  margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    horizontal={false}
-                    stroke="#EAECF0"
-                  />
-                  <XAxis
-                    type="number"
-                    allowDecimals={false}
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 11, fill: "#737987" }}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    axisLine={false}
-                    tickLine={false}
-                    width={64}
-                    tick={{ fontSize: 11.5, fill: "#737987" }}
-                  />
-                  <Tooltip
-                    cursor={{ fill: "rgba(181, 94, 39, 0.06)" }}
-                    contentStyle={{
-                      backgroundColor: "#FFFFFF",
-                      border: "1px solid #EAECF0",
-                      borderRadius: "10px",
-                      fontSize: "12px",
-                      color: "#20232B",
-                    }}
-                  />
-                  <Bar
-                    dataKey="count"
-                    name="Tasks"
-                    radius={[0, 4, 4, 0]}
-                    maxBarSize={24}
-                  >
-                    {data.priorityBreakdown.map((entry, idx) => (
-                      <Cell key={idx} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+          <CardContent className="pt-2">
+            {data.departmentStats.length === 0 ? (
+              <div className="flex h-[220px] items-center justify-center text-xs text-[#737987]">
+                No department data matches the active filters.
+              </div>
+            ) : (
+              <div className="divide-y divide-[#EAECF0]/70 dark:divide-white/[0.05]">
+                {data.departmentStats.map((dept) => (
+                  <div key={dept.id} className="py-3.5 first:pt-1 last:pb-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-[13.5px] font-medium text-[#20232B] dark:text-[#F4F6FA]">
+                          {dept.name}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#737987] dark:text-[#8E95A4]">
+                          {dept.members}{" "}
+                          {dept.members === 1 ? "member" : "members"} ·{" "}
+                          {dept.completed}/{dept.assigned} completed
+                        </p>
+                      </div>
+                      <span className="text-sm font-bold tabular-nums text-[#20232B] dark:text-[#F4F6FA]">
+                        {dept.rate}%
+                      </span>
+                    </div>
+                    <div className="mt-2.5">
+                      <Progress value={dept.rate} className="h-1.5" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
 
-      {/* Department Performance */}
+      {/* Row 3: Project Health Scorecard */}
       <Card>
-        <CardHeader className="pb-3">
-          <CardTitle>Department Performance</CardTitle>
-          <p className="text-xs text-[#737987]">
-            Headcount and task throughput grouped by company department
-          </p>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto border-t border-[#EAECF0] dark:border-white/[0.08]">
-            <table className="w-full text-left border-collapse min-w-[600px]">
-              <thead>
-                <tr className="border-b border-[#EAECF0] bg-[#F7F8FA] dark:border-white/[0.08] dark:bg-[#101217] text-[11px] font-semibold uppercase tracking-wider text-[#737987]">
-                  <th className="py-2.5 pl-5 pr-3">Department</th>
-                  <th className="py-2.5 px-3">Employees</th>
-                  <th className="py-2.5 px-3">Assigned Tasks</th>
-                  <th className="py-2.5 px-3">Completed</th>
-                  <th className="py-2.5 pl-3 pr-5 w-[200px]">Completion Rate</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#EAECF0] dark:divide-white/[0.07] text-[13px]">
-                {data.departmentStats.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={5}
-                      className="py-8 text-center text-xs text-[#737987]"
-                    >
-                      No department data matches the active filters.
-                    </td>
-                  </tr>
-                ) : (
-                  data.departmentStats.map((dept) => (
-                    <tr
-                      key={dept.id}
-                      className="hover:bg-[#F7F8FA]/80 dark:hover:bg-white/[0.03]"
-                    >
-                      <td className="py-3 pl-5 pr-3 font-medium text-[#20232B] dark:text-[#F4F6FA]">
-                        {dept.name}
-                      </td>
-                      <td className="py-3 px-3 text-xs text-[#525866] dark:text-[#A8B0BE]">
-                        {dept.members}
-                      </td>
-                      <td className="py-3 px-3 text-xs text-[#525866] dark:text-[#A8B0BE]">
-                        {dept.assigned}
-                      </td>
-                      <td className="py-3 px-3 text-xs font-medium text-[#16A34A]">
-                        {dept.completed}
-                      </td>
-                      <td className="py-3 pl-3 pr-5">
-                        <div className="flex items-center gap-2.5">
-                          <Progress value={dept.rate} className="h-1.5 flex-1" />
-                          <span className="text-xs font-medium tabular-nums text-[#20232B] dark:text-[#F4F6FA] w-9 text-right">
-                            {dept.rate}%
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+        <CardHeader className="flex flex-row items-center justify-between pb-3">
+          <div>
+            <CardTitle>Project Health Scorecard</CardTitle>
+            <p className="text-xs text-[#737987] mt-0.5">
+              Comprehensive progress, ownership, and deadline risk across
+              filtered projects
+            </p>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Project Health Scorecard */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle>Project Health Scorecard</CardTitle>
-          <p className="text-xs text-[#737987]">
-            Comprehensive summary of project progress and overdue risks
-          </p>
+          <span className="text-xs font-medium tabular-nums text-[#737987]">
+            {data.projectScorecard.length}{" "}
+            {data.projectScorecard.length === 1 ? "project" : "projects"}
+          </span>
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto border-t border-[#EAECF0] dark:border-white/[0.08]">
             <table className="w-full text-left border-collapse min-w-[700px]">
               <thead>
-                <tr className="border-b border-[#EAECF0] bg-[#F7F8FA] dark:border-white/[0.08] dark:bg-[#101217] text-[11px] font-semibold uppercase tracking-wider text-[#737987]">
-                  <th className="py-2.5 pl-5 pr-3">Project</th>
-                  <th className="py-2.5 px-3">Manager</th>
-                  <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 px-3">Tasks</th>
-                  <th className="py-2.5 px-3">Overdue</th>
-                  <th className="py-2.5 pl-3 pr-5 w-[180px]">Progress</th>
+                <tr className="border-b border-[#EAECF0] bg-[#F7F8FA]/80 dark:border-white/[0.07] dark:bg-white/[0.02] text-[11px] font-semibold uppercase tracking-wider text-[#737987]">
+                  <th className="py-3 pl-6 pr-3">Project</th>
+                  <th className="py-3 px-3">Manager</th>
+                  <th className="py-3 px-3">Status</th>
+                  <th className="py-3 px-3">Tasks</th>
+                  <th className="py-3 px-3">Overdue</th>
+                  <th className="py-3 pl-3 pr-6 w-[200px]">Progress</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAECF0] dark:divide-white/[0.07] text-[13px]">
+              <tbody className="divide-y divide-[#EAECF0] dark:divide-white/[0.06] text-[13px]">
                 {data.projectScorecard.length === 0 ? (
                   <tr>
                     <td
                       colSpan={6}
-                      className="py-8 text-center text-xs text-[#737987]"
+                      className="py-10 text-center text-xs text-[#737987]"
                     >
                       No project data matches the active filters.
                     </td>
@@ -1017,12 +1895,12 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
                   data.projectScorecard.map((proj) => (
                     <tr
                       key={proj.id}
-                      className="hover:bg-[#F7F8FA]/80 dark:hover:bg-white/[0.03]"
+                      className="transition-colors hover:bg-[#F7F8FA]/80 dark:hover:bg-white/[0.025]"
                     >
-                      <td className="py-3 pl-5 pr-3">
-                        <div className="flex items-center gap-2">
+                      <td className="py-3.5 pl-6 pr-3">
+                        <div className="flex items-center gap-2.5">
                           <span
-                            className="h-2.5 w-2.5 rounded-full"
+                            className="h-4 w-1 shrink-0 rounded-full"
                             style={{ backgroundColor: proj.color }}
                           />
                           <span className="font-medium text-[#20232B] dark:text-[#F4F6FA]">
@@ -1033,16 +1911,16 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
                           </span>
                         </div>
                       </td>
-                      <td className="py-3 px-3 text-xs text-[#525866] dark:text-[#A8B0BE]">
+                      <td className="py-3.5 px-3 text-xs text-[#525866] dark:text-[#A8B0BE]">
                         {proj.managerName}
                       </td>
-                      <td className="py-3 px-3">
+                      <td className="py-3.5 px-3">
                         <ProjectStatusBadge status={proj.status} />
                       </td>
-                      <td className="py-3 px-3 text-xs text-[#525866] dark:text-[#A8B0BE]">
+                      <td className="py-3.5 px-3 text-xs tabular-nums text-[#525866] dark:text-[#A8B0BE]">
                         {proj.completedTasks}/{proj.totalTasks}
                       </td>
-                      <td className="py-3 px-3 text-xs">
+                      <td className="py-3.5 px-3 text-xs tabular-nums">
                         {proj.overdueTasks > 0 ? (
                           <span className="font-semibold text-[#EF4444]">
                             {proj.overdueTasks}
@@ -1051,10 +1929,13 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
                           <span className="text-[#9CA3AF]">0</span>
                         )}
                       </td>
-                      <td className="py-3 pl-3 pr-5">
-                        <div className="flex items-center gap-2">
-                          <Progress value={proj.progress} className="h-1.5 flex-1" />
-                          <span className="text-xs font-medium tabular-nums text-[#20232B] dark:text-[#F4F6FA] w-9 text-right">
+                      <td className="py-3.5 pl-3 pr-6">
+                        <div className="flex items-center gap-3">
+                          <Progress
+                            value={proj.progress}
+                            className="h-1.5 flex-1"
+                          />
+                          <span className="text-xs font-semibold tabular-nums text-[#20232B] dark:text-[#F4F6FA] w-9 text-right">
                             {proj.progress}%
                           </span>
                         </div>
