@@ -32,7 +32,8 @@ const cachedPrisma =
   "pushSubscription" in globalForPrisma.prisma &&
   "chatConversation" in globalForPrisma.prisma &&
   "chatAttachment" in globalForPrisma.prisma &&
-  "chatMeeting" in globalForPrisma.prisma
+  "chatMeeting" in globalForPrisma.prisma &&
+  "socialPost" in globalForPrisma.prisma
     ? globalForPrisma.prisma
     : undefined;
 

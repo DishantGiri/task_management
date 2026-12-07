@@ -158,9 +158,69 @@ model User {
   chatMeetingRsvps       ChatMeetingRsvp[]
   pinnedChatMessages     ChatMessage[]       @relation("ChatMessagePinner")
   createdChats           ChatConversation[]  @relation("ChatCreator")
+  socialPosts            SocialPost[]
+  socialComments         SocialComment[]
+  socialReactions        SocialReaction[]
+  socialUploads          SocialUpload[]
 
   @@index([departmentId])
   @@index([role, status])
+}
+
+model SocialPost {
+  id        String   @id @default(cuid())
+  content   String   @db.Text
+  category  String   @default("UPDATE")
+  authorId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  author    User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments  SocialComment[]
+  reactions SocialReaction[]
+  uploads   SocialUpload[]
+
+  @@index([createdAt, id])
+  @@index([authorId])
+}
+
+model SocialComment {
+  id        String   @id @default(cuid())
+  content   String   @db.Text
+  postId    String
+  authorId  String
+  createdAt DateTime @default(now())
+  post      SocialPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author    User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt, id])
+  @@index([authorId])
+}
+
+model SocialReaction {
+  id     String @id @default(cuid())
+  postId String
+  userId String
+  emoji  String
+  post   SocialPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([userId])
+}
+
+model SocialUpload {
+  id          String @id @default(cuid())
+  fileName    String
+  mimeType    String
+  storageName String @unique
+  uploaderId  String
+  postId      String?
+  createdAt   DateTime @default(now())
+  uploader    User @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  post        SocialPost? @relation(fields: [postId], references: [id], onDelete: SetNull)
+
+  @@index([postId])
+  @@index([uploaderId])
 }
 
 model PersonalTask {

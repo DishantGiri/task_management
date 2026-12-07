@@ -189,6 +189,13 @@ const NAV_SECTIONS: NavSection[] = [
         iconColor: "text-[#B55E27] dark:text-[#E29763]",
         chatBadge: true,
       },
+      {
+        label: "Social feed",
+        href: "/feed",
+        icon: LayeredMessagesSquare,
+        classicIcon: LucideMessagesSquare,
+        iconColor: "text-[#229A63] dark:text-[#34B87A]",
+      },
     ],
   },
   {
