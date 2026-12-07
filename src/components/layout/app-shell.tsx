@@ -73,8 +73,22 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  BarChart3 as LucideBarChart3,
+  BookmarkCheck as LucideBookmarkCheck,
+  FolderKanban as LucideFolderKanban,
+  Inbox as LucideInbox,
+  LayoutDashboard as LucideLayoutDashboard,
+  ListTodo as LucideListTodo,
+  NotebookPen as LucideNotebookPen,
+  Settings as LucideSettings,
+  StickyNote as LucideStickyNote,
+  Trophy as LucideTrophy,
+  Users as LucideUsers,
+  type LucideIcon,
+} from "lucide-react";
 import { CreateTaskDialog } from "@/components/tasks/create-task-dialog";
-import { ThemeToggle } from "@/components/shared/theme-provider";
+import { ThemeToggle, useTheme } from "@/components/shared/theme-provider";
 import { HeaderClock } from "@/components/layout/header-clock";
 
 interface NotificationItem {
@@ -118,6 +132,7 @@ interface NavItem {
   label: string;
   href: string;
   icon: typeof LayeredLayoutDashboard;
+  classicIcon: LucideIcon;
   iconColor: string;
   showBadge?: boolean;
   matchPrefixes?: string[];
@@ -137,18 +152,21 @@ const NAV_SECTIONS: NavSection[] = [
         label: "Overview",
         href: "/dashboard",
         icon: LayeredLayoutDashboard,
+        classicIcon: LucideLayoutDashboard,
         iconColor: "text-[#3B7DD8] dark:text-[#5B9BF0]",
       },
       {
         label: "Projects",
         href: "/projects",
         icon: LayeredFolder,
+        classicIcon: LucideFolderKanban,
         iconColor: "text-[#B55E27] dark:text-[#E0925C]",
       },
       {
         label: "Tasks",
         href: "/tasks",
         icon: LayeredListChecks,
+        classicIcon: LucideListTodo,
         iconColor: "text-[#229A63] dark:text-[#34B87A]",
         matchPrefixes: ["/my-tasks", "/calendar"],
       },
@@ -156,6 +174,7 @@ const NAV_SECTIONS: NavSection[] = [
         label: "Inbox",
         href: "/inbox",
         icon: LayeredInbox,
+        classicIcon: LucideInbox,
         iconColor: "text-[#2D86A8] dark:text-[#4BA8CC]",
         showBadge: true,
       },
@@ -168,18 +187,21 @@ const NAV_SECTIONS: NavSection[] = [
         label: "My To-Dos",
         href: "/personal-tasks",
         icon: LayeredBookmarkCheck,
+        classicIcon: LucideBookmarkCheck,
         iconColor: "text-[#C27D1A] dark:text-[#E3A03E]",
       },
       {
         label: "Sticky Notes",
         href: "/sticky-notes",
         icon: LayeredStickyNote,
+        classicIcon: LucideStickyNote,
         iconColor: "text-[#C86E2E] dark:text-[#E59254]",
       },
       {
         label: "Notes",
         href: "/notes",
         icon: LayeredNotebookPen,
+        classicIcon: LucideNotebookPen,
         iconColor: "text-[#2A8C82] dark:text-[#44B3A8]",
       },
     ],
@@ -191,6 +213,7 @@ const NAV_SECTIONS: NavSection[] = [
         label: "Team",
         href: "/team",
         icon: LayeredUsers,
+        classicIcon: LucideUsers,
         iconColor: "text-[#4673B8] dark:text-[#6694D8]",
         matchPrefixes: ["/departments"],
       },
@@ -198,12 +221,14 @@ const NAV_SECTIONS: NavSection[] = [
         label: "Leaderboard",
         href: "/leaderboard",
         icon: Trophy,
+        classicIcon: LucideTrophy,
         iconColor: "text-[#C27D1A] dark:text-[#E5A93B]",
       },
       {
         label: "Reports",
         href: "/reports",
         icon: LayeredChartBar,
+        classicIcon: LucideBarChart3,
         iconColor: "text-[#2D8F6F] dark:text-[#45B58E]",
         roles: ["ADMIN", "MANAGER"],
       },
@@ -211,6 +236,7 @@ const NAV_SECTIONS: NavSection[] = [
         label: "Settings",
         href: "/settings",
         icon: LayeredSettings,
+        classicIcon: LucideSettings,
         iconColor: "text-[#586A84] dark:text-[#7E92B0]",
       },
     ],
@@ -236,6 +262,8 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { uiTheme } = useTheme();
+  const isClassicTheme = uiTheme === "classic";
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
@@ -625,6 +653,7 @@ export function AppShell({
 
               {visibleItems.map((item) => {
                 const Icon = item.icon;
+                const ClassicIcon = item.classicIcon;
                 const isActive =
                   pathname === item.href ||
                   (item.href !== "/dashboard" &&
@@ -641,33 +670,58 @@ export function AppShell({
                     key={item.href}
                     href={item.href}
                     prefetch={true}
-                    data-kubai-trigger
+                    data-kubai-trigger={!isClassicTheme ? true : undefined}
                     onClick={() => isMobile && setMobileOpen(false)}
                     className={cn(
-                      "group flex items-center gap-2.5 rounded-full px-3.5 py-2 text-[13px] font-medium transition-all duration-150",
+                      "group flex items-center gap-2.5 text-[13px] font-medium transition-all duration-150",
+                      isClassicTheme
+                        ? "rounded-md px-2.5 py-2"
+                        : "rounded-full px-3.5 py-2",
                       collapsed && !isMobile ? "justify-center px-2" : "",
-                      isActive
+                      isClassicTheme
+                        ? isActive
+                          ? "bg-[#F0EFFF] text-[#635BDB] dark:bg-[#635BDB]/20 dark:text-[#A5B4FC]"
+                          : "text-[#525866] hover:bg-[#F7F8FA] hover:text-[#20232B] dark:text-[#989EAA] dark:hover:bg-white/[0.05] dark:hover:text-[#F4F6FA]"
+                        : isActive
                         ? "border border-[#B55E27]/25 bg-[#F9EBDE] text-[#8F4416] shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_1px_2px_rgba(181,94,39,0.08)] dark:border-[#E29763]/28 dark:bg-[#E29763]/[0.13] dark:text-[#F0B489] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                         : "border border-transparent text-[#4B5262] hover:bg-[#ECEFF4] hover:text-[#1B1F27] dark:text-[#989EAA] dark:hover:bg-white/[0.045] dark:hover:border-white/[0.06] dark:hover:text-[#ECEEF2]"
                     )}
                   >
-                    <Icon
-                      size={20}
-                      className={cn(
-                        "h-5 w-5 shrink-0 transition-all duration-200",
-                        isActive
-                          ? "text-[#B55E27] dark:text-[#EEAB7A]"
-                          : cn(
-                              item.iconColor,
-                              "opacity-90 group-hover:opacity-100 group-hover:brightness-110"
-                            )
-                      )}
-                    />
+                    {isClassicTheme ? (
+                      <ClassicIcon
+                        className={cn(
+                          "h-4 w-4 shrink-0 transition-colors",
+                          isActive
+                            ? "text-[#635BDB] dark:text-[#A5B4FC]"
+                            : "text-[#737987] group-hover:text-[#20232B] dark:text-[#8B93A3] dark:group-hover:text-[#F4F6FA]"
+                        )}
+                      />
+                    ) : (
+                      <Icon
+                        size={20}
+                        className={cn(
+                          "h-5 w-5 shrink-0 transition-all duration-200",
+                          isActive
+                            ? "text-[#B55E27] dark:text-[#EEAB7A]"
+                            : cn(
+                                item.iconColor,
+                                "opacity-90 group-hover:opacity-100 group-hover:brightness-110"
+                              )
+                        )}
+                      />
+                    )}
                     {(!collapsed || isMobile) && (
                       <>
                         <span className="flex-1 truncate">{item.label}</span>
                         {item.showBadge && unreadCount > 0 && (
-                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#B55E27] dark:bg-[#E29763]/20 dark:border dark:border-[#E29763]/35 dark:text-[#F0B489] px-1.5 text-[10px] font-semibold text-white tabular-nums">
+                          <span
+                            className={cn(
+                              "flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold tabular-nums",
+                              isClassicTheme
+                                ? "bg-[#635BDB] text-white"
+                                : "bg-[#B55E27] dark:bg-[#E29763]/20 dark:border dark:border-[#E29763]/35 dark:text-[#F0B489] text-white"
+                            )}
+                          >
                             {unreadCount > 99 ? "99+" : unreadCount}
                           </span>
                         )}
