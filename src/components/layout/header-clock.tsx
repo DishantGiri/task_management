@@ -12,18 +12,6 @@ import {
 
 const HOUR_FORMAT_KEY = "meridian-clock-24h";
 
-function getShortTimeZone(date: Date, timeZone: string): string {
-  try {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      timeZoneName: "short",
-    }).formatToParts(date);
-    return parts.find((p) => p.type === "timeZoneName")?.value || timeZone;
-  } catch {
-    return "Local";
-  }
-}
-
 function getLongTimeZone(date: Date, timeZone: string): string {
   try {
     const parts = new Intl.DateTimeFormat("en-US", {
@@ -101,7 +89,6 @@ export function HeaderClock() {
     hour12: !use24Hour,
   }).format(now);
 
-  const shortTz = getShortTimeZone(now, timeZone);
   const longTz = getLongTimeZone(now, timeZone);
 
   return (
@@ -126,10 +113,6 @@ export function HeaderClock() {
 
           <span className="font-mono font-semibold tabular-nums tracking-tight text-[#20232B] dark:text-[#F4F6FA]">
             {liveTime}
-          </span>
-
-          <span className="hidden md:inline rounded-full bg-[#FBF2EC] px-1.5 py-0.5 text-[10px] font-semibold text-[#9E4F1E] dark:bg-[#2A1E17] dark:text-[#E29763]">
-            {shortTz}
           </span>
         </button>
       </PopoverTrigger>
@@ -187,7 +170,7 @@ export function HeaderClock() {
               {timeZone.replace(/_/g, " ")}
             </p>
             <p className="text-[10.5px] text-[#737987] dark:text-[#8B93A3]">
-              {longTz} ({shortTz})
+              {longTz}
             </p>
           </div>
         </div>
