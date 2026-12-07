@@ -1263,8 +1263,8 @@ html[data-magicui-theme-vt="active"]::view-transition-new(root) {
 
 html.dark {
   --kl-bg: #14161a;
-  --kd-b: color-mix(in srgb, currentColor 28%, #14161a);
-  --ki-w: #f2f4f8;
+  --kd-b: color-mix(in srgb, currentColor 42%, #191c24);
+  --ki-w: #ffffff;
 }
 
 .kubai-icon {

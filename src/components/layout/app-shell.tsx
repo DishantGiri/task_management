@@ -117,6 +117,7 @@ interface NavItem {
   label: string;
   href: string;
   icon: typeof LayeredLayoutDashboard;
+  iconColor: string;
   showBadge?: boolean;
   matchPrefixes?: string[];
   roles?: ("ADMIN" | "MANAGER" | "EMPLOYEE")[];
@@ -131,23 +132,55 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: "Workspace",
     items: [
-      { label: "Overview", href: "/dashboard", icon: LayeredLayoutDashboard },
-      { label: "Projects", href: "/projects", icon: LayeredFolder },
+      {
+        label: "Overview",
+        href: "/dashboard",
+        icon: LayeredLayoutDashboard,
+        iconColor: "text-[#3B7DD8] dark:text-[#5B9BF0]",
+      },
+      {
+        label: "Projects",
+        href: "/projects",
+        icon: LayeredFolder,
+        iconColor: "text-[#B55E27] dark:text-[#E0925C]",
+      },
       {
         label: "Tasks",
         href: "/tasks",
         icon: LayeredListChecks,
+        iconColor: "text-[#229A63] dark:text-[#34B87A]",
         matchPrefixes: ["/my-tasks", "/calendar"],
       },
-      { label: "Inbox", href: "/inbox", icon: LayeredInbox, showBadge: true },
+      {
+        label: "Inbox",
+        href: "/inbox",
+        icon: LayeredInbox,
+        iconColor: "text-[#2D86A8] dark:text-[#4BA8CC]",
+        showBadge: true,
+      },
     ],
   },
   {
     title: "Personal",
     items: [
-      { label: "My To-Dos", href: "/personal-tasks", icon: LayeredBookmarkCheck },
-      { label: "Sticky Notes", href: "/sticky-notes", icon: LayeredStickyNote },
-      { label: "Notes", href: "/notes", icon: LayeredNotebookPen },
+      {
+        label: "My To-Dos",
+        href: "/personal-tasks",
+        icon: LayeredBookmarkCheck,
+        iconColor: "text-[#C27D1A] dark:text-[#E3A03E]",
+      },
+      {
+        label: "Sticky Notes",
+        href: "/sticky-notes",
+        icon: LayeredStickyNote,
+        iconColor: "text-[#C86E2E] dark:text-[#E59254]",
+      },
+      {
+        label: "Notes",
+        href: "/notes",
+        icon: LayeredNotebookPen,
+        iconColor: "text-[#2A8C82] dark:text-[#44B3A8]",
+      },
     ],
   },
   {
@@ -157,15 +190,22 @@ const NAV_SECTIONS: NavSection[] = [
         label: "Team",
         href: "/team",
         icon: LayeredUsers,
+        iconColor: "text-[#4673B8] dark:text-[#6694D8]",
         matchPrefixes: ["/departments"],
       },
       {
         label: "Reports",
         href: "/reports",
         icon: LayeredChartBar,
+        iconColor: "text-[#2D8F6F] dark:text-[#45B58E]",
         roles: ["ADMIN", "MANAGER"],
       },
-      { label: "Settings", href: "/settings", icon: LayeredSettings },
+      {
+        label: "Settings",
+        href: "/settings",
+        icon: LayeredSettings,
+        iconColor: "text-[#586A84] dark:text-[#7E92B0]",
+      },
     ],
   },
 ];
@@ -607,10 +647,13 @@ export function AppShell({
                     <Icon
                       size={20}
                       className={cn(
-                        "h-5 w-5 shrink-0 transition-colors duration-200",
+                        "h-5 w-5 shrink-0 transition-all duration-200",
                         isActive
-                          ? "text-[#B55E27] dark:text-[#E8A677]"
-                          : "text-[#647084] group-hover:text-[#B55E27] dark:text-[#7D8494] dark:group-hover:text-[#F0B98F]"
+                          ? "text-[#B55E27] dark:text-[#EEAB7A]"
+                          : cn(
+                              item.iconColor,
+                              "opacity-90 group-hover:opacity-100 group-hover:brightness-110"
+                            )
                       )}
                     />
                     {(!collapsed || isMobile) && (
