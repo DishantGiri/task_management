@@ -1,8 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ChevronLeft,
+  ChevronRight,
   Film,
   Loader2,
   Search,
@@ -10,6 +12,7 @@ import {
   SmilePlus,
   Sparkles,
   Sticker,
+  X,
 } from "lucide-react";
 import { EmojiStyle, Theme, type EmojiClickData } from "emoji-picker-react";
 import { useTheme } from "@/components/shared/theme-provider";
@@ -24,54 +27,25 @@ import { Button } from "@/components/ui/button";
 const EmojiPicker = dynamic(() => import("emoji-picker-react"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[280px] w-full items-center justify-center">
+    <div className="flex h-[300px] w-full items-center justify-center">
       <Loader2 className="h-5 w-5 animate-spin text-[#B55E27] dark:text-[#E29763]" />
     </div>
   ),
 });
 
-export const QUICK_REACTION_EMOJIS = [
-  "👍",
-  "🔥",
-  "🎉",
-  "🚀",
-  "😂",
-  "❤️",
-  "👀",
-  "💯",
-  "🙌",
-  "🤯",
-  "🧠",
-  "☕",
-  "🏆",
-  "⚡",
-] as const;
-
-export const COMPOSER_EMOJIS = [
-  "👍",
-  "🔥",
-  "🎉",
-  "🚀",
-  "😂",
-  "❤️",
-  "👀",
-  "💯",
-  "🙌",
-  "🤯",
-  "🧠",
-  "☕",
-  "🏆",
-  "⚡",
-  "✅",
-  "🛠️",
-  "🐛",
-  "🎯",
-  "💡",
-  "🙏",
-  "😎",
-  "🫡",
-  "🍿",
-  "🚨",
+const GIPHY_QUICK_TAGS = [
+  { id: "trending", label: "Trending", query: "" },
+  { id: "congratulations", label: "#congratulations", query: "congratulations" },
+  { id: "thanks", label: "#thanks", query: "thank you" },
+  { id: "celebrate", label: "#celebrate", query: "celebrate" },
+  { id: "sorry", label: "#sorry", query: "sorry" },
+  { id: "sleepy", label: "#sleepy", query: "sleepy" },
+  { id: "coffee", label: "#coffee", query: "coffee" },
+  { id: "thumbsup", label: "#thumbs up", query: "thumbs up" },
+  { id: "mindblown", label: "#mind blown", query: "mind blown" },
+  { id: "laugh", label: "#laugh", query: "laugh" },
+  { id: "fire", label: "#fire", query: "fire" },
+  { id: "teamwork", label: "#teamwork", query: "high five" },
 ] as const;
 
 export interface GiphyMediaItem {
@@ -348,50 +322,84 @@ export function CommentPopCulturePicker({
   const { resolvedTheme } = useTheme();
   const pickerTheme = resolvedTheme === "dark" ? Theme.DARK : Theme.LIGHT;
   const [query, setQuery] = useState("");
+  const [activeTagId, setActiveTagId] = useState<string>("trending");
   const [items, setItems] = useState<GiphyMediaItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const tagsScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+
+  const updateTagScrollButtons = () => {
+    const el = tagsScrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  };
+
+  useEffect(() => {
+    if (open && tab !== "emoji") {
+      setTimeout(updateTagScrollButtons, 50);
+    }
+  }, [open, tab]);
 
   useEffect(() => {
     if (!open || tab === "emoji") return;
 
     const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      setErrorMsg(null);
-      try {
-        const params = new URLSearchParams({
-          type: tab,
-          limit: "20",
-        });
-        if (query.trim()) {
-          params.set("q", query.trim());
+    const timer = setTimeout(
+      async () => {
+        setLoading(true);
+        setErrorMsg(null);
+        try {
+          const params = new URLSearchParams({
+            type: tab,
+            limit: "24",
+          });
+          if (query.trim()) {
+            params.set("q", query.trim());
+          }
+          const res = await fetch(`/api/giphy?${params.toString()}`, {
+            signal: controller.signal,
+          });
+          const json = await res.json();
+          if (!res.ok) {
+            setItems([]);
+            setErrorMsg(json.error || "Could not load Giphy results");
+          } else {
+            setItems(Array.isArray(json.data) ? json.data : []);
+          }
+        } catch (err) {
+          if ((err as { name?: string })?.name !== "AbortError") {
+            setItems([]);
+            setErrorMsg("Unable to reach Giphy right now.");
+          }
+        } finally {
+          setLoading(false);
         }
-        const res = await fetch(`/api/giphy?${params.toString()}`, {
-          signal: controller.signal,
-        });
-        const json = await res.json();
-        if (!res.ok) {
-          setItems([]);
-          setErrorMsg(json.error || "Could not load Giphy results");
-        } else {
-          setItems(Array.isArray(json.data) ? json.data : []);
-        }
-      } catch (err) {
-        if ((err as { name?: string })?.name !== "AbortError") {
-          setItems([]);
-          setErrorMsg("Unable to reach Giphy right now.");
-        }
-      } finally {
-        setLoading(false);
-      }
-    }, query.trim() ? 300 : 0);
+      },
+      query.trim() ? 260 : 0
+    );
 
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
   }, [open, tab, query]);
+
+  const handleTagClick = (tag: (typeof GIPHY_QUICK_TAGS)[number]) => {
+    setActiveTagId(tag.id);
+    setQuery(tag.query);
+  };
+
+  const scrollTags = (direction: "left" | "right") => {
+    const el = tagsScrollRef.current;
+    if (!el) return;
+    el.scrollBy({
+      left: direction === "right" ? 180 : -180,
+      behavior: "smooth",
+    });
+  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -410,10 +418,204 @@ export function CommentPopCulturePicker({
       <PopoverContent
         align="start"
         side="top"
-        className="w-[350px] p-0 overflow-hidden rounded-2xl border-[#EAECF0] dark:border-white/[0.09]"
+        className="w-[388px] max-w-[calc(100vw-2rem)] p-3 rounded-[24px] border-[#EAECF0] bg-[#F4F6F9] dark:border-white/[0.09] dark:bg-[#111318] shadow-xl space-y-2.5"
       >
-        {/* Tabs Header */}
-        <div className="flex items-center gap-1 border-b border-[#EAECF0] dark:border-white/[0.08] bg-[#F7F8FA] dark:bg-[#111318] p-1.5">
+        {/* Top Pill Search Bar & Quick Hashtag Chips (for GIFs & Stickers) */}
+        {tab !== "emoji" && (
+          <>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737987] dark:text-[#8B93A3]" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setQuery(next);
+                  setActiveTagId(next.trim() ? "" : "trending");
+                }}
+                placeholder={
+                  tab === "gifs" ? "Search GIFs" : "Search Stickers"
+                }
+                className="h-10 w-full rounded-full border-2 border-[#B55E27]/75 bg-white pl-10 pr-9 text-[13px] text-[#20232B] placeholder:text-[#737987] focus:border-[#B55E27] focus:outline-none dark:border-[#E29763]/65 dark:bg-[#161921] dark:text-[#F4F6FA] dark:placeholder:text-[#8B93A3] dark:focus:border-[#E29763] transition-colors"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    setActiveTagId("trending");
+                  }}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-[#737987] hover:bg-black/5 hover:text-[#20232B] dark:hover:bg-white/10 dark:hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Scrollable Trending & Hashtag Chips */}
+            <div className="relative flex items-center">
+              {canScrollLeft && (
+                <button
+                  type="button"
+                  onClick={() => scrollTags("left")}
+                  aria-label="Scroll tags left"
+                  className="absolute left-0 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-[#EAECF0] bg-[#FBF2EC] text-[#9E4F1E] shadow-sm hover:bg-[#F5DFCE] dark:border-white/[0.1] dark:bg-[#2A1E17] dark:text-[#E29763]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+              )}
+
+              <div
+                ref={tagsScrollRef}
+                onScroll={updateTagScrollButtons}
+                className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {GIPHY_QUICK_TAGS.map((tag) => {
+                  const isActive =
+                    activeTagId === tag.id ||
+                    (tag.id === "trending" && !query.trim());
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => handleTagClick(tag)}
+                      className={cn(
+                        "shrink-0 rounded-lg px-3 py-1 text-[12px] font-medium transition-colors",
+                        isActive
+                          ? "bg-[#FBF2EC] text-[#9E4F1E] border border-[#B55E27]/25 dark:bg-[#2A1E17] dark:text-[#E29763] dark:border-[#E29763]/30"
+                          : "border border-[#D5D9E2] bg-white text-[#374151] hover:border-[#B55E27]/45 hover:text-[#9E4F1E] dark:border-white/[0.12] dark:bg-[#161921] dark:text-[#C5CBD6] dark:hover:border-[#E29763]/40 dark:hover:text-[#E29763]"
+                      )}
+                    >
+                      {tag.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {canScrollRight && (
+                <button
+                  type="button"
+                  onClick={() => scrollTags("right")}
+                  aria-label="Scroll tags right"
+                  className="absolute right-0 z-10 flex h-7 w-7 items-center justify-center rounded-full border border-[#EAECF0] bg-[#FBF2EC] text-[#9E4F1E] shadow-sm hover:bg-[#F5DFCE] dark:border-white/[0.1] dark:bg-[#2A1E17] dark:text-[#E29763]"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </>
+        )}
+
+        {/* Main Content Surface */}
+        <div
+          className={cn(
+            "overflow-hidden rounded-2xl border border-[#EAECF0] bg-white dark:border-white/[0.08] dark:bg-[#16181E]",
+            tab === "emoji" ? "p-0" : "p-1.5"
+          )}
+        >
+          {tab === "gifs" && (
+            <div className="h-[276px] overflow-y-auto pr-0.5">
+              {loading ? (
+                <div className="flex h-full items-center justify-center">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#B55E27] dark:text-[#E29763]" />
+                </div>
+              ) : errorMsg ? (
+                <p className="flex h-full items-center justify-center text-center text-xs text-[#737987] px-4">
+                  {errorMsg}
+                </p>
+              ) : items.length === 0 ? (
+                <p className="flex h-full items-center justify-center text-center text-xs text-[#737987] px-4">
+                  No GIFs matched &ldquo;{query}&rdquo;
+                </p>
+              ) : (
+                <div className="columns-3 gap-1.5 space-y-1.5">
+                  {items.map((gif) => (
+                    <button
+                      key={gif.id}
+                      type="button"
+                      title={gif.label}
+                      onClick={() => {
+                        onInsertGif({ url: gif.url, label: gif.label });
+                        setOpen(false);
+                      }}
+                      className="group block w-full break-inside-avoid overflow-hidden rounded-lg bg-[#14161B] transition-all hover:ring-2 hover:ring-[#B55E27] dark:hover:ring-[#E29763]"
+                    >
+                      <img
+                        src={gif.previewUrl}
+                        alt={gif.label}
+                        loading="lazy"
+                        className="block w-full h-auto object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === "stickers" && (
+            <div className="h-[276px] overflow-y-auto pr-0.5">
+              {loading ? (
+                <div className="flex h-full items-center justify-center">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#B55E27] dark:text-[#E29763]" />
+                </div>
+              ) : errorMsg ? (
+                <p className="flex h-full items-center justify-center text-center text-xs text-[#737987] px-4">
+                  {errorMsg}
+                </p>
+              ) : items.length === 0 ? (
+                <p className="flex h-full items-center justify-center text-center text-xs text-[#737987] px-4">
+                  No stickers matched &ldquo;{query}&rdquo;
+                </p>
+              ) : (
+                <div className="grid grid-cols-3 gap-1.5">
+                  {items.map((sticker) => (
+                    <button
+                      key={sticker.id}
+                      type="button"
+                      title={sticker.label}
+                      onClick={() => {
+                        onInsertSticker({
+                          url: sticker.url,
+                          label: sticker.label,
+                        });
+                        setOpen(false);
+                      }}
+                      className="group flex h-24 items-center justify-center overflow-hidden rounded-xl bg-[#F7F8FA] p-2 transition-all hover:bg-[#FBF2EC]/70 hover:ring-2 hover:ring-[#B55E27] dark:bg-[#1B1E26] dark:hover:bg-[#2A1E17]/70 dark:hover:ring-[#E29763]"
+                    >
+                      <img
+                        src={sticker.previewUrl}
+                        alt={sticker.label}
+                        loading="lazy"
+                        className="max-h-full max-w-full object-contain transition-transform duration-200 group-hover:scale-110"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === "emoji" && (
+            <EmojiPicker
+              theme={pickerTheme}
+              emojiStyle={EmojiStyle.NATIVE}
+              lazyLoadEmojis
+              width="100%"
+              height={328}
+              previewConfig={{ showPreview: false }}
+              skinTonesDisabled
+              onEmojiClick={(data: EmojiClickData) => {
+                onInsertEmoji(data.emoji);
+                setOpen(false);
+              }}
+            />
+          )}
+        </div>
+
+        {/* Bottom Pill Switcher (GIFs | Stickers | Emoji) */}
+        <div className="flex items-center justify-center gap-2 pt-0.5">
           {[
             { id: "gifs" as const, label: "GIFs", icon: Film },
             { id: "stickers" as const, label: "Stickers", icon: Sticker },
@@ -427,159 +629,24 @@ export function CommentPopCulturePicker({
                 type="button"
                 onClick={() => {
                   setTab(item.id);
-                  setQuery("");
+                  if (item.id !== "emoji") {
+                    setQuery("");
+                    setActiveTagId("trending");
+                  }
                 }}
                 className={cn(
-                  "flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  "flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 px-3 text-[12.5px] font-semibold transition-all",
                   active
-                    ? "bg-white text-[#9E4F1E] shadow-sm ring-1 ring-[#B55E27]/20 dark:bg-[#2A1E17] dark:text-[#E29763] dark:ring-[#E29763]/25"
-                    : "text-[#737987] hover:text-[#20232B] dark:text-[#9CA3AF] dark:hover:text-[#F1F3F7]"
+                    ? "bg-[#FBF2EC] text-[#9E4F1E] ring-1 ring-[#B55E27]/25 shadow-xs dark:bg-[#2A1E17] dark:text-[#E29763] dark:ring-[#E29763]/30"
+                    : "bg-white text-[#374151] hover:bg-[#FBF2EC]/50 hover:text-[#9E4F1E] dark:bg-[#191C23] dark:text-[#B4BAC6] dark:hover:bg-[#221A15] dark:hover:text-[#E29763]"
                 )}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-4 w-4" />
                 {item.label}
               </button>
             );
           })}
         </div>
-
-        {/* Search bar for GIFs & Stickers */}
-        {tab !== "emoji" && (
-          <div className="border-b border-[#EAECF0] dark:border-white/[0.07] px-2.5 py-2">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF]" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={
-                  tab === "gifs"
-                    ? "Search GIPHY GIFs (ship it, celebrate, coffee...)"
-                    : "Search GIPHY Stickers (fire, party, ok, cat...)"
-                }
-                className="h-8 w-full rounded-full border border-[#EAECF0] bg-[#F7F8FA] pl-8 pr-3 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#B55E27] focus:outline-none dark:border-white/[0.09] dark:bg-[#151820] dark:text-[#F1F3F7] dark:focus:border-[#E29763]/60"
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Content Grid */}
-        <div
-          className={cn(
-            tab === "emoji" ? "p-0" : "max-h-[268px] overflow-y-auto p-2.5"
-          )}
-        >
-          {tab === "gifs" && (
-            <>
-              {loading ? (
-                <div className="flex h-40 items-center justify-center">
-                  <Loader2 className="h-5 w-5 animate-spin text-[#B55E27] dark:text-[#E29763]" />
-                </div>
-              ) : errorMsg ? (
-                <p className="py-8 text-center text-xs text-[#737987]">
-                  {errorMsg}
-                </p>
-              ) : items.length === 0 ? (
-                <p className="py-8 text-center text-xs text-[#737987]">
-                  No GIFs matched &ldquo;{query}&rdquo;
-                </p>
-              ) : (
-                <div className="grid grid-cols-2 gap-2">
-                  {items.map((gif) => (
-                    <button
-                      key={gif.id}
-                      type="button"
-                      onClick={() => {
-                        onInsertGif({ url: gif.url, label: gif.label });
-                        setOpen(false);
-                      }}
-                      className="group relative h-24 overflow-hidden rounded-xl border border-[#EAECF0] bg-[#14161B] text-left transition-all hover:border-[#B55E27] dark:border-white/[0.08] dark:hover:border-[#E29763]"
-                    >
-                      <img
-                        src={gif.previewUrl}
-                        alt={gif.label}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
-                      />
-                      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-2 py-1 text-[10px] font-medium text-white truncate">
-                        {gif.label}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-
-          {tab === "stickers" && (
-            <>
-              {loading ? (
-                <div className="flex h-40 items-center justify-center">
-                  <Loader2 className="h-5 w-5 animate-spin text-[#B55E27] dark:text-[#E29763]" />
-                </div>
-              ) : errorMsg ? (
-                <p className="py-8 text-center text-xs text-[#737987]">
-                  {errorMsg}
-                </p>
-              ) : items.length === 0 ? (
-                <p className="py-8 text-center text-xs text-[#737987]">
-                  No stickers matched &ldquo;{query}&rdquo;
-                </p>
-              ) : (
-                <div className="grid grid-cols-3 gap-2">
-                  {items.map((sticker) => (
-                    <button
-                      key={sticker.id}
-                      type="button"
-                      title={sticker.label}
-                      onClick={() => {
-                        onInsertSticker({
-                          url: sticker.url,
-                          label: sticker.label,
-                        });
-                        setOpen(false);
-                      }}
-                      className="group flex h-24 items-center justify-center overflow-hidden rounded-xl border border-[#EAECF0] bg-[#F7F8FA] p-2 transition-all hover:border-[#B55E27] hover:bg-[#FBF2EC]/60 dark:border-white/[0.08] dark:bg-[#151820] dark:hover:border-[#E29763] dark:hover:bg-[#231A14]"
-                    >
-                      <img
-                        src={sticker.previewUrl}
-                        alt={sticker.label}
-                        loading="lazy"
-                        className="max-h-full max-w-full object-contain transition-transform duration-200 group-hover:scale-110"
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-
-          {tab === "emoji" && (
-            <EmojiPicker
-              theme={pickerTheme}
-              emojiStyle={EmojiStyle.NATIVE}
-              lazyLoadEmojis
-              width="100%"
-              height={320}
-              previewConfig={{ showPreview: false }}
-              skinTonesDisabled
-              onEmojiClick={(data: EmojiClickData) => {
-                onInsertEmoji(data.emoji);
-                setOpen(false);
-              }}
-            />
-          )}
-        </div>
-
-        {/* Giphy Attribution Footer */}
-        {tab !== "emoji" && (
-          <div className="flex items-center justify-between border-t border-[#EAECF0] dark:border-white/[0.07] bg-[#F7F8FA]/80 dark:bg-[#111318] px-3 py-1.5 text-[10px] text-[#737987] dark:text-[#8B93A3]">
-            <span>{query.trim() ? `Results for "${query.trim()}"` : "Trending"}</span>
-            <span className="font-semibold tracking-wider uppercase text-[#9E4F1E] dark:text-[#E29763]">
-              Powered by GIPHY
-            </span>
-          </div>
-        )}
       </PopoverContent>
     </Popover>
   );
