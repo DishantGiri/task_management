@@ -24,8 +24,16 @@ export default async function ProjectDetailPage({
   const hasAccess = await canAccessProject(user, id);
   if (!hasAccess) notFound();
 
-  const [projects, tasks, ref, canManage, activities, rawMilestones, rawPosts] =
-    await Promise.all([
+  const [
+    projects,
+    tasks,
+    ref,
+    canManage,
+    activities,
+    rawMilestones,
+    rawPosts,
+    rawCustomFields,
+  ] = await Promise.all([
       getProjectsList(user),
       getTasksList(user, { projectId: id }),
       getWorkspaceReferenceData(user),
@@ -92,6 +100,10 @@ export default async function ProjectDetailPage({
           },
         },
       }),
+      prisma.projectCustomField.findMany({
+        where: { projectId: id },
+        orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+      }),
     ]);
 
   const project = projects.find((p) => p.id === id);
@@ -128,12 +140,25 @@ export default async function ProjectDetailPage({
     createdAt: p.createdAt.toISOString(),
   }));
 
+  const customFields = rawCustomFields.map((f) => ({
+    id: f.id,
+    projectId: f.projectId,
+    name: f.name,
+    fieldType: f.fieldType,
+    options: Array.isArray(f.options)
+      ? (f.options as unknown[]).map(String)
+      : [],
+    required: f.required,
+    position: f.position,
+  }));
+
   return (
     <ProjectWorkspaceClient
       project={project}
       tasks={tasks}
       milestones={milestones}
       posts={posts}
+      customFields={customFields}
       allUsers={ref.users}
       departments={ref.departments}
       tags={ref.tags}

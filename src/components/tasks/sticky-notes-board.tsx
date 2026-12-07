@@ -1,11 +1,39 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Lock, Pin, Plus, Search, StickyNote, Trash2 } from "lucide-react";
+import {
+  DndContext,
+  DragEndEvent,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  rectSortingStrategy,
+  sortableKeyboardCoordinates,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
+  GripVertical,
+  Loader2,
+  Lock,
+  Pin,
+  Plus,
+  Search,
+  StickyNote,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   createStickyNoteAction,
   deleteStickyNoteAction,
+  reorderStickyNotesAction,
   updateStickyNoteAction,
 } from "@/actions/sticky-notes";
 import { cn, formatRelativeTime } from "@/lib/utils";
@@ -19,6 +47,7 @@ export interface StickyNoteItem {
   content: string;
   color: StickyColor;
   isPinned: boolean;
+  position: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -74,17 +103,33 @@ const COLOR_KEYS: StickyColor[] = ["amber", "lavender", "mint", "sky", "rose"];
 
 function StickyCard({
   note,
+  dragDisabled = false,
   onChangeLocal,
   onTogglePin,
   onChangeColor,
   onDelete,
 }: {
   note: StickyNoteItem;
+  dragDisabled?: boolean;
   onChangeLocal: (id: string, patch: Partial<StickyNoteItem>) => void;
   onTogglePin: (note: StickyNoteItem) => void;
   onChangeColor: (note: StickyNoteItem, color: StickyColor) => void;
   onDelete: (note: StickyNoteItem) => void;
 }) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: note.id, disabled: dragDisabled });
+
+  const dndStyle = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
   const [title, setTitle] = useState(note.title);
   const [content, setContent] = useState(note.content);
   const lastSavedRef = useRef({ title: note.title, content: note.content });
@@ -127,14 +172,29 @@ function StickyCard({
 
   return (
     <div
+      ref={setNodeRef}
+      style={dndStyle}
       className={cn(
-        "group relative flex flex-col justify-between rounded-xl border p-4 shadow-subtle transition-all hover:shadow-card min-h-[220px]",
-        style.card
+        "group relative flex flex-col justify-between rounded-xl border p-4 shadow-subtle transition-shadow hover:shadow-card min-h-[220px]",
+        style.card,
+        isDragging && "z-30 opacity-85 shadow-xl ring-2 ring-[#635BDB]"
       )}
     >
-      {/* Top Row: Title + Quick Actions */}
+      {/* Top Row: Drag Handle + Title + Quick Actions */}
       <div className="space-y-2 flex-1 flex flex-col">
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start justify-between gap-1.5">
+          {!dragDisabled && (
+            <button
+              type="button"
+              {...attributes}
+              {...listeners}
+              title="Drag to reorder"
+              aria-label="Drag to reorder sticky note"
+              className="mt-0.5 -ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-[#737987]/70 hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#20232B] dark:hover:text-white cursor-grab active:cursor-grabbing touch-none"
+            >
+              <GripVertical className="h-3.5 w-3.5" />
+            </button>
+          )}
           <input
             type="text"
             value={title}
@@ -280,6 +340,18 @@ export function StickyNotesBoard({
     toast.success("Sticky note deleted");
   };
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 150, tolerance: 5 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const isFiltered = colorFilter !== "ALL" || search.trim() !== "";
+
   const filteredNotes = useMemo(() => {
     const q = search.trim().toLowerCase();
     return [...notes]
@@ -295,11 +367,34 @@ export function StickyNotesBoard({
       })
       .sort((a, b) => {
         if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+        if (a.position !== b.position) return a.position - b.position;
         return (
           new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
         );
       });
   }, [notes, colorFilter, search]);
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = filteredNotes.findIndex((n) => n.id === active.id);
+    const newIndex = filteredNotes.findIndex((n) => n.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    const reordered = arrayMove(filteredNotes, oldIndex, newIndex).map(
+      (n, idx) => ({ ...n, position: idx })
+    );
+
+    const prevNotes = notes;
+    setNotes(reordered);
+
+    const res = await reorderStickyNotesAction(reordered.map((n) => n.id));
+    if (res.error) {
+      setNotes(prevNotes);
+      toast.error(res.error);
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -424,18 +519,30 @@ export function StickyNotesBoard({
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filteredNotes.map((note) => (
-            <StickyCard
-              key={note.id}
-              note={note}
-              onChangeLocal={handleChangeLocal}
-              onTogglePin={handleTogglePin}
-              onChangeColor={handleChangeColor}
-              onDelete={handleDelete}
-            />
-          ))}
-        </div>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+        >
+          <SortableContext
+            items={filteredNotes.map((n) => n.id)}
+            strategy={rectSortingStrategy}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {filteredNotes.map((note) => (
+                <StickyCard
+                  key={note.id}
+                  note={note}
+                  dragDisabled={isFiltered}
+                  onChangeLocal={handleChangeLocal}
+                  onTogglePin={handleTogglePin}
+                  onChangeColor={handleChangeColor}
+                  onDelete={handleDelete}
+                />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
       )}
     </div>
   );

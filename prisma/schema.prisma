@@ -72,6 +72,15 @@ enum NotificationType {
   PROJECT_ADDED
 }
 
+enum CustomFieldType {
+  TEXT
+  NUMBER
+  DATE
+  SELECT
+  CHECKBOX
+  URL
+}
+
 model Department {
   id          String   @id @default(cuid())
   name        String   @unique
@@ -102,6 +111,7 @@ model User {
   createdTasks           Task[]          @relation("TaskCreator")
   qaBypassedTasks        Task[]          @relation("TaskQaBypassedBy")
   taskCollaborations     TaskAssignee[]
+  watchedTasks           TaskWatcher[]
   comments               Comment[]
   attachments            Attachment[]
   notifications          Notification[]  @relation("NotificationRecipient")
@@ -176,12 +186,14 @@ model StickyNote {
   content   String   @default("") @db.Text
   color     String   @default("amber") @db.VarChar(24)
   isPinned  Boolean  @default(false)
+  position  Int      @default(0)
   userId    String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId, isPinned, position])
   @@index([userId, isPinned, updatedAt])
 }
 
@@ -199,11 +211,12 @@ model Project {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  manager      User            @relation("ProjectManager", fields: [managerId], references: [id], onDelete: Restrict)
+  manager      User                 @relation("ProjectManager", fields: [managerId], references: [id], onDelete: Restrict)
   members      ProjectMember[]
   tasks        Task[]
   milestones   Milestone[]
   posts        ProjectPost[]
+  customFields ProjectCustomField[]
   activityLogs ActivityLog[]
 
   @@index([managerId])
@@ -234,10 +247,11 @@ model Task {
   priority    Priority   @default(MEDIUM)
   position    Int        @default(0)
   progress    Int        @default(0)
-  startDate      DateTime?
-  dueDate        DateTime?
-  completedAt    DateTime?
-  qaBypassed     Boolean    @default(false)
+  startDate              DateTime?
+  dueDate                DateTime?
+  completedAt            DateTime?
+  deadlineReminderSentAt DateTime?
+  qaBypassed             Boolean    @default(false)
   qaBypassedAt   DateTime?
   qaBypassReason String?    @db.VarChar(255)
   qaBypassedById String?
@@ -256,14 +270,16 @@ model Task {
   parent        Task?            @relation("TaskSubtasks", fields: [parentId], references: [id], onDelete: Cascade)
   milestone     Milestone?       @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
   subtasks      Task[]           @relation("TaskSubtasks")
-  collaborators TaskAssignee[]
-  dependencies  TaskDependency[] @relation("DependentTask")
-  dependents    TaskDependency[] @relation("BlockingTask")
-  comments      Comment[]
-  attachments   Attachment[]
-  tags          TaskTag[]
-  notifications Notification[]
-  activityLogs  ActivityLog[]
+  collaborators     TaskAssignee[]
+  watchers          TaskWatcher[]
+  dependencies      TaskDependency[]       @relation("DependentTask")
+  dependents        TaskDependency[]       @relation("BlockingTask")
+  comments          Comment[]
+  attachments       Attachment[]
+  tags              TaskTag[]
+  customFieldValues TaskCustomFieldValue[]
+  notifications     Notification[]
+  activityLogs      ActivityLog[]
 
   @@index([projectId, status])
   @@index([assigneeId, status])
@@ -340,18 +356,68 @@ model TaskDependency {
 }
 
 model Comment {
-  id        String   @id @default(cuid())
-  content   String   @db.Text
+  id        String    @id @default(cuid())
+  content   String    @db.Text
   taskId    String
   authorId  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  parentId  String?
+  editedAt  DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
-  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  task    Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author  User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[] @relation("CommentReplies")
 
   @@index([taskId, createdAt])
   @@index([authorId])
+  @@index([parentId])
+}
+
+model TaskWatcher {
+  id        String   @id @default(cuid())
+  taskId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, userId])
+  @@index([userId])
+}
+
+model ProjectCustomField {
+  id        String          @id @default(cuid())
+  projectId String
+  name      String          @db.VarChar(80)
+  fieldType CustomFieldType @default(TEXT)
+  options   Json?
+  required  Boolean         @default(false)
+  position  Int             @default(0)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  project Project                @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  values  TaskCustomFieldValue[]
+
+  @@unique([projectId, name])
+  @@index([projectId, position])
+}
+
+model TaskCustomFieldValue {
+  id        String   @id @default(cuid())
+  taskId    String
+  fieldId   String
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+
+  task  Task               @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  field ProjectCustomField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, fieldId])
+  @@index([fieldId])
 }
 
 model Attachment {

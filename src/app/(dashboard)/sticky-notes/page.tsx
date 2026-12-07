@@ -12,7 +12,7 @@ export default async function StickyNotesPage() {
 
   const rows = await prisma.stickyNote.findMany({
     where: { userId: user.id },
-    orderBy: [{ isPinned: "desc" }, { updatedAt: "desc" }],
+    orderBy: [{ isPinned: "desc" }, { position: "asc" }, { updatedAt: "desc" }],
   });
 
   const initialNotes = rows.map((n) => ({
@@ -23,6 +23,7 @@ export default async function StickyNotesPage() {
       ? n.color
       : "amber") as StickyColor,
     isPinned: n.isPinned,
+    position: n.position,
     createdAt: n.createdAt.toISOString(),
     updatedAt: n.updatedAt.toISOString(),
   }));

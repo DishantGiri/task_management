@@ -15,6 +15,7 @@ import {
   indexTaskToElastic,
 } from "@/lib/search/elasticsearch";
 import {
+  canAccessProject,
   canCreateTaskInProject,
   canEditTask,
   createActivityLog,
@@ -25,6 +26,7 @@ import {
 } from "@/lib/permissions";
 import {
   commentCreateSchema,
+  commentUpdateSchema,
   taskCreateSchema,
   taskUpdateSchema,
 } from "@/lib/validations";
@@ -601,6 +603,25 @@ export async function updateTaskAction(values: unknown) {
         });
       }
 
+      // Notify all task watchers about status updates
+      const watchers = await prisma.taskWatcher.findMany({
+        where: { taskId: updated.id },
+        select: { userId: true },
+      });
+      for (const w of watchers) {
+        if (w.userId !== user.id && w.userId !== notifyUserId) {
+          await createNotification({
+            userId: w.userId,
+            actorId: user.id,
+            type: "TASK_UPDATED",
+            title: `${updated.taskKey} moved to ${labelMap[data.status]}`,
+            message: `${user.name} updated "${updated.title}" to ${labelMap[data.status]}.`,
+            link: `/tasks?taskId=${updated.parentId || updated.id}`,
+            taskId: updated.id,
+          });
+        }
+      }
+
       // Notify all active Admins whenever a ticket is flagged as forcefully marked Done without QA
       if (updateData.qaBypassed === true) {
         await createActivityLog({
@@ -769,14 +790,31 @@ export async function addTaskCommentAction(values: unknown) {
       where: { id: parsed.data.taskId },
       include: {
         collaborators: { select: { userId: true } },
+        watchers: { select: { userId: true } },
       },
     });
     if (!task) return { error: "Task not found." };
+
+    let resolvedParentId: string | null = null;
+    let parentAuthorId: string | null = null;
+    if (parsed.data.parentId) {
+      const parentComment = await prisma.comment.findUnique({
+        where: { id: parsed.data.parentId },
+        select: { id: true, taskId: true, parentId: true, authorId: true },
+      });
+      if (!parentComment || parentComment.taskId !== task.id) {
+        return { error: "Parent comment not found." };
+      }
+      // Keep threads clean at 1 level deep (replying to a reply attaches to root comment)
+      resolvedParentId = parentComment.parentId || parentComment.id;
+      parentAuthorId = parentComment.authorId;
+    }
 
     const comment = await prisma.comment.create({
       data: {
         taskId: task.id,
         authorId: user.id,
+        parentId: resolvedParentId,
         content: parsed.data.content.trim(),
       },
       include: {
@@ -794,10 +832,12 @@ export async function addTaskCommentAction(values: unknown) {
     });
 
     await createActivityLog({
-      action: "COMMENT_ADDED",
+      action: resolvedParentId ? "COMMENT_REPLIED" : "COMMENT_ADDED",
       entityType: "TASK",
       entityId: task.id,
-      description: `commented on ${task.taskKey}: ${task.title}`,
+      description: resolvedParentId
+        ? `replied to a comment on ${task.taskKey}: ${task.title}`
+        : `commented on ${task.taskKey}: ${task.title}`,
       actorId: user.id,
       projectId: task.projectId,
       taskId: task.parentId || task.id,
@@ -839,11 +879,13 @@ export async function addTaskCommentAction(values: unknown) {
       });
     }
 
-    // Notify assignee and collaborators who weren't already mentioned
+    // Notify assignee, creator, collaborators, parent comment author, and all task watchers
     const participants = new Set<string>();
     if (task.assigneeId) participants.add(task.assigneeId);
     if (task.creatorId) participants.add(task.creatorId);
+    if (parentAuthorId) participants.add(parentAuthorId);
     for (const c of task.collaborators) participants.add(c.userId);
+    for (const w of task.watchers) participants.add(w.userId);
 
     for (const participantId of participants) {
       if (participantId !== user.id && !mentionedUserIds.has(participantId)) {
@@ -851,7 +893,9 @@ export async function addTaskCommentAction(values: unknown) {
           userId: participantId,
           actorId: user.id,
           type: "COMMENT_ADDED",
-          title: `New comment on ${task.taskKey}`,
+          title: resolvedParentId
+            ? `New reply on ${task.taskKey}`
+            : `New comment on ${task.taskKey}`,
           message: `${user.name}: ${parsed.data.content.slice(0, 120)}`,
           link: `/tasks?taskId=${task.parentId || task.id}`,
           taskId: task.id,
@@ -865,11 +909,116 @@ export async function addTaskCommentAction(values: unknown) {
       success: true,
       comment: {
         ...comment,
+        parentId: comment.parentId ?? null,
+        editedAt: comment.editedAt?.toISOString() ?? null,
         createdAt: comment.createdAt.toISOString(),
       },
     };
   } catch {
     return { error: "Failed to post comment." };
+  }
+}
+
+export async function updateTaskCommentAction(values: unknown) {
+  try {
+    const user = await requireAuth();
+    const parsed = commentUpdateSchema.safeParse(values);
+    if (!parsed.success) {
+      return { error: parsed.error.errors[0]?.message || "Invalid comment" };
+    }
+
+    const existing = await prisma.comment.findUnique({
+      where: { id: parsed.data.id },
+      select: {
+        id: true,
+        authorId: true,
+        taskId: true,
+        task: { select: { projectId: true, taskKey: true, parentId: true } },
+      },
+    });
+    if (!existing) return { error: "Comment not found." };
+    if (existing.authorId !== user.id) {
+      return { error: "You can only edit your own comments." };
+    }
+
+    const updated = await prisma.comment.update({
+      where: { id: existing.id },
+      data: {
+        content: parsed.data.content.trim(),
+        editedAt: new Date(),
+      },
+    });
+
+    revalidatePath("/tasks");
+    revalidatePath(`/projects/${existing.task.projectId}`);
+    return {
+      success: true,
+      editedAt: updated.editedAt?.toISOString() ?? null,
+    };
+  } catch {
+    return { error: "Failed to update comment." };
+  }
+}
+
+export async function deleteTaskCommentAction(commentId: string) {
+  try {
+    const user = await requireAuth();
+    const existing = await prisma.comment.findUnique({
+      where: { id: commentId },
+      select: {
+        id: true,
+        authorId: true,
+        task: { select: { projectId: true } },
+      },
+    });
+    if (!existing) return { error: "Comment not found." };
+    if (existing.authorId !== user.id && user.role !== "ADMIN") {
+      return { error: "You can only delete your own comments." };
+    }
+
+    await prisma.comment.delete({ where: { id: existing.id } });
+    revalidatePath("/tasks");
+    revalidatePath(`/projects/${existing.task.projectId}`);
+    return { success: true };
+  } catch {
+    return { error: "Failed to delete comment." };
+  }
+}
+
+export async function toggleTaskWatchAction(taskId: string) {
+  try {
+    const user = await requireAuth();
+    const task = await prisma.task.findUnique({
+      where: { id: taskId },
+      select: { id: true, projectId: true },
+    });
+    if (!task) return { error: "Task not found." };
+
+    const hasAccess = await canAccessProject(user, task.projectId);
+    if (!hasAccess) {
+      return { error: "You do not have access to this task." };
+    }
+
+    const existing = await prisma.taskWatcher.findUnique({
+      where: { taskId_userId: { taskId, userId: user.id } },
+      select: { id: true },
+    });
+
+    let watching = false;
+    if (existing) {
+      await prisma.taskWatcher.delete({ where: { id: existing.id } });
+      watching = false;
+    } else {
+      await prisma.taskWatcher.create({
+        data: { taskId, userId: user.id },
+      });
+      watching = true;
+    }
+
+    const watcherCount = await prisma.taskWatcher.count({ where: { taskId } });
+    return { success: true, watching, watcherCount };
+  } catch {
+    return { error: "Failed to update watch status." };
   }
 }
 

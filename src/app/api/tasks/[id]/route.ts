@@ -24,6 +24,18 @@ export async function GET(
           color: true,
           managerId: true,
           members: { select: { userId: true, role: true } },
+          customFields: {
+            orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+            select: {
+              id: true,
+              projectId: true,
+              name: true,
+              fieldType: true,
+              options: true,
+              required: true,
+              position: true,
+            },
+          },
         },
       },
       parent: { select: { id: true, taskKey: true, title: true } },
@@ -73,6 +85,16 @@ export async function GET(
             select: { id: true, name: true, email: true, avatarUrl: true, designation: true, role: true },
           },
         },
+      },
+      watchers: {
+        include: {
+          user: {
+            select: { id: true, name: true, avatarUrl: true },
+          },
+        },
+      },
+      customFieldValues: {
+        select: { fieldId: true, value: true },
       },
       attachments: {
         orderBy: { createdAt: "desc" },
@@ -127,6 +149,12 @@ export async function GET(
           ])
         ),
       },
+      customFields: task.project.customFields.map((f) => ({
+        ...f,
+        options: Array.isArray(f.options)
+          ? (f.options as unknown[]).map((o) => String(o))
+          : [],
+      })),
       activityLogs: [],
     },
   });

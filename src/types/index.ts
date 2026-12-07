@@ -127,6 +127,16 @@ export interface TaskListItem {
   };
 }
 
+export interface ProjectCustomFieldItem {
+  id: string;
+  projectId: string;
+  name: string;
+  fieldType: "TEXT" | "NUMBER" | "DATE" | "SELECT" | "CHECKBOX" | "URL";
+  options: string[];
+  required: boolean;
+  position: number;
+}
+
 export interface TaskDetailData extends TaskListItem {
   creator: UserSummary;
   parent: {
@@ -137,8 +147,23 @@ export interface TaskDetailData extends TaskListItem {
   comments: {
     id: string;
     content: string;
+    parentId: string | null;
+    editedAt: string | null;
     createdAt: string;
     author: UserSummary;
+  }[];
+  watchers: {
+    userId: string;
+    user: {
+      id: string;
+      name: string;
+      avatarUrl: string | null;
+    };
+  }[];
+  customFields: ProjectCustomFieldItem[];
+  customFieldValues: {
+    fieldId: string;
+    value: string;
   }[];
   attachments: {
     id: string;
