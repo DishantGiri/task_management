@@ -15,7 +15,7 @@ import {
   Plus,
   Search,
   Trash2,
-} from "lucide-react";
+} from "@/components/icons";
 import { toast } from "sonner";
 import type { MilestoneItem, TaskListItem } from "@/types";
 import {
@@ -25,6 +25,7 @@ import {
 } from "@/actions/milestones";
 import { cn, formatShortDate, getServerTodayStr, isTaskOverdue } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -254,25 +255,19 @@ export function ProjectMilestonesTab({
 
       {/* Milestones List */}
       {milestones.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#D9DEE7] bg-white py-14 text-center">
-          <Flag className="mx-auto h-6 w-6 text-[#9CA3AF] mb-2" />
-          <p className="text-sm font-medium text-[#20232B]">No milestones yet</p>
-          <p className="mt-1 text-xs text-[#737987] max-w-sm mx-auto">
-            Group key deliverables and deadlines into milestones to track phase
-            releases and launch readiness.
-          </p>
-          {canManage && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="mt-4"
-              onClick={openCreateDialog}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Create First Milestone
-            </Button>
-          )}
-        </div>
+        <EmptyState
+          icon={<Flag className="h-6 w-6 text-[#B55E27] dark:text-[#E8A677]" />}
+          title="No milestones yet"
+          description="Group key deliverables and deadlines into milestones to track phase releases and launch readiness."
+          action={
+            canManage ? (
+              <Button size="sm" variant="outline" onClick={openCreateDialog}>
+                <Plus className="h-3.5 w-3.5" />
+                Create First Milestone
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <div className="space-y-3">
           {paginatedMilestones.map((m) => {
@@ -297,7 +292,7 @@ export function ProjectMilestonesTab({
                             ? "bg-emerald-50 text-emerald-600"
                             : overdue
                             ? "bg-red-50 text-red-600"
-                            : "bg-[#F0EFFF] text-[#635BDB]"
+                            : "bg-[#FBF2EC] text-[#B55E27]"
                         )}
                       >
                         <Flag className="h-4 w-4" />
@@ -416,7 +411,7 @@ export function ProjectMilestonesTab({
                             [m.id]: !prev[m.id],
                           }))
                         }
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#525866] hover:text-[#635BDB]"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#525866] hover:text-[#B55E27]"
                       >
                         {isExpanded ? (
                           <ChevronDown className="h-3.5 w-3.5" />
@@ -586,7 +581,7 @@ export function ProjectMilestonesTab({
                         className={cn(
                           "w-full flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors",
                           active
-                            ? "border-[#635BDB] bg-[#F0EFFF] text-[#5148C9]"
+                            ? "border-[#B55E27] bg-[#FBF2EC] text-[#9E4F1E]"
                             : "border-[#EAECF0] bg-white text-[#20232B] hover:bg-[#F7F8FA]"
                         )}
                       >
@@ -594,7 +589,7 @@ export function ProjectMilestonesTab({
                           className={cn(
                             "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
                             active
-                              ? "border-[#635BDB] bg-[#635BDB] text-white"
+                              ? "border-[#B55E27] bg-[#B55E27] text-white"
                               : "border-[#D5D9E2] bg-white"
                           )}
                         >

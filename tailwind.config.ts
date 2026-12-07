@@ -43,8 +43,8 @@ const config: Config = {
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
-          hover: "#5148C9",
-          soft: "#F0EFFF",
+          hover: "#9E4F1E",
+          soft: "#FBF2EC",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
@@ -80,14 +80,23 @@ const config: Config = {
         },
       },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        none: "0px",
+        sm: "10px",
+        DEFAULT: "14px",
+        md: "16px",
+        lg: "20px",
+        xl: "24px",
+        "2xl": "28px",
+        "3xl": "34px",
+        full: "9999px",
       },
       boxShadow: {
         subtle: "0 1px 2px 0 rgba(16, 24, 40, 0.04)",
         card: "0 1px 3px 0 rgba(16, 24, 40, 0.06), 0 1px 2px -1px rgba(16, 24, 40, 0.04)",
         drawer: "-8px 0 24px -12px rgba(16, 24, 40, 0.14)",
+        morphic:
+          "inset 0 1px 0 rgba(255, 255, 255, 0.075), 0 14px 36px -14px rgba(0, 0, 0, 0.78)",
+        "morphic-inset": "inset 0 2px 5px rgba(0, 0, 0, 0.55)",
       },
     },
   },

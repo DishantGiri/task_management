@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { RefreshCw, WifiOff } from "lucide-react";
+import { RefreshCw, WifiOff } from "@/components/icons";
 import { toast } from "sonner";
 
 export function OfflineMonitor() {
@@ -80,7 +80,7 @@ export function OfflineMonitor() {
             type="button"
             onClick={handleRetry}
             disabled={checking}
-            className="inline-flex items-center gap-1 rounded-full bg-[#F0EFFF] px-2.5 py-0.5 text-[11px] font-semibold text-[#5148C9] hover:bg-[#E8E6FF] transition-colors disabled:opacity-60 shrink-0"
+            className="inline-flex items-center gap-1 rounded-full bg-[#FBF2EC] px-2.5 py-0.5 text-[11px] font-semibold text-[#9E4F1E] hover:bg-[#F7E6D8] transition-colors disabled:opacity-60 shrink-0"
           >
             <RefreshCw
               className={`h-3 w-3 ${checking ? "animate-spin" : ""}`}

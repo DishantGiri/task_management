@@ -10,7 +10,8 @@ import {
   startOfDay,
   subDays,
 } from "date-fns";
-import { Ban, CheckCircle2, Link2 } from "lucide-react";
+import { Ban, CheckCircle2, LayeredCalendar, Link2 } from "@/components/icons";
+import { EmptyState } from "@/components/shared/empty-state";
 import type { TaskListItem } from "@/types";
 import {
   cn,
@@ -242,15 +243,16 @@ export function TaskTimelineView({
 
   if (tasks.length === 0 && milestoneRows.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-[#D9DEE7] bg-white py-14 text-center">
-        <p className="text-sm font-medium text-[#20232B]">
-          No scheduled tasks or milestones for timeline
-        </p>
-        <p className="mt-1 text-xs text-[#737987]">
-          Add start/due dates to tasks or target dates to milestones to
-          visualize project timelines.
-        </p>
-      </div>
+      <EmptyState
+        icon={
+          <LayeredCalendar
+            size={30}
+            className="h-7 w-7 text-[#B55E27] dark:text-[#E8A677]"
+          />
+        }
+        title="No scheduled tasks or milestones for timeline"
+        description="Add start/due dates to tasks or target dates to milestones to visualize project timelines."
+      />
     );
   }
 
@@ -279,7 +281,7 @@ export function TaskTimelineView({
                   ? "bg-[#16A34A]"
                   : overdue
                   ? "bg-[#EF4444]"
-                  : "bg-[#635BDB]";
+                  : "bg-[#B55E27]";
 
               return (
                 <div
@@ -295,7 +297,7 @@ export function TaskTimelineView({
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="rounded bg-[#F0EFFF] px-1 py-0.2 text-[9.5px] font-semibold uppercase tracking-wide text-[#5148C9] shrink-0">
+                      <span className="rounded bg-[#FBF2EC] px-1 py-0.2 text-[9.5px] font-semibold uppercase tracking-wide text-[#9E4F1E] shrink-0">
                         Milestone
                       </span>
                       <span className="truncate text-xs font-semibold text-[#20232B]">
@@ -333,7 +335,7 @@ export function TaskTimelineView({
                   )}
                 >
                   <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{
                       backgroundColor: isBlocked
                         ? "#EF4444"
@@ -404,7 +406,7 @@ export function TaskTimelineView({
                   className={cn(
                     "shrink-0 flex flex-col items-center justify-center border-r border-[#EAECF0]/70 text-[10px]",
                     today
-                      ? "bg-[#F0EFFF] text-[#5148C9] font-semibold"
+                      ? "bg-[#FBF2EC] text-[#9E4F1E] font-semibold"
                       : "text-[#737987]"
                   )}
                 >
@@ -434,7 +436,7 @@ export function TaskTimelineView({
                   ? "border-emerald-300/80"
                   : overdue
                   ? "border-red-300/80"
-                  : "border-[#635BDB]/35";
+                  : "border-[#B55E27]/35";
               return (
                 <div
                   key={`ms-guide-${milestone.id}`}
@@ -538,7 +540,7 @@ export function TaskTimelineView({
                   ? "bg-[#16A34A] border-emerald-700 ring-2 ring-emerald-200"
                   : overdue
                   ? "bg-[#EF4444] border-red-700 ring-2 ring-red-200"
-                  : "bg-[#635BDB] border-[#4338CA] ring-2 ring-[#E0DEFF]";
+                  : "bg-[#B55E27] border-[#4338CA] ring-2 ring-[#E0DEFF]";
 
               return (
                 <div
@@ -553,7 +555,7 @@ export function TaskTimelineView({
                         style={{ width: DAY_WIDTH }}
                         className={cn(
                           "h-full border-r border-[#F1F3F7]",
-                          isSameDay(day, serverToday) && "bg-[#F0EFFF]/45"
+                          isSameDay(day, serverToday) && "bg-[#FBF2EC]/45"
                         )}
                       />
                     ))}
@@ -574,7 +576,7 @@ export function TaskTimelineView({
                   >
                     <div
                       className={cn(
-                        "h-4 w-4 shrink-0 rotate-45 rounded-[2px] border shadow-sm",
+                        "h-4 w-4 shrink-0 rotate-45 rounded-[4px] border shadow-sm",
                         diamondStyles
                       )}
                     />
@@ -628,7 +630,7 @@ export function TaskTimelineView({
                         style={{ width: DAY_WIDTH }}
                         className={cn(
                           "h-full border-r border-[#F1F3F7]",
-                          isSameDay(day, serverToday) && "bg-[#F0EFFF]/45"
+                          isSameDay(day, serverToday) && "bg-[#FBF2EC]/45"
                         )}
                       />
                     ))}
@@ -649,7 +651,7 @@ export function TaskTimelineView({
                         : undefined,
                     }}
                     className={cn(
-                      "absolute z-[2] h-7 rounded-[5px] border bg-white shadow-subtle overflow-hidden text-left group hover:shadow-card transition-shadow",
+                      "absolute z-[2] h-7 rounded-full border bg-white shadow-subtle overflow-hidden text-left group hover:shadow-card transition-shadow",
                       isBlocked && "border-dashed border-red-500 bg-red-50/60"
                     )}
                     title={tooltip}
@@ -703,7 +705,7 @@ export function TaskTimelineView({
           {milestoneRows.length > 0 && (
             <>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rotate-45 rounded-[1px] bg-[#635BDB]" />
+                <span className="h-2.5 w-2.5 rotate-45 rounded-[1px] bg-[#B55E27]" />
                 Upcoming Milestone
               </span>
               <span className="inline-flex items-center gap-1.5">

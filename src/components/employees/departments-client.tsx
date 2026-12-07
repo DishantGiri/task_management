@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   Building2,
   Check,
+  LayeredBuilding,
   Loader2,
   MoreHorizontal,
   Pencil,
@@ -13,7 +14,8 @@ import {
   Search,
   Trash2,
   Users,
-} from "lucide-react";
+} from "@/components/icons";
+import { EmptyState } from "@/components/shared/empty-state";
 import { toast } from "sonner";
 import type { Role } from "@prisma/client";
 import {
@@ -217,17 +219,17 @@ export function DepartmentsClient({
       </div>
 
       {/* Unified Team Sub-Navigation: Members | Departments */}
-      <div className="inline-flex items-center rounded-md border border-[#EAECF0] bg-white p-0.5 shadow-subtle">
+      <div className="dm-well inline-flex items-center rounded-full border border-[#EAECF0] bg-white p-1 shadow-subtle">
         <Link
           href="/team"
-          className="inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-xs font-medium text-[#737987] hover:text-[#20232B] transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#737987] hover:text-[#20232B] transition-colors"
         >
           <Users className="h-3.5 w-3.5" />
           Members
         </Link>
         <Link
           href="/departments"
-          className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#F0EFFF] px-3 py-1.5 text-xs font-semibold text-[#5148C9]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF2EC] px-3 py-1.5 text-xs font-semibold text-[#9E4F1E]"
         >
           <Building2 className="h-3.5 w-3.5" />
           Departments
@@ -239,7 +241,7 @@ export function DepartmentsClient({
         <div className="rounded-lg border border-[#EAECF0] bg-white p-4 shadow-subtle">
           <div className="flex items-center justify-between text-xs text-[#737987]">
             <span>Total Departments</span>
-            <Building2 className="h-4 w-4 text-[#635BDB]" />
+            <Building2 className="h-4 w-4 text-[#B55E27]" />
           </div>
           <p className="mt-1.5 text-2xl font-semibold text-[#20232B]">
             {departments.length}
@@ -274,24 +276,27 @@ export function DepartmentsClient({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search departments or members..."
-            className="h-8 w-full rounded-md border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#635BDB] focus:outline-none"
+            className="h-8 w-full rounded-full border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#B55E27] focus:outline-none"
           />
         </div>
       </div>
 
       {/* Departments Grid */}
       {filteredDepartments.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-[#D9DEE7] bg-white py-16 text-center">
-          <Building2 className="mx-auto h-6 w-6 text-[#9CA3AF] mb-2" />
-          <p className="text-sm font-medium text-[#20232B]">
-            No departments found
-          </p>
-          <p className="mt-1 text-xs text-[#737987]">
-            {isAdmin
+        <EmptyState
+          icon={
+            <LayeredBuilding
+              size={30}
+              className="h-7 w-7 text-[#B55E27] dark:text-[#E8A677]"
+            />
+          }
+          title="No departments found"
+          description={
+            isAdmin
               ? "Click 'New Department' to create your first company department."
-              : "No departments match your search."}
-          </p>
-        </div>
+              : "No departments match your search."
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filteredDepartments.map((dept) => (
@@ -302,7 +307,7 @@ export function DepartmentsClient({
               {/* Card Header */}
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#F0EFFF] text-[#635BDB]">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#FBF2EC] text-[#B55E27]">
                     <Building2 className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
@@ -464,7 +469,7 @@ export function DepartmentsClient({
                     value={memberSearch}
                     onChange={(e) => setMemberSearch(e.target.value)}
                     placeholder="Search employees by name or email..."
-                    className="h-8 w-full rounded-md border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#635BDB] focus:outline-none"
+                    className="h-8 w-full rounded-full border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#B55E27] focus:outline-none"
                   />
                 </div>
 
@@ -483,7 +488,7 @@ export function DepartmentsClient({
                           onClick={() => toggleMember(emp.id)}
                           className={cn(
                             "flex w-full items-center justify-between gap-2.5 px-3 py-2 text-left text-xs transition-colors hover:bg-[#F7F8FA]",
-                            active && "bg-[#F0EFFF]/45"
+                            active && "bg-[#FBF2EC]/45"
                           )}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
@@ -491,7 +496,7 @@ export function DepartmentsClient({
                               className={cn(
                                 "flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border",
                                 active
-                                  ? "border-[#635BDB] bg-[#635BDB] text-white"
+                                  ? "border-[#B55E27] bg-[#B55E27] text-white"
                                   : "border-[#D1D5DB] bg-white"
                               )}
                             >

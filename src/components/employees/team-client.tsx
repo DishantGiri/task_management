@@ -16,7 +16,7 @@ import {
   UserCheck,
   UserPlus,
   Users,
-} from "lucide-react";
+} from "@/components/icons";
 import { toast } from "sonner";
 import type { Role } from "@prisma/client";
 import {
@@ -217,17 +217,17 @@ export function TeamClient({
       </div>
 
       {/* Unified Team Sub-Navigation: Members | Departments */}
-      <div className="inline-flex items-center rounded-md border border-[#EAECF0] bg-white p-0.5 shadow-subtle">
+      <div className="dm-well inline-flex items-center rounded-full border border-[#EAECF0] bg-white p-1 shadow-subtle">
         <Link
           href="/team"
-          className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#F0EFFF] px-3 py-1.5 text-xs font-semibold text-[#5148C9]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF2EC] px-3 py-1.5 text-xs font-semibold text-[#9E4F1E]"
         >
           <Users className="h-3.5 w-3.5" />
           Members
         </Link>
         <Link
           href="/departments"
-          className="inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-xs font-medium text-[#737987] hover:text-[#20232B] transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#737987] hover:text-[#20232B] transition-colors"
         >
           <Building2 className="h-3.5 w-3.5" />
           Departments
@@ -281,7 +281,7 @@ export function TeamClient({
                         <p className="font-semibold text-[13.5px] text-[#20232B] truncate">
                           {emp.name}
                         </p>
-                        <span className="inline-flex items-center gap-1 rounded-[4px] border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-800">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-800">
                           On Hold
                         </span>
                       </div>
@@ -369,7 +369,7 @@ export function TeamClient({
           <div className="rounded-lg border border-[#EAECF0] bg-white p-4 shadow-subtle">
             <div className="flex items-center justify-between text-xs text-[#737987]">
               <span>Total Directory</span>
-              <Users className="h-4 w-4 text-[#635BDB]" />
+              <Users className="h-4 w-4 text-[#B55E27]" />
             </div>
             <p className="mt-1.5 text-2xl font-semibold text-[#20232B]">
               {totalUsersCount}
@@ -424,7 +424,7 @@ export function TeamClient({
               }
             }}
             placeholder="Search by name, email, designation... (Enter)"
-            className="h-8 w-full rounded-md border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#635BDB] focus:outline-none"
+            className="h-8 w-full rounded-full border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#B55E27] focus:outline-none"
           />
         </div>
 
@@ -568,7 +568,7 @@ export function TeamClient({
                       <td className="py-3 px-3">
                         <span
                           className={cn(
-                            "inline-flex items-center gap-1.5 rounded-[5px] border px-2 py-0.5 text-[11px] font-medium",
+                            "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium",
                             emp.status === "ACTIVE"
                               ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                               : isPending

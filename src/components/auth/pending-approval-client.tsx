@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Clock, LogOut, RefreshCw, ShieldAlert } from "lucide-react";
+import {
+  LayeredClock,
+  LayeredShieldAlert,
+  LogOut,
+  RefreshCw,
+} from "@/components/icons";
 import type { SessionUser } from "@/lib/permissions";
 import { logoutAction } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
@@ -57,12 +62,12 @@ export function PendingApprovalClient({ user }: { user: SessionUser }) {
         </div>
 
         <Card className="border-[#EAECF0] shadow-card">
-          <CardHeader className="pb-4 text-center">
+          <CardHeader data-kubai-trigger className="pb-4 text-center">
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 border border-amber-200 text-[#F59E0B]">
               {isDeactivated ? (
-                <ShieldAlert className="h-6 w-6 text-[#EF4444]" />
+                <LayeredShieldAlert size={28} className="h-7 w-7 text-[#EF4444]" />
               ) : (
-                <Clock className="h-6 w-6" />
+                <LayeredClock size={28} className="h-7 w-7 text-[#F59E0B]" />
               )}
             </div>
             <CardTitle className="text-[18px]">
@@ -91,7 +96,7 @@ export function PendingApprovalClient({ user }: { user: SessionUser }) {
                 </p>
                 <p className="truncate text-xs text-[#737987]">{user.email}</p>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
                 {isDeactivated ? "Inactive" : "On Hold"}
               </span>

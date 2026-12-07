@@ -19,7 +19,7 @@ import {
   UserMinus,
   UserPlus,
   Users,
-} from "lucide-react";
+} from "@/components/icons";
 import { toast } from "sonner";
 import type { ProjectMemberRole, Role } from "@prisma/client";
 import type {
@@ -457,7 +457,7 @@ export function ProjectWorkspaceClient({
                       value={addSearch}
                       onChange={(e) => setAddSearch(e.target.value)}
                       placeholder="Search by name, email, role..."
-                      className="h-8 w-full rounded-md border border-[#E2E6EE] bg-[#F7F8FA] pl-8 pr-3 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#635BDB] focus:bg-white focus:outline-none"
+                      className="h-8 w-full rounded-full border border-[#E2E6EE] bg-[#F7F8FA] pl-8 pr-3 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#B55E27] focus:bg-white focus:outline-none"
                     />
                   </div>
 
@@ -518,7 +518,7 @@ export function ProjectWorkspaceClient({
                           key={u.id}
                           className={cn(
                             "flex items-center justify-between gap-2 px-3 py-2 text-xs transition-colors hover:bg-[#F7F8FA]",
-                            isChecked && "bg-[#F0EFFF]/40"
+                            isChecked && "bg-[#FBF2EC]/40"
                           )}
                         >
                           <button
@@ -530,7 +530,7 @@ export function ProjectWorkspaceClient({
                               className={cn(
                                 "flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border",
                                 isChecked
-                                  ? "border-[#635BDB] bg-[#635BDB] text-white"
+                                  ? "border-[#B55E27] bg-[#B55E27] text-white"
                                   : "border-[#D1D5DB] bg-white"
                               )}
                             >
@@ -567,7 +567,7 @@ export function ProjectWorkspaceClient({
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="h-7 px-2 text-xs text-[#635BDB] hover:bg-[#F0EFFF] hover:text-[#5148C9]"
+                            className="h-7 px-2 text-xs text-[#B55E27] hover:bg-[#FBF2EC] hover:text-[#9E4F1E]"
                             disabled={addingMember}
                             onClick={() => handleQuickAddSingle(u.id)}
                           >
@@ -604,7 +604,7 @@ export function ProjectWorkspaceClient({
             <div
               className={cn(
                 "space-y-3",
-                canManage ? "lg:col-span-7" : "lg:col-span-12 max-w-4xl"
+                canManage ? "lg:col-span-7" : "lg:col-span-12"
               )}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -619,7 +619,7 @@ export function ProjectWorkspaceClient({
                       value={existingSearch}
                       onChange={(e) => setExistingSearch(e.target.value)}
                       placeholder="Filter current members..."
-                      className="h-8 w-full rounded-md border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#635BDB] focus:outline-none"
+                      className="h-8 w-full rounded-full border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#B55E27] focus:outline-none"
                     />
                   </div>
                   <Select
@@ -665,7 +665,7 @@ export function ProjectWorkspaceClient({
                               {m.user.name}
                             </p>
                             {m.user.department?.name && (
-                              <span className="rounded-[4px] border border-[#EAECF0] bg-[#F7F8FA] px-1.5 py-0.5 text-[10.5px] font-medium text-[#525866]">
+                              <span className="rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-1.5 py-0.5 text-[10.5px] font-medium text-[#525866]">
                                 {m.user.department.name}
                               </span>
                             )}
@@ -678,7 +678,7 @@ export function ProjectWorkspaceClient({
                         </div>
                       </div>
                       <div className="flex items-center gap-2.5 shrink-0">
-                        <span className="rounded-[5px] border border-[#EAECF0] bg-[#F7F8FA] px-2 py-0.5 text-[11px] font-medium text-[#4B5563]">
+                        <span className="rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-2 py-0.5 text-[11px] font-medium text-[#4B5563]">
                           {m.role}
                         </span>
                         <RoleBadge role={m.user.role} />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Building2, Check, Plus, Search, UserPlus, X } from "lucide-react";
+import { Building2, Check, Plus, Search, UserPlus, X } from "@/components/icons";
 import type { UserSummary } from "@/types";
 import { cn } from "@/lib/utils";
 import { matchesPhoneticQuery } from "@/lib/search/phonetic";
@@ -114,7 +114,7 @@ export function CollaboratorPicker({
         {selectedUsers.map((u) => (
           <span
             key={u.id}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#635BDB]/40 bg-[#F0EFFF] pl-1.5 pr-1.5 py-0.5 text-[11px] font-medium text-[#5148C9]"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#B55E27]/40 bg-[#FBF2EC] pl-1.5 pr-1.5 py-0.5 text-[11px] font-medium text-[#9E4F1E]"
           >
             <UserAvatar name={u.name} avatarUrl={u.avatarUrl} size="xs" />
             <span className="max-w-[140px] truncate">{u.name}</span>
@@ -122,7 +122,7 @@ export function CollaboratorPicker({
               <button
                 type="button"
                 onClick={() => toggleOne(u.id)}
-                className="ml-0.5 rounded-sm p-0.5 text-[#635BDB] hover:bg-[#635BDB]/15 hover:text-[#3B33A8] transition-colors"
+                className="ml-0.5 rounded-sm p-0.5 text-[#B55E27] hover:bg-[#B55E27]/15 hover:text-[#3B33A8] transition-colors"
                 aria-label={`Remove ${u.name}`}
               >
                 <X className="h-3 w-3" />
@@ -149,7 +149,7 @@ export function CollaboratorPicker({
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-6 items-center gap-1 rounded-md border border-dashed border-[#C7CBE0] bg-white px-2 text-[11px] font-medium text-[#525866] hover:border-[#635BDB] hover:bg-[#F5F4FF] hover:text-[#5148C9] transition-colors"
+                className="inline-flex h-6 items-center gap-1 rounded-md border border-dashed border-[#C7CBE0] bg-white px-2 text-[11px] font-medium text-[#525866] hover:border-[#B55E27] hover:bg-[#FBF2EC] hover:text-[#9E4F1E] transition-colors"
               >
                 <UserPlus className="h-3 w-3" />
                 {selectedUsers.length > 0 ? "Add" : placeholder}
@@ -170,7 +170,7 @@ export function CollaboratorPicker({
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search project members..."
                     autoFocus
-                    className="h-8 w-full rounded-md border border-[#E2E6EE] bg-[#F7F8FA] pl-8 pr-7 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#635BDB] focus:bg-white focus:outline-none"
+                    className="h-8 w-full rounded-full border border-[#E2E6EE] bg-[#F7F8FA] pl-8 pr-7 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#B55E27] focus:bg-white focus:outline-none"
                   />
                   {search && (
                     <button
@@ -215,8 +215,8 @@ export function CollaboratorPicker({
                           className={cn(
                             "inline-flex items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors",
                             allInDept
-                              ? "border-[#635BDB] bg-[#635BDB] text-white"
-                              : "border-[#E2E6EE] bg-white text-[#525866] hover:border-[#635BDB] hover:text-[#5148C9]"
+                              ? "border-[#B55E27] bg-[#B55E27] text-white"
+                              : "border-[#E2E6EE] bg-white text-[#525866] hover:border-[#B55E27] hover:text-[#9E4F1E]"
                           )}
                         >
                           {allInDept ? (
@@ -255,7 +255,7 @@ export function CollaboratorPicker({
                         className={cn(
                           "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors",
                           active
-                            ? "bg-[#F0EFFF] text-[#5148C9]"
+                            ? "bg-[#FBF2EC] text-[#9E4F1E]"
                             : "text-[#20232B] hover:bg-[#F7F8FA]"
                         )}
                       >
@@ -280,7 +280,7 @@ export function CollaboratorPicker({
                           className={cn(
                             "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
                             active
-                              ? "border-[#635BDB] bg-[#635BDB] text-white"
+                              ? "border-[#B55E27] bg-[#B55E27] text-white"
                               : "border-[#D1D5DB] bg-white"
                           )}
                         >
@@ -312,7 +312,7 @@ export function CollaboratorPicker({
                             )
                           )
                         }
-                        className="font-medium text-[#635BDB] hover:text-[#5148C9]"
+                        className="font-medium text-[#B55E27] hover:text-[#9E4F1E]"
                       >
                         Select shown
                       </button>

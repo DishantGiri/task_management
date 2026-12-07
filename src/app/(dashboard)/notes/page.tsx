@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { Lock } from "lucide-react";
+import { Lock } from "@/components/icons";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/permissions";
 import { PersonalNotesWorkspace } from "@/components/tasks/personal-notes-workspace";
@@ -86,8 +86,8 @@ export default async function NotesPage({
           <h1 className="text-[24px] font-semibold tracking-tight text-[#20232B]">
             Notes
           </h1>
-          <span className="inline-flex items-center gap-1 rounded-md border border-[#EAECF0] bg-white px-2 py-0.5 text-[11px] font-medium text-[#737987] shadow-subtle">
-            <Lock className="h-3 w-3 text-[#635BDB]" />
+          <span className="dm-pill inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#737987] shadow-subtle">
+            <Lock className="h-3 w-3 text-[#B55E27]" />
             Private &amp; Shared
           </span>
         </div>

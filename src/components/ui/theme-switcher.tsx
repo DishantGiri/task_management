@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "@/components/icons";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -70,7 +70,7 @@ export const ThemeSwitcher = ({
     return (
       <div
         className={cn(
-          "relative flex h-8 w-[80px] rounded-full bg-background p-1 ring-1 ring-border",
+          "dm-well relative flex h-8 w-[80px] rounded-full bg-background p-1 border border-border",
           className
         )}
       />
@@ -80,7 +80,7 @@ export const ThemeSwitcher = ({
   return (
     <div
       className={cn(
-        "relative flex h-8 items-center rounded-full bg-background p-1 ring-1 ring-border",
+        "dm-well relative flex h-8 items-center rounded-full bg-background p-1 border border-border",
         className
       )}
     >
@@ -99,14 +99,16 @@ export const ThemeSwitcher = ({
             {isActive && (
               <motion.div
                 layoutId="activeTheme"
-                className="absolute inset-0 rounded-full bg-secondary"
-                transition={{ type: "spring", duration: 0.5 }}
+                className="dm-pill absolute inset-0 rounded-full bg-secondary border border-transparent"
+                transition={{ type: "spring", duration: 0.45, bounce: 0.15 }}
               />
             )}
             <Icon
               className={cn(
                 "relative z-10 h-3.5 w-3.5 transition-colors",
-                isActive ? "text-foreground" : "text-muted-foreground"
+                isActive
+                  ? "text-[#B55E27] dark:text-[#E8A677]"
+                  : "text-muted-foreground"
               )}
             />
           </button>

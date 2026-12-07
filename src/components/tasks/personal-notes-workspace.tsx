@@ -37,6 +37,7 @@ import {
   Highlighter,
   Image as ImageIcon,
   Italic,
+  LayeredNotebookPen,
   LayoutGrid,
   Link as LinkIcon,
   List,
@@ -57,7 +58,7 @@ import {
   Underline as UnderlineIcon,
   Undo,
   Users,
-} from "lucide-react";
+} from "@/components/icons";
 import { toast } from "sonner";
 import type { PersonalNoteItem } from "@/types";
 import {
@@ -68,6 +69,7 @@ import {
 } from "@/actions/personal-notes";
 import { cn, formatRelativeTime } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Switch } from "@/components/ui/switch";
 import { UserAvatar } from "@/components/ui/avatar";
 import {
@@ -1608,7 +1610,7 @@ export function PersonalNotesWorkspace({
       className={cn(
         "inline-flex h-7 w-7 items-center justify-center rounded-md text-xs transition-colors",
         active
-          ? "bg-[#F0EFFF] text-[#5148C9] font-semibold"
+          ? "bg-[#FBF2EC] text-[#9E4F1E] font-semibold"
           : "text-[#525866] hover:bg-[#F3F4F6] hover:text-[#20232B]"
       )}
     >
@@ -1622,7 +1624,7 @@ export function PersonalNotesWorkspace({
       {/* Top Controls Bar: Scope Tabs, Search, Card/List Toggle, New Note */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-md border border-[#EAECF0] bg-white p-0.5 shadow-subtle">
+          <div className="dm-well inline-flex rounded-full border border-[#EAECF0] bg-white p-1 shadow-subtle">
             {(
               [
                 { key: "ALL", label: `All (${notes.length})` },
@@ -1638,9 +1640,9 @@ export function PersonalNotesWorkspace({
                   setPage(1);
                 }}
                 className={cn(
-                  "rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors",
+                  "rounded-full px-3 py-1 text-xs font-medium transition-all",
                   scope === t.key
-                    ? "bg-[#F0EFFF] text-[#5148C9]"
+                    ? "bg-[#FBF2EC] text-[#9E4F1E] dark:border dark:border-[#E29763]/28 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                     : "text-[#737987] hover:text-[#20232B]"
                 )}
               >
@@ -1650,7 +1652,7 @@ export function PersonalNotesWorkspace({
           </div>
 
           <div className="relative min-w-[200px] sm:w-64">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#9CA3AF]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#9CA3AF]" />
             <input
               value={search}
               onChange={(e) => {
@@ -1658,21 +1660,21 @@ export function PersonalNotesWorkspace({
                 setPage(1);
               }}
               placeholder="Search notes..."
-              className="h-8 w-full rounded-md border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#635BDB] focus:outline-none"
+              className="dm-well h-9 w-full rounded-full border border-[#E2E6EE] bg-white pl-9 pr-3.5 text-xs focus:border-[#B55E27] dark:focus:border-[#E29763]/55 focus:outline-none"
             />
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           {/* Card / List View Switcher */}
-          <div className="inline-flex rounded-md border border-[#EAECF0] bg-white p-0.5 shadow-subtle">
+          <div className="dm-well inline-flex rounded-full border border-[#EAECF0] bg-white p-1 shadow-subtle">
             <button
               type="button"
               onClick={() => setViewMode("card")}
               className={cn(
-                "inline-flex items-center gap-1 rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors",
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all",
                 viewMode === "card"
-                  ? "bg-[#F0EFFF] text-[#5148C9]"
+                  ? "bg-[#FBF2EC] text-[#9E4F1E] dark:border dark:border-[#E29763]/28 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                   : "text-[#737987] hover:text-[#20232B]"
               )}
               title="Card Grid View"
@@ -1684,9 +1686,9 @@ export function PersonalNotesWorkspace({
               type="button"
               onClick={() => setViewMode("list")}
               className={cn(
-                "inline-flex items-center gap-1 rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors",
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all",
                 viewMode === "list"
-                  ? "bg-[#F0EFFF] text-[#5148C9]"
+                  ? "bg-[#FBF2EC] text-[#9E4F1E] dark:border dark:border-[#E29763]/28 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                   : "text-[#737987] hover:text-[#20232B]"
               )}
               title="List View"
@@ -1709,29 +1711,28 @@ export function PersonalNotesWorkspace({
 
       {/* Notes Listing: Card Grid or List Format */}
       {paginatedNotes.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[#D9DEE7] bg-white py-16 text-center">
-          <StickyNote className="mx-auto h-7 w-7 text-[#9CA3AF] mb-2" />
-          <p className="text-sm font-medium text-[#20232B]">
-            {notes.length === 0
-              ? "No notes yet"
-              : "No notes match your filter"}
-          </p>
-          <p className="mt-1 text-xs text-[#737987] max-w-sm mx-auto">
-            Create rich Notion-style notes and optionally share them with
-            teammates.
-          </p>
-          {notes.length === 0 && (
-            <Button
-              size="sm"
-              className="mt-4"
-              disabled={creating}
-              onClick={handleCreateNote}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Create First Note
-            </Button>
-          )}
-        </div>
+        <EmptyState
+          icon={
+            <LayeredNotebookPen
+              size={30}
+              className="h-7 w-7 text-[#B55E27] dark:text-[#E8A677]"
+            />
+          }
+          title={notes.length === 0 ? "No notes yet" : "No notes match your filter"}
+          description="Create rich Notion-style notes and optionally share them with teammates."
+          action={
+            notes.length === 0 ? (
+              <Button
+                size="sm"
+                disabled={creating}
+                onClick={handleCreateNote}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Create First Note
+              </Button>
+            ) : undefined
+          }
+        />
       ) : viewMode === "card" ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {paginatedNotes.map((note) => {
@@ -1741,13 +1742,13 @@ export function PersonalNotesWorkspace({
                 key={note.id}
                 onClick={() => setOpenNoteId(note.id)}
                 className={cn(
-                  "group flex flex-col justify-between rounded-xl border bg-white p-4 shadow-subtle cursor-pointer transition-all hover:border-[#635BDB]/50 hover:shadow-card min-h-[175px]",
-                  note.isPinned ? "border-[#DFDCFF] bg-[#FBFBFF]" : "border-[#EAECF0]"
+                  "group flex flex-col justify-between rounded-xl border bg-white p-4 shadow-subtle cursor-pointer transition-all hover:border-[#B55E27]/50 hover:shadow-card min-h-[175px]",
+                  note.isPinned ? "border-[#F2D8C4] bg-[#FBFBFF]" : "border-[#EAECF0]"
                 )}
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-[15px] leading-normal font-semibold text-[#20232B] line-clamp-1 group-hover:text-[#5148C9] transition-colors pt-0.5">
+                    <h3 className="text-[15px] leading-normal font-semibold text-[#20232B] line-clamp-1 group-hover:text-[#9E4F1E] transition-colors pt-0.5">
                       {note.title || "Untitled Note"}
                     </h3>
                     <div className="flex items-center gap-0.5 shrink-0 opacity-80 group-hover:opacity-100">
@@ -1756,7 +1757,7 @@ export function PersonalNotesWorkspace({
                           <button
                             type="button"
                             onClick={(e) => openShareModal(note, e)}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#737987] hover:bg-[#F0EFFF] hover:text-[#635BDB]"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#737987] hover:bg-[#FBF2EC] hover:text-[#B55E27]"
                             title="Share note"
                           >
                             <Share2 className="h-3.5 w-3.5" />
@@ -1767,7 +1768,7 @@ export function PersonalNotesWorkspace({
                             className={cn(
                               "inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-[#F3F4F6]",
                               note.isPinned
-                                ? "text-[#635BDB]"
+                                ? "text-[#B55E27]"
                                 : "text-[#737987]"
                             )}
                             title={note.isPinned ? "Unpin" : "Pin"}
@@ -1800,7 +1801,7 @@ export function PersonalNotesWorkspace({
                         By {note.owner.name.split(" ")[0]}
                       </span>
                     ) : note.shares.length > 0 ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#DFDCFF] bg-[#F0EFFF] px-2 py-0.5 text-[10px] font-medium text-[#5148C9]">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#F2D8C4] bg-[#FBF2EC] px-2 py-0.5 text-[10px] font-medium text-[#9E4F1E]">
                         <Users className="h-2.5 w-2.5" />
                         Shared ({note.shares.length})
                       </span>
@@ -1832,11 +1833,11 @@ export function PersonalNotesWorkspace({
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <h3 className="truncate text-sm leading-normal font-semibold text-[#20232B] group-hover:text-[#5148C9]">
+                      <h3 className="truncate text-sm leading-normal font-semibold text-[#20232B] group-hover:text-[#9E4F1E]">
                         {note.title || "Untitled Note"}
                       </h3>
                       {note.isPinned && (
-                        <Pin className="h-3 w-3 shrink-0 text-[#635BDB]" />
+                        <Pin className="h-3 w-3 shrink-0 text-[#B55E27]" />
                       )}
                       {!note.isOwner ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 shrink-0">
@@ -1844,7 +1845,7 @@ export function PersonalNotesWorkspace({
                           {note.canEdit ? " · Edit" : " · View"}
                         </span>
                       ) : note.shares.length > 0 ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#DFDCFF] bg-[#F0EFFF] px-2 py-0.5 text-[10px] font-medium text-[#5148C9] shrink-0">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#F2D8C4] bg-[#FBF2EC] px-2 py-0.5 text-[10px] font-medium text-[#9E4F1E] shrink-0">
                           <Users className="h-2.5 w-2.5" />
                           {note.shares.length} shared
                         </span>
@@ -1865,7 +1866,7 @@ export function PersonalNotesWorkspace({
                       <button
                         type="button"
                         onClick={(e) => openShareModal(note, e)}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#737987] hover:bg-[#F0EFFF] hover:text-[#635BDB]"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#737987] hover:bg-[#FBF2EC] hover:text-[#B55E27]"
                         title="Share note"
                       >
                         <Share2 className="h-3.5 w-3.5" />
@@ -1875,7 +1876,7 @@ export function PersonalNotesWorkspace({
                         onClick={(e) => handleTogglePin(note, e)}
                         className={cn(
                           "inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-[#F3F4F6]",
-                          note.isPinned ? "text-[#635BDB]" : "text-[#737987]"
+                          note.isPinned ? "text-[#B55E27]" : "text-[#737987]"
                         )}
                         title={note.isPinned ? "Unpin" : "Pin"}
                       >
@@ -1947,10 +1948,10 @@ export function PersonalNotesWorkspace({
                     className="h-8 px-3 text-xs"
                     onClick={() => openShareModal(openNote)}
                   >
-                    <Share2 className="h-3.5 w-3.5 text-[#635BDB]" />
+                    <Share2 className="h-3.5 w-3.5 text-[#B55E27]" />
                     Share
                     {openNote.shares.length > 0 && (
-                      <span className="ml-0.5 rounded-full bg-[#F0EFFF] px-1.5 text-[10.5px] font-semibold text-[#5148C9]">
+                      <span className="ml-0.5 rounded-full bg-[#FBF2EC] px-1.5 text-[10.5px] font-semibold text-[#9E4F1E]">
                         {openNote.shares.length}
                       </span>
                     )}
@@ -1961,7 +1962,7 @@ export function PersonalNotesWorkspace({
                     size="icon"
                     className={cn(
                       "h-8 w-8",
-                      openNote.isPinned ? "text-[#635BDB]" : "text-[#737987]"
+                      openNote.isPinned ? "text-[#B55E27]" : "text-[#737987]"
                     )}
                     onClick={() => handleTogglePin(openNote)}
                     title={openNote.isPinned ? "Unpin note" : "Pin note"}
@@ -2171,13 +2172,13 @@ export function PersonalNotesWorkspace({
               {editor.isActive("table") && (
                 <>
                   <span className="mx-1 h-4 w-px bg-[#E2E6EE]" />
-                  <div className="inline-flex items-center gap-1 rounded-md border border-[#DFDCFF] bg-[#F5F4FF] px-1.5 py-0.5 text-[11px]">
+                  <div className="inline-flex items-center gap-1 rounded-md border border-[#F2D8C4] bg-[#FBF2EC] px-1.5 py-0.5 text-[11px]">
                     <button
                       type="button"
                       onClick={() =>
                         editor.chain().focus().addRowAfter().run()
                       }
-                      className="rounded px-1.5 py-0.5 font-medium text-[#5148C9] hover:bg-white"
+                      className="rounded px-1.5 py-0.5 font-medium text-[#9E4F1E] hover:bg-white"
                     >
                       + Row
                     </button>
@@ -2186,7 +2187,7 @@ export function PersonalNotesWorkspace({
                       onClick={() =>
                         editor.chain().focus().addColumnAfter().run()
                       }
-                      className="rounded px-1.5 py-0.5 font-medium text-[#5148C9] hover:bg-white"
+                      className="rounded px-1.5 py-0.5 font-medium text-[#9E4F1E] hover:bg-white"
                     >
                       + Col
                     </button>
@@ -2328,7 +2329,7 @@ export function PersonalNotesWorkspace({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Share2 className="h-4 w-4 text-[#635BDB]" />
+              <Share2 className="h-4 w-4 text-[#B55E27]" />
               Share Note
             </DialogTitle>
             <DialogDescription>
@@ -2349,7 +2350,7 @@ export function PersonalNotesWorkspace({
                   value={shareSearch}
                   onChange={(e) => setShareSearch(e.target.value)}
                   placeholder="Search teammates..."
-                  className="h-8 w-full rounded-md border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#635BDB] focus:outline-none"
+                  className="h-8 w-full rounded-full border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#B55E27] focus:outline-none"
                 />
               </div>
 
@@ -2384,13 +2385,13 @@ export function PersonalNotesWorkspace({
                 <button
                   type="button"
                   onClick={handleToggleSelectFiltered}
-                  className="inline-flex items-center gap-2 font-medium text-[#20232B] hover:text-[#5148C9] transition-colors"
+                  className="inline-flex items-center gap-2 font-medium text-[#20232B] hover:text-[#9E4F1E] transition-colors"
                 >
                   <span
                     className={cn(
                       "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
                       allFilteredSelected
-                        ? "border-[#635BDB] bg-[#635BDB] text-white"
+                        ? "border-[#B55E27] bg-[#B55E27] text-white"
                         : "border-[#D5D9E2] bg-white"
                     )}
                   >
@@ -2460,7 +2461,7 @@ export function PersonalNotesWorkspace({
                           className={cn(
                             "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
                             entry.selected
-                              ? "border-[#635BDB] bg-[#635BDB] text-white"
+                              ? "border-[#B55E27] bg-[#B55E27] text-white"
                               : "border-[#D5D9E2] bg-white"
                           )}
                         >
@@ -2539,7 +2540,7 @@ export function PersonalNotesWorkspace({
           <form onSubmit={handleApplyLink} className="space-y-4">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <LinkIcon className="h-4 w-4 text-[#635BDB]" />
+                <LinkIcon className="h-4 w-4 text-[#B55E27]" />
                 {linkHadExisting ? "Edit Link" : "Insert Link"}
               </DialogTitle>
               <DialogDescription>
@@ -2561,7 +2562,7 @@ export function PersonalNotesWorkspace({
                 value={linkUrlInput}
                 onChange={(e) => setLinkUrlInput(e.target.value)}
                 placeholder="https://example.com"
-                className="h-9 w-full rounded-md border border-[#E2E6EE] bg-white px-3 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#635BDB] focus:outline-none focus:ring-2 focus:ring-[#635BDB]/20"
+                className="h-9 w-full rounded-full border border-[#E2E6EE] bg-white px-3 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#B55E27] focus:outline-none focus:ring-2 focus:ring-[#B55E27]/20"
               />
             </div>
 
@@ -2603,7 +2604,7 @@ export function PersonalNotesWorkspace({
           <form onSubmit={handleApplyImage} className="space-y-4">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                <ImageIcon className="h-4 w-4 text-[#635BDB]" />
+                <ImageIcon className="h-4 w-4 text-[#B55E27]" />
                 Insert Image
               </DialogTitle>
               <DialogDescription>
@@ -2625,7 +2626,7 @@ export function PersonalNotesWorkspace({
                 value={imageUrlInput}
                 onChange={(e) => setImageUrlInput(e.target.value)}
                 placeholder="https://images.unsplash.com/..."
-                className="h-9 w-full rounded-md border border-[#E2E6EE] bg-white px-3 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#635BDB] focus:outline-none focus:ring-2 focus:ring-[#635BDB]/20"
+                className="h-9 w-full rounded-full border border-[#E2E6EE] bg-white px-3 text-xs text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#B55E27] focus:outline-none focus:ring-2 focus:ring-[#B55E27]/20"
               />
               {imageUrlInput.trim() && /^https?:\/\//i.test(imageUrlInput.trim()) && (
                 <div className="rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-2">

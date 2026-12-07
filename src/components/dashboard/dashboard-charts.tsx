@@ -52,11 +52,11 @@ export function TaskActivityChart({ data }: { data: TrendPoint[] }) {
             tick={{ fontSize: 11, fill: "#737987" }}
           />
           <Tooltip
-            cursor={{ fill: "#F7F8FA" }}
+            cursor={{ fill: "rgba(226, 151, 99, 0.08)" }}
             contentStyle={{
               backgroundColor: "#FFFFFF",
               border: "1px solid #EAECF0",
-              borderRadius: "6px",
+              borderRadius: "10px",
               fontSize: "12px",
               boxShadow: "0 4px 12px rgba(15, 23, 42, 0.06)",
             }}
@@ -64,15 +64,15 @@ export function TaskActivityChart({ data }: { data: TrendPoint[] }) {
           <Bar
             dataKey="created"
             name="Created"
-            fill="#C7C4F8"
-            radius={[3, 3, 0, 0]}
+            fill="#E9C6AC"
+            radius={[4, 4, 0, 0]}
             maxBarSize={22}
           />
           <Bar
             dataKey="completed"
             name="Completed"
-            fill="#635BDB"
-            radius={[3, 3, 0, 0]}
+            fill="#C9733A"
+            radius={[4, 4, 0, 0]}
             maxBarSize={22}
           />
         </BarChart>
@@ -135,7 +135,7 @@ export function TaskStatusDonut({ data }: { data: StatusPoint[] }) {
             >
               <div className="flex items-center gap-2">
                 <span
-                  className="h-2.5 w-2.5 rounded-[3px]"
+                  className="h-2.5 w-2.5 rounded-full"
                   style={{ backgroundColor: item.color }}
                 />
                 <span className="text-[#4B5563]">{item.name}</span>

@@ -4,66 +4,68 @@
 
 @layer base {
   :root {
-    --background: 220 23% 97.5%;
-    --foreground: 224 15% 15%;
+    --background: 220 20% 97.5%;
+    --foreground: 224 15% 14%;
 
     --card: 0 0% 100%;
-    --card-foreground: 224 15% 15%;
+    --card-foreground: 224 15% 14%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 224 15% 15%;
+    --popover-foreground: 224 15% 14%;
 
-    --primary: 244 63% 61%;
+    /* Burnished Copper — restrained, non-neon primary */
+    --primary: 23 65% 43%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 17% 95%;
-    --secondary-foreground: 224 15% 15%;
+    --secondary: 220 15% 95%;
+    --secondary-foreground: 224 15% 14%;
 
-    --muted: 220 17% 95%;
-    --muted-foreground: 221 9% 49%;
+    --muted: 220 15% 95%;
+    --muted-foreground: 220 9% 46%;
 
-    --accent: 243 100% 97%;
-    --accent-foreground: 244 55% 54%;
+    --accent: 24 68% 96%;
+    --accent-foreground: 23 68% 36%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 78% 55%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 17% 93%;
-    --input: 220 15% 88%;
-    --ring: 244 63% 61%;
+    --border: 220 15% 91%;
+    --input: 220 14% 86%;
+    --ring: 23 65% 43%;
 
-    --radius: 0.5rem;
+    --radius: 1.25rem;
   }
 
   .dark {
-    /* Soft slate-graphite dark palette — never pure black */
-    --background: 220 14% 12.5%;
-    --foreground: 220 22% 92%;
+    /* Obsidian Dark Morphism palette — deep carbon canvas + top-lit charcoal surfaces */
+    --background: 220 14% 4%;
+    --foreground: 220 20% 94%;
 
-    --card: 220 14% 15.5%;
-    --card-foreground: 220 22% 92%;
+    --card: 225 13% 8.5%;
+    --card-foreground: 220 20% 94%;
 
-    --popover: 220 15% 17%;
-    --popover-foreground: 220 22% 92%;
+    --popover: 225 14% 10%;
+    --popover-foreground: 220 20% 94%;
 
-    --primary: 244 76% 68%;
-    --primary-foreground: 0 0% 100%;
+    /* Burnished Copper Accent (non-neon, warm architectural metallic) */
+    --primary: 25 68% 64%;
+    --primary-foreground: 220 14% 7%;
 
-    --secondary: 220 14% 20%;
-    --secondary-foreground: 220 22% 92%;
+    --secondary: 225 12% 13%;
+    --secondary-foreground: 220 20% 94%;
 
-    --muted: 220 14% 19%;
-    --muted-foreground: 220 12% 62%;
+    --muted: 225 12% 11.5%;
+    --muted-foreground: 220 10% 58%;
 
-    --accent: 244 45% 24%;
-    --accent-foreground: 244 100% 85%;
+    --accent: 25 34% 15%;
+    --accent-foreground: 26 76% 74%;
 
-    --destructive: 0 72% 58%;
+    --destructive: 0 68% 56%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 221 15% 23.5%;
-    --input: 221 15% 27%;
-    --ring: 244 76% 68%;
+    --border: 225 11% 16%;
+    --input: 225 12% 18%;
+    --ring: 25 68% 64%;
   }
 
   * {
@@ -80,16 +82,22 @@
     font-family: "Plus Jakarta Sans", "DM Sans", -apple-system,
       BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     line-height: 1.55;
+    caret-color: #b55e27;
   }
 
-  /* Custom light-purple text selection highlight */
+  html.dark,
+  html.dark body {
+    caret-color: #e29763;
+  }
+
+  /* Custom burnished-copper text selection highlight */
   ::selection {
-    background-color: rgba(139, 92, 246, 0.26);
+    background-color: rgba(181, 94, 39, 0.22);
     color: #20232b;
   }
 
   html.dark ::selection {
-    background-color: rgba(167, 139, 250, 0.34);
+    background-color: rgba(226, 151, 99, 0.28);
     color: #f8fafc;
   }
 }
@@ -281,7 +289,7 @@
 }
 
 .meridian-editor .ProseMirror ul[data-type="taskList"] li > label input[type="checkbox"] {
-  accent-color: #635bdb;
+  accent-color: #b55e27;
   width: 15px;
   height: 15px;
   cursor: pointer;
@@ -293,19 +301,19 @@
 }
 
 .meridian-editor .ProseMirror blockquote {
-  border-left: 3px solid #635bdb;
-  background: #f8f7ff;
-  padding: 0.5rem 0.9rem;
+  border-left: 3px solid #b55e27;
+  background: #fbf2ec;
+  padding: 0.65rem 1rem;
   margin: 0.75rem 0;
-  border-radius: 0 6px 6px 0;
+  border-radius: 14px;
   color: #4b5563;
 }
 
 .meridian-editor .ProseMirror code {
   background: #f3f4f6;
-  color: #5148c9;
-  padding: 0.15rem 0.35rem;
-  border-radius: 4px;
+  color: #9e4f1e;
+  padding: 0.15rem 0.45rem;
+  border-radius: 8px;
   font-family: "JetBrains Mono", monospace;
   font-size: 0.85em;
 }
@@ -313,8 +321,8 @@
 .meridian-editor .ProseMirror pre {
   background: #181a20;
   color: #f3f4f6;
-  padding: 0.85rem 1rem;
-  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  border-radius: 18px;
   overflow-x: auto;
   margin: 0.75rem 0;
 }
@@ -339,9 +347,9 @@
 }
 
 .meridian-editor .ProseMirror a:not(.meridian-link-preview) {
-  color: #5b52d6;
+  color: #b55e27;
   text-decoration: underline;
-  text-decoration-color: rgba(99, 91, 219, 0.4);
+  text-decoration-color: rgba(181, 94, 39, 0.4);
   text-underline-offset: 3px;
   cursor: pointer;
   border-radius: 4px;
@@ -351,21 +359,21 @@
 }
 
 .meridian-editor .ProseMirror a:not(.meridian-link-preview):hover {
-  background-color: #f0efff;
-  color: #4338ca;
-  text-decoration-color: #4338ca;
+  background-color: #fbf2ec;
+  color: #9e4f1e;
+  text-decoration-color: #9e4f1e;
   cursor: pointer;
 }
 
 html.dark .meridian-editor .ProseMirror a:not(.meridian-link-preview) {
-  color: #a5a0ff;
-  text-decoration-color: rgba(165, 160, 255, 0.45);
+  color: #e8a677;
+  text-decoration-color: rgba(232, 166, 119, 0.45);
 }
 
 html.dark .meridian-editor .ProseMirror a:not(.meridian-link-preview):hover {
-  background-color: rgba(124, 117, 240, 0.2);
-  color: #c7c3ff;
-  text-decoration-color: #c7c3ff;
+  background-color: rgba(226, 151, 99, 0.16);
+  color: #f4c29d;
+  text-decoration-color: #f4c29d;
 }
 
 .meridian-editor .ProseMirror img {
@@ -373,19 +381,19 @@ html.dark .meridian-editor .ProseMirror a:not(.meridian-link-preview):hover {
   max-width: 100%;
   max-height: 480px;
   height: auto;
-  border-radius: 8px;
+  border-radius: 18px;
   border: 1px solid #eaecf0;
   margin: 0.75rem 0;
   object-fit: contain;
 }
 
 .meridian-editor .ProseMirror img.ProseMirror-selectednode {
-  outline: 2px solid #635bdb;
+  outline: 2px solid #b55e27;
   outline-offset: 2px;
 }
 
 html.dark .meridian-editor .ProseMirror img {
-  border-color: #323846;
+  border-color: rgba(255, 255, 255, 0.09);
 }
 
 /* Notion-style Rich Link Preview Bookmark Card */
@@ -396,8 +404,7 @@ html.dark .meridian-editor .ProseMirror img {
   justify-content: space-between;
   text-decoration: none;
   border: 1px solid #e4e7ee;
-  border-left: 3px solid #635bdb;
-  border-radius: 10px;
+  border-radius: 22px;
   background: #ffffff;
   overflow: hidden;
   margin: 0.65rem 0 0.9rem;
@@ -411,14 +418,14 @@ html.dark .meridian-editor .ProseMirror img {
 }
 
 .meridian-editor .ProseMirror a.meridian-link-preview:hover {
-  border-color: #635bdb;
-  box-shadow: 0 6px 18px rgba(99, 91, 219, 0.11);
-  background: #faf9ff;
+  border-color: #b55e27;
+  box-shadow: 0 6px 18px rgba(181, 94, 39, 0.11);
+  background: #fdf9f6;
   transform: translateY(-1px);
 }
 
 .meridian-editor .ProseMirror a.meridian-link-preview.ProseMirror-selectednode {
-  outline: 2px solid #635bdb;
+  outline: 2px solid #b55e27;
   outline-offset: 2px;
 }
 
@@ -473,7 +480,7 @@ html.dark .meridian-editor .ProseMirror img {
 
 .meridian-editor .ProseMirror .meridian-lp-url {
   font-size: 11.5px;
-  color: #635bdb;
+  color: #b55e27;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -501,30 +508,31 @@ html.dark .meridian-editor .ProseMirror img {
 }
 
 html.dark .meridian-editor .ProseMirror a.meridian-link-preview {
-  background: #272c36;
-  border-color: #363d4d;
+  background: linear-gradient(180deg, #17191e 0%, #121317 100%);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 24px -12px rgba(0, 0, 0, 0.7);
 }
 
 html.dark .meridian-editor .ProseMirror a.meridian-link-preview:hover {
-  background: #2c323f;
-  border-color: #7c75f0;
+  background: linear-gradient(180deg, #1c1f26 0%, #15171c 100%);
+  border-color: rgba(226, 151, 99, 0.42);
 }
 
 html.dark .meridian-editor .ProseMirror .meridian-lp-title {
-  color: #e6e9f0;
+  color: #eceef2;
 }
 
 html.dark .meridian-editor .ProseMirror .meridian-lp-desc {
-  color: #98a2b3;
+  color: #9ba1ae;
 }
 
 html.dark .meridian-editor .ProseMirror .meridian-lp-url {
-  color: #a5a0ff;
+  color: #e8a677;
 }
 
 html.dark .meridian-editor .ProseMirror .meridian-lp-thumb {
-  border-left-color: #363d4d;
-  background: #1e222a;
+  border-left-color: rgba(255, 255, 255, 0.08);
+  background: #0d0e11;
 }
 
 .meridian-editor .ProseMirror .tableWrapper {
@@ -569,7 +577,7 @@ html.dark .meridian-editor .ProseMirror .meridian-lp-thumb {
   right: 0;
   top: 0;
   bottom: 0;
-  background: rgba(99, 91, 219, 0.12);
+  background: rgba(181, 94, 39, 0.14);
   pointer-events: none;
 }
 
@@ -579,97 +587,238 @@ html.dark .meridian-editor .ProseMirror .meridian-lp-thumb {
   top: 0;
   bottom: -2px;
   width: 4px;
-  background-color: #635bdb;
+  background-color: #b55e27;
   pointer-events: none;
 }
 
 /* ==========================================================================
-   Soft Slate-Graphite Dark Mode + Fine Grainy Texture (No Pure Black)
+   Obsidian Dark Morphism + Burnished Copper Accent (No Neon)
    ========================================================================== */
 
 .meridian-dark-grain {
-  display: none;
-}
-
-html.dark .meridian-dark-grain {
-  display: block;
-  opacity: 0.058;
-  mix-blend-mode: overlay;
-  background-repeat: repeat;
-  background-size: 180px 180px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+  display: none !important;
 }
 
 html.dark,
 html.dark body {
-  background-color: #1b1e24 !important;
-  color: #e6e9f0 !important;
+  background-color: #090a0c !important;
+  color: #eceef2 !important;
   background-image: radial-gradient(
-      ellipse 80% 50% at 15% 0%,
-      rgba(124, 117, 240, 0.07),
-      transparent 60%
+      ellipse 72% 42% at 50% -12%,
+      rgba(226, 151, 99, 0.055),
+      transparent 62%
     ),
     radial-gradient(
-      ellipse 60% 40% at 90% 100%,
-      rgba(99, 91, 219, 0.05),
-      transparent 55%
+      ellipse 48% 36% at 88% 105%,
+      rgba(255, 255, 255, 0.02),
+      transparent 58%
     );
   background-attachment: fixed;
 }
 
+/* Dark Morphism reusable surface primitives */
+.dm-card {
+  transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+html.dark .dm-card {
+  background: linear-gradient(180deg, #17191e 0%, #121317 100%) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.075),
+    0 14px 36px -14px rgba(0, 0, 0, 0.78) !important;
+}
+
+html.dark .dm-card-interactive:hover {
+  background: linear-gradient(180deg, #1c1f26 0%, #15171c 100%) !important;
+  border-color: rgba(226, 151, 99, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(226, 151, 99, 0.16),
+    0 18px 40px -14px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* Soft Stage-Tinted Dark-Morphic Kanban Cards (Calm, Non-Neon) */
+.dm-stage-todo {
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+  border-color: #e2e8f0;
+}
+.dm-stage-in-progress {
+  background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%);
+  border-color: #bfdbfe;
+}
+.dm-stage-in-review {
+  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
+  border-color: #fde68a;
+}
+.dm-stage-done {
+  background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 100%);
+  border-color: #a7f3d0;
+}
+
+html.dark .dm-stage-todo {
+  background: linear-gradient(180deg, #1b1e25 0%, #14161b 100%) !important;
+  border-color: rgba(148, 163, 184, 0.2) !important;
+  box-shadow: inset 0 1px 0 rgba(226, 232, 240, 0.12),
+    0 12px 30px -14px rgba(0, 0, 0, 0.78) !important;
+}
+html.dark .dm-stage-todo:hover {
+  background: linear-gradient(180deg, #20242d 0%, #16181e 100%) !important;
+  border-color: rgba(148, 163, 184, 0.34) !important;
+  box-shadow: inset 0 1px 0 rgba(226, 232, 240, 0.18),
+    0 16px 36px -14px rgba(0, 0, 0, 0.85) !important;
+}
+
+html.dark .dm-stage-in-progress {
+  background: linear-gradient(180deg, #162135 0%, #111622 100%) !important;
+  border-color: rgba(96, 165, 250, 0.26) !important;
+  box-shadow: inset 0 1px 0 rgba(147, 197, 253, 0.18),
+    0 12px 30px -14px rgba(0, 0, 0, 0.78) !important;
+}
+html.dark .dm-stage-in-progress:hover {
+  background: linear-gradient(180deg, #1a2740 0%, #131928 100%) !important;
+  border-color: rgba(96, 165, 250, 0.42) !important;
+  box-shadow: inset 0 1px 0 rgba(147, 197, 253, 0.26),
+    0 16px 36px -14px rgba(0, 0, 0, 0.85) !important;
+}
+
+html.dark .dm-stage-in-review {
+  background: linear-gradient(180deg, #271f14 0%, #191511 100%) !important;
+  border-color: rgba(251, 191, 36, 0.26) !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.18),
+    0 12px 30px -14px rgba(0, 0, 0, 0.78) !important;
+}
+html.dark .dm-stage-in-review:hover {
+  background: linear-gradient(180deg, #302516 0%, #1e1813 100%) !important;
+  border-color: rgba(251, 191, 36, 0.42) !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.26),
+    0 16px 36px -14px rgba(0, 0, 0, 0.85) !important;
+}
+
+html.dark .dm-stage-done {
+  background: linear-gradient(180deg, #122620 0%, #101916 100%) !important;
+  border-color: rgba(52, 211, 153, 0.26) !important;
+  box-shadow: inset 0 1px 0 rgba(167, 243, 208, 0.18),
+    0 12px 30px -14px rgba(0, 0, 0, 0.78) !important;
+}
+html.dark .dm-stage-done:hover {
+  background: linear-gradient(180deg, #162f27 0%, #121e1a 100%) !important;
+  border-color: rgba(52, 211, 153, 0.42) !important;
+  box-shadow: inset 0 1px 0 rgba(167, 243, 208, 0.26),
+    0 16px 36px -14px rgba(0, 0, 0, 0.85) !important;
+}
+
+html.dark .dm-well {
+  background-color: #0c0d10 !important;
+  border-color: rgba(255, 255, 255, 0.07) !important;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55) !important;
+}
+
+html.dark .dm-pill {
+  background: linear-gradient(180deg, #1b1d23 0%, #15171c 100%) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 6px 16px -8px rgba(0, 0, 0, 0.75) !important;
+}
+
+html.dark .dm-pill-accent {
+  background: linear-gradient(
+    180deg,
+    rgba(226, 151, 99, 0.19) 0%,
+    rgba(226, 151, 99, 0.11) 100%
+  ) !important;
+  border-color: rgba(226, 151, 99, 0.34) !important;
+  color: #f0b489 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 8px 20px -10px rgba(0, 0, 0, 0.75) !important;
+}
+
+html.dark .dm-pill-accent:hover {
+  background: linear-gradient(
+    180deg,
+    rgba(226, 151, 99, 0.26) 0%,
+    rgba(226, 151, 99, 0.16) 100%
+  ) !important;
+  border-color: rgba(226, 151, 99, 0.5) !important;
+  color: #fad0ae !important;
+}
+
 /* Dark scrollbars */
 html.dark ::-webkit-scrollbar-thumb {
-  background: #3a4150;
+  background: rgba(255, 255, 255, 0.13);
 }
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: #4e576b;
+  background: rgba(255, 255, 255, 0.22);
 }
 
 /* Elevated surfaces (Cards, Sidebar, Topbar, Modals, Drawers) */
 html.dark .bg-white {
-  background-color: #22262e !important;
+  background-color: #131519 !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.025) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
 }
 html.dark .bg-white\/95 {
-  background-color: rgba(34, 38, 46, 0.94) !important;
+  background-color: rgba(15, 16, 20, 0.92) !important;
+  backdrop-filter: blur(12px);
 }
 html.dark .bg-white\/90 {
-  background-color: rgba(34, 38, 46, 0.9) !important;
+  background-color: rgba(15, 16, 20, 0.88) !important;
+  backdrop-filter: blur(12px);
 }
 html.dark .bg-white\/80 {
-  background-color: rgba(34, 38, 46, 0.82) !important;
+  background-color: rgba(15, 16, 20, 0.8) !important;
+  backdrop-filter: blur(10px);
 }
 
-/* Canvas & subtle secondary surfaces */
+/* Subtle top specular sheen on shadowed dark cards */
+html.dark .shadow-subtle,
+html.dark .shadow-card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.065),
+    0 12px 32px -14px rgba(0, 0, 0, 0.78) !important;
+}
+
+/* Canvas & recessed secondary surfaces */
 html.dark .bg-\[\#F7F8FA\],
 html.dark .bg-\[\#FAFBFC\] {
-  background-color: #1b1e24 !important;
+  background-color: #0b0c0f !important;
 }
 html.dark .bg-\[\#F7F8FA\]\/95 {
-  background-color: rgba(27, 30, 36, 0.94) !important;
+  background-color: rgba(11, 12, 15, 0.94) !important;
 }
 html.dark .bg-\[\#F7F8FA\]\/80,
 html.dark .bg-\[\#F7F8FA\]\/70,
 html.dark .bg-\[\#F3F5F8\]\/70 {
-  background-color: #1e222a !important;
+  background-color: #0f1014 !important;
 }
 html.dark .bg-\[\#FBFBFF\],
 html.dark .bg-\[\#F8F7FF\],
+html.dark .bg-\[\#FDF9F6\],
 html.dark .bg-\[\#F3F4F6\],
 html.dark .bg-\[\#ECEFF4\],
 html.dark .bg-\[\#E5E7EB\],
 html.dark .bg-slate-50,
 html.dark .bg-slate-100,
 html.dark .bg-zinc-100 {
-  background-color: #272c36 !important;
+  background-color: #181a20 !important;
 }
 
-/* Indigo soft highlights */
+/* Burnished Copper soft highlights in dark mode */
+html.dark .bg-\[\#FBF2EC\],
+html.dark .bg-\[\#F7E6D8\],
 html.dark .bg-\[\#F0EFFF\],
 html.dark .bg-\[\#F5F4FF\],
 html.dark .bg-\[\#E8E6FF\],
 html.dark .bg-indigo-50 {
-  background-color: rgba(124, 117, 240, 0.17) !important;
+  background-color: rgba(226, 151, 99, 0.13) !important;
 }
+html.dark .bg-\[\#FBF2EC\]\/25,
+html.dark .bg-\[\#FBF2EC\]\/30,
+html.dark .bg-\[\#FBF2EC\]\/35,
+html.dark .bg-\[\#FBF2EC\]\/40,
+html.dark .bg-\[\#FBF2EC\]\/45,
+html.dark .bg-\[\#FBF2EC\]\/50,
+html.dark .bg-\[\#FBF2EC\]\/60,
+html.dark .bg-\[\#FBF2EC\]\/80,
 html.dark .bg-\[\#F0EFFF\]\/25,
 html.dark .bg-\[\#F0EFFF\]\/30,
 html.dark .bg-\[\#F0EFFF\]\/35,
@@ -678,7 +827,7 @@ html.dark .bg-\[\#F0EFFF\]\/45,
 html.dark .bg-\[\#F0EFFF\]\/50,
 html.dark .bg-\[\#F0EFFF\]\/60,
 html.dark .bg-\[\#F0EFFF\]\/80 {
-  background-color: rgba(124, 117, 240, 0.13) !important;
+  background-color: rgba(226, 151, 99, 0.1) !important;
 }
 
 /* Hover states */
@@ -693,18 +842,20 @@ html.dark .hover\:bg-white:hover,
 html.dark .hover\:bg-white\/60:hover,
 html.dark .hover\:bg-slate-50:hover,
 html.dark .hover\:bg-slate-100:hover {
-  background-color: #2c323f !important;
+  background-color: #1c1f26 !important;
 }
+html.dark .hover\:bg-\[\#FBF2EC\]:hover,
+html.dark .hover\:bg-\[\#FBF2EC\]\/60:hover,
 html.dark .hover\:bg-\[\#F0EFFF\]:hover,
 html.dark .hover\:bg-\[\#F0EFFF\]\/60:hover {
-  background-color: rgba(124, 117, 240, 0.24) !important;
+  background-color: rgba(226, 151, 99, 0.2) !important;
 }
 html.dark .hover\:bg-red-50:hover,
 html.dark .hover\:bg-red-50\/75:hover {
-  background-color: rgba(239, 68, 68, 0.22) !important;
+  background-color: rgba(239, 68, 68, 0.18) !important;
 }
 html.dark .focus\:bg-white:focus {
-  background-color: #272c36 !important;
+  background-color: #181a20 !important;
 }
 
 /* Typography tokens */
@@ -713,68 +864,77 @@ html.dark .text-\[\#111827\],
 html.dark .text-\[\#1F2937\],
 html.dark .text-slate-900,
 html.dark .text-slate-800 {
-  color: #e6e9f0 !important;
+  color: #eceef2 !important;
 }
 html.dark .text-\[\#525866\],
 html.dark .text-\[\#4B5563\],
 html.dark .text-\[\#374151\],
 html.dark .text-slate-700,
 html.dark .text-slate-600 {
-  color: #b4bccb !important;
+  color: #adb3bf !important;
 }
 html.dark .text-\[\#737987\],
 html.dark .text-slate-500 {
-  color: #8f98ab !important;
+  color: #8b919e !important;
 }
 html.dark .text-\[\#9CA3AF\],
 html.dark .text-slate-400 {
-  color: #778094 !important;
+  color: #717785 !important;
 }
-html.dark .text-\[\#5148C9\] {
-  color: #b4afff !important;
+html.dark .text-\[\#B55E27\],
+html.dark .text-\[\#9E4F1E\],
+html.dark .text-\[\#9A4D1D\],
+html.dark .text-\[\#5148C9\],
+html.dark .text-\[\#635BDB\] {
+  color: #e8a677 !important;
 }
 html.dark .hover\:text-\[\#20232B\]:hover {
-  color: #f1f4f9 !important;
+  color: #f6f7fa !important;
 }
+html.dark .hover\:text-\[\#B55E27\]:hover,
+html.dark .hover\:text-\[\#9E4F1E\]:hover,
 html.dark .hover\:text-\[\#5148C9\]:hover,
+html.dark .group:hover .group-hover\:text-\[\#B55E27\],
+html.dark .group:hover .group-hover\:text-\[\#9E4F1E\],
 html.dark .group:hover .group-hover\:text-\[\#5148C9\] {
-  color: #c2beff !important;
+  color: #f2be97 !important;
 }
 html.dark .group:hover .group-hover\:text-\[\#20232B\] {
-  color: #f1f4f9 !important;
+  color: #f6f7fa !important;
 }
 
-/* Borders & Dividers */
+/* Hairline Borders & Dividers */
 html.dark .border-\[\#EAECF0\],
 html.dark .border-\[\#EAECF0\]\/80,
 html.dark .border-\[\#EAECF0\]\/70,
 html.dark .border-\[\#F1F3F7\],
 html.dark .border-slate-200,
 html.dark .border-slate-100 {
-  border-color: #323846 !important;
+  border-color: rgba(255, 255, 255, 0.075) !important;
 }
 html.dark .border-\[\#E2E6EE\],
 html.dark .border-\[\#D9DEE7\],
 html.dark .border-\[\#D5D9E2\],
 html.dark .border-\[\#D1D5DB\],
 html.dark .border-\[\#C7CBE0\] {
-  border-color: #3b4252 !important;
+  border-color: rgba(255, 255, 255, 0.11) !important;
 }
+html.dark .border-\[\#F2D8C4\],
 html.dark .border-\[\#DFDCFF\],
 html.dark .border-\[\#E4E2FF\],
 html.dark .border-\[\#D9D6FE\] {
-  border-color: rgba(124, 117, 240, 0.35) !important;
+  border-color: rgba(226, 151, 99, 0.3) !important;
 }
 html.dark .divide-\[\#EAECF0\] > :not([hidden]) ~ :not([hidden]),
 html.dark .divide-\[\#F1F3F7\] > :not([hidden]) ~ :not([hidden]) {
-  border-color: #323846 !important;
+  border-color: rgba(255, 255, 255, 0.07) !important;
 }
 html.dark .bg-\[\#EAECF0\],
 html.dark .bg-\[\#E2E6EE\] {
-  background-color: #323846 !important;
+  background-color: rgba(255, 255, 255, 0.09) !important;
 }
 html.dark .ring-white {
-  --tw-ring-color: #22262e !important;
+  --tw-ring-color: #131519 !important;
 }
 
 /* Soft semantic tinted surfaces in dark mode */
@@ -782,10 +942,10 @@ html.dark .bg-red-50,
 html.dark .bg-red-50\/40,
 html.dark .bg-red-50\/60,
 html.dark .bg-red-50\/20 {
-  background-color: rgba(239, 68, 68, 0.14) !important;
+  background-color: rgba(239, 68, 68, 0.12) !important;
 }
 html.dark .border-red-200 {
-  border-color: rgba(239, 68, 68, 0.35) !important;
+  border-color: rgba(239, 68, 68, 0.28) !important;
 }
 html.dark .text-red-700,
 html.dark .text-red-800,
@@ -797,11 +957,11 @@ html.dark .bg-amber-50,
 html.dark .bg-amber-50\/30,
 html.dark .bg-amber-50\/70,
 html.dark .bg-amber-50\/80 {
-  background-color: rgba(245, 158, 11, 0.15) !important;
+  background-color: rgba(245, 158, 11, 0.12) !important;
 }
 html.dark .border-amber-200,
 html.dark .border-amber-300 {
-  border-color: rgba(245, 158, 11, 0.35) !important;
+  border-color: rgba(245, 158, 11, 0.28) !important;
 }
 html.dark .text-amber-700,
 html.dark .text-amber-800,
@@ -811,11 +971,11 @@ html.dark .text-amber-950 {
 }
 html.dark .bg-blue-50,
 html.dark .bg-sky-50 {
-  background-color: rgba(59, 130, 246, 0.15) !important;
+  background-color: rgba(59, 130, 246, 0.12) !important;
 }
 html.dark .border-blue-200,
 html.dark .border-sky-200 {
-  border-color: rgba(59, 130, 246, 0.35) !important;
+  border-color: rgba(59, 130, 246, 0.28) !important;
 }
 html.dark .text-blue-700,
 html.dark .text-blue-800,
@@ -825,22 +985,22 @@ html.dark .text-sky-700 {
   color: #93c5fd !important;
 }
 html.dark .text-indigo-700 {
-  color: #b4afff !important;
+  color: #e8a677 !important;
 }
 html.dark .bg-pink-50 {
-  background-color: rgba(236, 72, 153, 0.15) !important;
+  background-color: rgba(236, 72, 153, 0.12) !important;
 }
 html.dark .border-pink-200 {
-  border-color: rgba(236, 72, 153, 0.35) !important;
+  border-color: rgba(236, 72, 153, 0.28) !important;
 }
 html.dark .text-pink-700 {
   color: #f9a8d4 !important;
 }
 html.dark .bg-emerald-50 {
-  background-color: rgba(16, 185, 129, 0.14) !important;
+  background-color: rgba(16, 185, 129, 0.12) !important;
 }
 html.dark .border-emerald-200 {
-  border-color: rgba(16, 185, 129, 0.35) !important;
+  border-color: rgba(16, 185, 129, 0.28) !important;
 }
 html.dark .text-emerald-700,
 html.dark .text-emerald-800,
@@ -849,15 +1009,16 @@ html.dark .text-emerald-950 {
   color: #6ee7b7 !important;
 }
 
-/* Inputs & Textareas */
-html.dark input,
+/* Recessed Dark Morphic Inputs & Textareas */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
 html.dark textarea,
 html.dark select {
-  color: #e6e9f0;
+  color: #eceef2;
+  background-color: #0d0e11;
 }
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #6f788c;
+  color: #6b7280;
 }
 
 /* Pastel paper sticky notes always use crisp dark ink in dark mode */
@@ -868,6 +1029,7 @@ html.dark .sticky-paper-note input,
 html.dark .sticky-paper-note textarea {
   color: #111827 !important;
   caret-color: #111827;
+  background-color: transparent !important;
 }
 html.dark .sticky-paper-note span:not(.rounded-full) {
   color: inherit !important;
@@ -879,29 +1041,29 @@ html.dark .sticky-paper-note textarea::placeholder {
 
 /* Notion-style Tiptap Editor in Dark Mode */
 html.dark .meridian-editor .ProseMirror {
-  color: #dfe4ee;
+  color: #e4e7ee;
 }
 html.dark .meridian-editor .ProseMirror h1,
 html.dark .meridian-editor .ProseMirror h2,
 html.dark .meridian-editor .ProseMirror h3 {
-  color: #f1f4f9;
+  color: #f6f7fa;
 }
 html.dark .meridian-editor .ProseMirror p.is-editor-empty:first-child::before {
-  color: #6f788c;
+  color: #686f7d;
 }
 html.dark .meridian-editor .ProseMirror blockquote {
-  background: rgba(124, 117, 240, 0.12);
-  border-left-color: #7c75f0;
-  color: #c2c9d6;
+  background: rgba(226, 151, 99, 0.09);
+  border-left-color: #e29763;
+  color: #c5cbd6;
 }
 html.dark .meridian-editor .ProseMirror code {
-  background: #2b313e;
-  color: #b4afff;
+  background: #1b1d23;
+  color: #e8a677;
 }
 html.dark .meridian-editor .ProseMirror pre {
-  background: #171a20;
-  border: 1px solid #323846;
-  color: #e6e9f0;
+  background: #0c0d10;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #eceef2;
 }
 html.dark .meridian-editor .ProseMirror pre code {
   background: transparent;
@@ -909,38 +1071,40 @@ html.dark .meridian-editor .ProseMirror pre code {
   padding: 0;
 }
 html.dark .meridian-editor .ProseMirror mark {
-  background-color: rgba(250, 204, 21, 0.28);
+  background-color: rgba(250, 204, 21, 0.24);
   color: #fef08a;
 }
 html.dark .meridian-editor .ProseMirror hr {
-  border-top-color: #323846;
+  border-top-color: rgba(255, 255, 255, 0.08);
 }
 html.dark .meridian-editor .ProseMirror a {
-  color: #a5a0ff;
+  color: #e8a677;
 }
 html.dark .meridian-editor .ProseMirror table {
-  border-color: #3b4252;
+  border-color: rgba(255, 255, 255, 0.1);
 }
 html.dark .meridian-editor .ProseMirror td,
 html.dark .meridian-editor .ProseMirror th {
-  border-color: #323846;
+  border-color: rgba(255, 255, 255, 0.08);
 }
 html.dark .meridian-editor .ProseMirror th {
-  background-color: #282d38;
-  color: #f1f4f9;
+  background-color: #181a20;
+  color: #f6f7fa;
 }
 
 /* Recharts dark readability */
 html.dark .recharts-cartesian-grid line {
-  stroke: #323846 !important;
+  stroke: rgba(255, 255, 255, 0.07) !important;
 }
 html.dark .recharts-text {
-  fill: #98a2b3 !important;
+  fill: #8b919e !important;
 }
 html.dark .recharts-default-tooltip {
-  background-color: #22262e !important;
-  border-color: #3b4252 !important;
-  color: #e6e9f0 !important;
+  background: linear-gradient(180deg, #191b21 0%, #121317 100%) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #eceef2 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.85) !important;
 }
 
 /* View Transitions API — AnimatedThemeToggler */
@@ -957,4 +1121,26 @@ html[data-magicui-theme-vt="active"]::view-transition-group(root) {
 
 html[data-magicui-theme-vt="active"]::view-transition-new(root) {
   clip-path: var(--magicui-theme-vt-clip-from);
+}
+
+/* ==========================================================================
+   Kubai Animated Icons — Light & Obsidian Dark Morphism Theme Tokens
+   ========================================================================== */
+
+:root {
+  --kl-bg: #ffffff;
+  --kd-b: color-mix(in srgb, currentColor 34%, #ffffff);
+  --ki-w: #ffffff;
+}
+
+html.dark {
+  --kl-bg: #14161a;
+  --kd-b: color-mix(in srgb, currentColor 28%, #14161a);
+  --ki-w: #f2f4f8;
+}
+
+.kubai-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
 }

@@ -11,6 +11,7 @@ import {
   Building2,
   Check,
   KeyRound,
+  LayeredShieldCheck,
   Loader2,
   Pencil,
   Plus,
@@ -18,7 +19,7 @@ import {
   Trash2,
   User,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import { toast } from "sonner";
 import type { SessionUser } from "@/lib/permissions";
 import {
@@ -46,6 +47,7 @@ import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RoleBadge } from "@/components/shared/badges";
+import { UserAvatar } from "@/components/ui/avatar";
 
 export function SettingsClient({
   user,
@@ -79,7 +81,7 @@ export function SettingsClient({
 
   // Tag form
   const [tagName, setTagName] = useState("");
-  const [tagColor, setTagColor] = useState("#635BDB");
+  const [tagColor, setTagColor] = useState("#B55E27");
   const [savingTag, setSavingTag] = useState(false);
 
   // Notification preferences
@@ -224,7 +226,7 @@ export function SettingsClient({
   const canManageTags = user.role === "ADMIN" || user.role === "MANAGER";
 
   return (
-    <div className="space-y-5 max-w-4xl">
+    <div className="space-y-5 w-full">
       <div>
         <h1 className="text-[24px] font-semibold tracking-tight text-[#20232B]">
           Settings
@@ -273,18 +275,18 @@ export function SettingsClient({
             </CardHeader>
             <CardContent className="space-y-4">
               {desktopPerm === "unsupported" ? (
-                <div className="rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-4 text-xs text-[#737987]">
+                <div className="dm-well rounded-[20px] border border-[#EAECF0] bg-[#F7F8FA] p-4 text-xs text-[#737987]">
                   Your browser does not support desktop push notifications.
                   In-app notifications in your Inbox will still work normally.
                 </div>
               ) : (
-                <div className="flex items-center justify-between gap-4 rounded-lg border border-[#EAECF0] bg-[#FAFBFC] p-4">
-                  <div className="flex items-start gap-3">
+                <div className="dm-well flex items-center justify-between gap-4 rounded-[20px] border border-[#EAECF0] bg-[#FAFBFC] p-4">
+                  <div className="flex items-start gap-3.5">
                     <span
                       className={
                         notificationsEnabled && desktopPerm !== "denied"
-                          ? "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F0EFFF] text-[#635BDB]"
-                          : "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#9CA3AF]"
+                          ? "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FBF2EC] text-[#B55E27] dark:bg-[#E29763]/15 dark:text-[#F0B489]"
+                          : "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3F4F6] text-[#9CA3AF] dark:bg-white/[0.06]"
                       }
                     >
                       {notificationsEnabled && desktopPerm !== "denied" ? (
@@ -320,77 +322,150 @@ export function SettingsClient({
         </TabsContent>
 
         <TabsContent value="profile">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Personal Profile</CardTitle>
-                  <CardDescription>
-                    Update how your name and title appear across projects and comments.
-                  </CardDescription>
-                </div>
-                <RoleBadge role={user.role} />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSaveProfile} className="space-y-4 max-w-md">
-                <div className="space-y-1.5">
-                  <Label>Work Email</Label>
-                  <Input value={user.email} disabled className="bg-[#F7F8FA]" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="prof-name">Full Name</Label>
-                  <Input
-                    id="prof-name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Live Workspace Identity Preview */}
+            <Card className="lg:col-span-4 overflow-hidden">
+              <CardContent className="p-6 flex flex-col items-center text-center">
+                <div className="relative mb-4">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-3 rounded-full bg-[#B55E27]/[0.08] dark:bg-[#E29763]/[0.10] blur-xl"
+                  />
+                  <UserAvatar
+                    name={name || user.name}
+                    avatarUrl={avatarUrl || null}
+                    size="lg"
+                    className="relative h-16 w-16 text-lg ring-2 ring-[#EAECF0] dark:ring-white/[0.10]"
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="prof-desig">Designation</Label>
-                  <Input
-                    id="prof-desig"
-                    value={designation}
-                    onChange={(e) => setDesignation(e.target.value)}
-                    placeholder="e.g., Senior Frontend Engineer"
-                  />
+                <p className="text-[16px] font-semibold tracking-tight text-[#20232B]">
+                  {name || user.name}
+                </p>
+                <p className="mt-0.5 text-xs text-[#737987]">
+                  {designation || "No designation set"}
+                </p>
+                <div className="mt-3">
+                  <RoleBadge role={user.role} />
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="prof-avatar">Avatar Image URL</Label>
-                  <Input
-                    id="prof-avatar"
-                    type="url"
-                    value={avatarUrl}
-                    onChange={(e) => setAvatarUrl(e.target.value)}
-                    placeholder="https://..."
-                  />
+                <div className="mt-5 w-full border-t border-[#EAECF0] pt-4 text-left space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-[#737987]">Work Email</span>
+                    <span className="truncate font-medium text-[#20232B]">
+                      {user.email}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-[#737987]">Account</span>
+                    <span className="inline-flex items-center gap-1.5 font-medium text-emerald-600 dark:text-emerald-400">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      Active
+                    </span>
+                  </div>
                 </div>
-                <Button type="submit" disabled={savingProfile}>
-                  {savingProfile && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  Save Profile
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+
+            {/* Profile Form Fields */}
+            <Card className="lg:col-span-8">
+              <CardHeader>
+                <CardTitle>Personal Profile</CardTitle>
+                <CardDescription>
+                  Update how your name and title appear across projects, tasks,
+                  and comments.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleSaveProfile} className="space-y-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="prof-name">Full Name</Label>
+                      <Input
+                        id="prof-name"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="prof-desig">Designation</Label>
+                      <Input
+                        id="prof-desig"
+                        value={designation}
+                        onChange={(e) => setDesignation(e.target.value)}
+                        placeholder="e.g., Senior Frontend Engineer"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label>Work Email</Label>
+                      <Input
+                        value={user.email}
+                        disabled
+                        className="bg-[#F7F8FA]"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="prof-avatar">Avatar Image URL</Label>
+                      <Input
+                        id="prof-avatar"
+                        type="url"
+                        value={avatarUrl}
+                        onChange={(e) => setAvatarUrl(e.target.value)}
+                        placeholder="https://..."
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end border-t border-[#EAECF0] pt-4">
+                    <Button type="submit" disabled={savingProfile}>
+                      {savingProfile && (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      )}
+                      Save Profile
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="security">
-          <Card>
+          <Card data-kubai-trigger>
             <CardHeader>
-              <CardTitle>Google OAuth 2.0 Authentication</CardTitle>
-              <CardDescription>
-                Your workspace uses Google single sign-on (SSO) and administrator role approval.
-              </CardDescription>
+              <div className="flex items-center gap-3">
+                <span className="dm-well flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#EAECF0] bg-[#F7F8FA]">
+                  <LayeredShieldCheck
+                    size={24}
+                    className="h-6 w-6 text-[#B55E27] dark:text-[#E8A677]"
+                  />
+                </span>
+                <div>
+                  <CardTitle>Google OAuth 2.0 Authentication</CardTitle>
+                  <CardDescription>
+                    Your workspace uses Google single sign-on (SSO) and
+                    administrator role approval.
+                  </CardDescription>
+                </div>
+              </div>
             </CardHeader>
-            <CardContent className="space-y-3 text-xs text-[#525866]">
-              <div className="rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-4 space-y-1.5">
-                <p className="font-semibold text-[#20232B]">
-                  Connected Google Account: {user.email}
-                </p>
-                <p className="text-[#737987]">
-                  Password authentication is disabled for this organization. Manage your
-                  2-Step Verification and security settings directly in your Google Account.
-                </p>
+            <CardContent className="text-xs text-[#525866]">
+              <div className="dm-well flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-[20px] border border-[#EAECF0] bg-[#F7F8FA] p-4">
+                <div className="space-y-1">
+                  <p className="font-semibold text-[#20232B]">
+                    Connected Google Account: {user.email}
+                  </p>
+                  <p className="text-[#737987] leading-relaxed">
+                    Password authentication is disabled for this organization.
+                    Manage your 2-Step Verification and security settings
+                    directly in your Google Account.
+                  </p>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1.5 self-start sm:self-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-medium text-emerald-700">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  SSO Verified
+                </span>
               </div>
             </CardContent>
           </Card>
@@ -408,7 +483,7 @@ export function SettingsClient({
                 </div>
                 <Link
                   href="/departments"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-3 text-xs font-medium text-[#20232B] hover:bg-[#F0EFFF] hover:text-[#5148C9]"
+                  className="dm-pill inline-flex h-8 items-center gap-1.5 rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-3.5 text-xs font-medium text-[#20232B] hover:bg-[#FBF2EC] hover:text-[#9E4F1E]"
                 >
                   Full Department Manager
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -563,7 +638,7 @@ export function SettingsClient({
                   {tags.map((t) => (
                     <div
                       key={t.id}
-                      className="inline-flex items-center gap-2 rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-3 py-1.5 text-xs font-medium text-[#20232B]"
+                      className="dm-pill inline-flex items-center gap-2 rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-3.5 py-1.5 text-xs font-medium text-[#20232B]"
                     >
                       <span
                         className="h-2 w-2 rounded-full"

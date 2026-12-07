@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Download, FileText } from "lucide-react";
+import { Download, FileText } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -148,9 +148,9 @@ export function ReportsClient({ data }: { data: ReportsData }) {
     @page { size: A4; margin: 14mm; }
     * { box-sizing: border-box; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #20232B; margin: 0; font-size: 12px; line-height: 1.45; }
-    .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #635BDB; padding-bottom: 12px; margin-bottom: 18px; }
+    .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #B55E27; padding-bottom: 12px; margin-bottom: 18px; }
     .brand { font-size: 20px; font-weight: 700; color: #20232B; }
-    .brand span { color: #635BDB; }
+    .brand span { color: #B55E27; }
     .subtitle { font-size: 11px; color: #737987; margin-top: 2px; }
     .meta { text-align: right; font-size: 11px; color: #737987; }
     .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
@@ -196,7 +196,7 @@ export function ReportsClient({ data }: { data: ReportsData }) {
     </div>
     <div class="kpi">
       <div class="kpi-label">Active Workforce</div>
-      <div class="kpi-val" style="color:#635BDB;">${data.summary.activeEmployees}</div>
+      <div class="kpi-val" style="color:#B55E27;">${data.summary.activeEmployees}</div>
       <div class="kpi-sub">Across ${data.summary.totalProjects} projects</div>
     </div>
   </div>
@@ -338,7 +338,7 @@ export function ReportsClient({ data }: { data: ReportsData }) {
         </div>
         <div className="rounded-lg border border-[#EAECF0] bg-white p-4 shadow-subtle">
           <p className="text-xs font-medium text-[#737987]">Active Workforce</p>
-          <p className="mt-1.5 text-2xl font-semibold text-[#635BDB]">
+          <p className="mt-1.5 text-2xl font-semibold text-[#B55E27]">
             {data.summary.activeEmployees}
           </p>
           <p className="mt-1 text-[11px] text-[#737987]">
@@ -392,7 +392,7 @@ export function ReportsClient({ data }: { data: ReportsData }) {
                   <Bar
                     dataKey="active"
                     name="Active"
-                    fill="#635BDB"
+                    fill="#B55E27"
                     radius={[3, 3, 0, 0]}
                     maxBarSize={26}
                   />
@@ -550,7 +550,7 @@ export function ReportsClient({ data }: { data: ReportsData }) {
                     <td className="py-3 pl-5 pr-3">
                       <div className="flex items-center gap-2">
                         <span
-                          className="h-2.5 w-2.5 rounded-[3px]"
+                          className="h-2.5 w-2.5 rounded-full"
                           style={{ backgroundColor: proj.color }}
                         />
                         <span className="font-medium text-[#20232B]">

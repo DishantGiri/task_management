@@ -8,7 +8,7 @@ import "./globals.css";
 
 const SITE_URL = "https://lakshya.dailyworkreport.com";
 
-const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem("meridian-theme");var d=s==="dark"||(s!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d){document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark";}else{document.documentElement.classList.remove("dark");document.documentElement.style.colorScheme="light";}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem("meridian-theme");var d=s==="light"?false:true;if(s==="system"){d=window.matchMedia("(prefers-color-scheme: dark)").matches;}if(d){document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark";}else{document.documentElement.classList.remove("dark");document.documentElement.style.colorScheme="light";}}catch(e){}})();`;
 
 const JSON_LD = {
   "@context": "https://schema.org",
@@ -27,7 +27,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#F7F8FA" },
-    { media: "(prefers-color-scheme: dark)", color: "#1B1E24" },
+    { media: "(prefers-color-scheme: dark)", color: "#090A0C" },
   ],
 };
 

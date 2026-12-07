@@ -13,7 +13,7 @@ import {
   Clock,
   GitBranch,
   Search,
-} from "lucide-react";
+} from "@/components/icons";
 import { toast } from "sonner";
 import type { Role, TaskStatus } from "@prisma/client";
 import type {
@@ -26,6 +26,7 @@ import { updateTaskAction } from "@/actions/tasks";
 import { cn, formatCompactDate, isTaskOverdue } from "@/lib/utils";
 import { PriorityBadge } from "@/components/shared/badges";
 import { PaginationBar } from "@/components/shared/pagination-bar";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -135,9 +136,13 @@ export function MyTasksClient({
   ) => {
     if (items.length === 0) {
       return (
-        <div className="rounded-lg border border-dashed border-[#D9DEE7] bg-white py-12 text-center">
-          <p className="text-xs font-medium text-[#737987]">{emptyMessage}</p>
-        </div>
+        <EmptyState
+          compact
+          icon={
+            <CheckCircle2 className="h-6 w-6 text-[#B55E27] dark:text-[#E8A677]" />
+          }
+          title={emptyMessage}
+        />
       );
     }
 
@@ -168,7 +173,7 @@ export function MyTasksClient({
                   onClick={() =>
                     handleStatusChange(task.id, isDone ? "TODO" : "DONE")
                   }
-                  className="mt-0.5 shrink-0 text-[#737987] hover:text-[#635BDB]"
+                  className="mt-0.5 shrink-0 text-[#737987] hover:text-[#B55E27]"
                 >
                   {isDone ? (
                     <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
@@ -191,7 +196,7 @@ export function MyTasksClient({
                     </span>
                     <span
                       className={cn(
-                        "truncate text-[13.5px] font-medium hover:text-[#5148C9]",
+                        "truncate text-[13.5px] font-medium hover:text-[#9E4F1E]",
                         isDone
                           ? "line-through text-[#9CA3AF]"
                           : "text-[#20232B]"
@@ -203,7 +208,7 @@ export function MyTasksClient({
                   <div className="mt-1 flex flex-wrap items-center gap-2.5 text-[11.5px] text-[#737987]">
                     <span className="inline-flex items-center gap-1.5">
                       <span
-                        className="h-2 w-2 rounded-[2px]"
+                        className="h-2 w-2 rounded-full"
                         style={{ backgroundColor: task.project.color }}
                       />
                       {task.project.name}
@@ -278,14 +283,14 @@ export function MyTasksClient({
     <div className="space-y-5">
       {/* Scope Switcher: Assigned Company Tasks vs Personal Tasks */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECF0] pb-3">
-        <div className="inline-flex rounded-md border border-[#EAECF0] bg-white p-0.5 shadow-subtle">
+        <div className="dm-well inline-flex rounded-full border border-[#EAECF0] bg-white p-1 shadow-subtle">
           <button
             type="button"
             onClick={() => setScope("assigned")}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-xs font-medium transition-colors",
+              "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
               scope === "assigned"
-                ? "bg-[#F0EFFF] text-[#5148C9]"
+                ? "bg-[#FBF2EC] text-[#9E4F1E]"
                 : "text-[#737987] hover:text-[#20232B]"
             )}
           >
@@ -296,9 +301,9 @@ export function MyTasksClient({
             type="button"
             onClick={() => setScope("personal")}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-xs font-medium transition-colors",
+              "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
               scope === "personal"
-                ? "bg-[#F0EFFF] text-[#5148C9]"
+                ? "bg-[#FBF2EC] text-[#9E4F1E]"
                 : "text-[#737987] hover:text-[#20232B]"
             )}
           >
@@ -342,7 +347,7 @@ export function MyTasksClient({
         <div className="rounded-lg border border-[#EAECF0] bg-white p-3.5 shadow-subtle">
           <div className="flex items-center justify-between text-xs text-[#737987]">
             <span>Due Today</span>
-            <CalendarDays className="h-4 w-4 text-[#635BDB]" />
+            <CalendarDays className="h-4 w-4 text-[#B55E27]" />
           </div>
           <p className="mt-1.5 text-xl font-semibold text-[#20232B]">
             {buckets.today.length}
@@ -386,7 +391,7 @@ export function MyTasksClient({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search your tasks..."
-            className="h-8 w-full rounded-md border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#635BDB] focus:outline-none"
+            className="h-8 w-full rounded-full border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#B55E27] focus:outline-none"
           />
         </div>
         <Select value={priorityFilter} onValueChange={setPriorityFilter}>

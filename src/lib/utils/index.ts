@@ -306,7 +306,7 @@ export const PROJECT_STATUS_CONFIG = {
 export const ROLE_CONFIG = {
   ADMIN: {
     label: "Admin",
-    bg: "bg-[#F0EFFF] text-[#5148C9] border-[#D9D6FE]",
+    bg: "bg-[#FBF2EC] text-[#9E4F1E] border-[#D9D6FE]",
   },
   MANAGER: {
     label: "Manager",

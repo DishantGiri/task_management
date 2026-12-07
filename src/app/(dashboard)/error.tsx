@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { LayeredAlertTriangle, RefreshCw } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 
 export default function DashboardError({
@@ -16,9 +16,12 @@ export default function DashboardError({
   }, [error]);
 
   return (
-    <div className="flex min-h-[420px] flex-col items-center justify-center rounded-lg border border-[#EAECF0] bg-white p-8 text-center shadow-subtle">
-      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-red-50 text-[#EF4444] mb-3">
-        <AlertTriangle className="h-5 w-5" />
+    <div
+      data-kubai-trigger
+      className="flex min-h-[420px] flex-col items-center justify-center rounded-lg border border-[#EAECF0] bg-white p-8 text-center shadow-subtle"
+    >
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-[#EF4444] mb-3">
+        <LayeredAlertTriangle size={28} className="h-7 w-7" />
       </div>
       <h2 className="text-base font-semibold text-[#20232B]">
         Something went wrong

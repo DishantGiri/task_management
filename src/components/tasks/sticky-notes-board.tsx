@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { motion } from "framer-motion";
 import {
   Check,
+  LayeredStickyNote,
   LayoutGrid,
   Loader2,
   Lock,
@@ -13,7 +14,7 @@ import {
   Search,
   StickyNote,
   Trash2,
-} from "lucide-react";
+} from "@/components/icons";
 import { toast } from "sonner";
 import {
   createStickyNoteAction,
@@ -23,6 +24,7 @@ import {
 } from "@/actions/sticky-notes";
 import { cn, formatRelativeTime } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
 
 export type StickyColor = "amber" | "lavender" | "mint" | "sky" | "rose";
 
@@ -423,7 +425,7 @@ function FreeformStickyCard({
                     className={cn(
                       "inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors hover:bg-black/10",
                       note.isPinned
-                        ? "text-[#5148C9]"
+                        ? "text-[#9E4F1E]"
                         : "text-black/45 opacity-60 group-hover:opacity-100"
                     )}
                     title={note.isPinned ? "Unpin sticky" : "Pin sticky"}
@@ -702,8 +704,8 @@ export function StickyNotesBoard({
             <h1 className="text-[24px] font-semibold tracking-tight text-[#20232B]">
               Sticky Notes
             </h1>
-            <span className="inline-flex items-center gap-1 rounded-md border border-[#EAECF0] bg-white px-2 py-0.5 text-[11px] font-medium text-[#737987] shadow-subtle">
-              <Lock className="h-3 w-3 text-[#635BDB]" />
+            <span className="dm-pill inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#737987] shadow-subtle">
+              <Lock className="h-3 w-3 text-[#B55E27]" />
               Private to you
             </span>
           </div>
@@ -726,7 +728,7 @@ export function StickyNotesBoard({
                   "h-3.5 w-3.5 rounded-full transition-transform hover:scale-110 border border-black/10",
                   COLOR_STYLES[c].swatch,
                   selectedColor === c &&
-                    "ring-2 ring-offset-1 ring-[#635BDB] dark:ring-offset-[#22262E]"
+                    "ring-2 ring-offset-1 ring-[#B55E27] dark:ring-offset-[#22262E]"
                 )}
               />
             ))}
@@ -765,18 +767,18 @@ export function StickyNotesBoard({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search sticky notes..."
-            className="h-8 w-full rounded-md border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#635BDB] focus:outline-none"
+            className="h-8 w-full rounded-full border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#B55E27] focus:outline-none"
           />
         </div>
 
-        <div className="inline-flex items-center gap-1 rounded-md border border-[#EAECF0] bg-white p-0.5 shadow-subtle">
+        <div className="dm-well inline-flex items-center gap-1 rounded-full border border-[#EAECF0] bg-white p-1 shadow-subtle">
           <button
             type="button"
             onClick={() => setColorFilter("ALL")}
             className={cn(
-              "rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors",
+              "rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
               colorFilter === "ALL"
-                ? "bg-[#F0EFFF] text-[#5148C9]"
+                ? "bg-[#FBF2EC] text-[#9E4F1E]"
                 : "text-[#737987] hover:text-[#20232B]"
             )}
           >
@@ -788,9 +790,9 @@ export function StickyNotesBoard({
               type="button"
               onClick={() => setColorFilter(c)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-[4px] px-2 py-1 text-xs font-medium transition-colors",
+                "inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium transition-colors",
                 colorFilter === c
-                  ? "bg-[#F0EFFF] text-[#5148C9]"
+                  ? "bg-[#FBF2EC] text-[#9E4F1E]"
                   : "text-[#737987] hover:text-[#20232B]"
               )}
               title={COLOR_STYLES[c].label}
@@ -809,29 +811,32 @@ export function StickyNotesBoard({
 
       {/* Freeform Draggable & Stackable Canvas */}
       {filteredNotes.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-[#D9DEE7] bg-white py-16 text-center">
-          <StickyNote className="mx-auto h-7 w-7 text-[#9CA3AF] mb-2" />
-          <p className="text-sm font-medium text-[#20232B]">
-            {notes.length === 0
+        <EmptyState
+          icon={
+            <LayeredStickyNote
+              size={30}
+              className="h-7 w-7 text-[#F59E0B]"
+            />
+          }
+          title={
+            notes.length === 0
               ? "No sticky notes yet"
-              : "No sticky notes match your filter"}
-          </p>
-          <p className="mt-1 text-xs text-[#737987] max-w-sm mx-auto">
-            Create colorful sticky notes, drag them anywhere on the board, and
-            stack them freely — completely private to you.
-          </p>
-          {notes.length === 0 && (
-            <Button
-              size="sm"
-              className="mt-4"
-              disabled={creating}
-              onClick={() => handleCreate("amber")}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Create First Sticky Note
-            </Button>
-          )}
-        </div>
+              : "No sticky notes match your filter"
+          }
+          description="Create colorful sticky notes, drag them anywhere on the board, and stack them freely — completely private to you."
+          action={
+            notes.length === 0 ? (
+              <Button
+                size="sm"
+                disabled={creating}
+                onClick={() => handleCreate("amber")}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Create First Sticky Note
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <div
           ref={canvasRef}

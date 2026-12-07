@@ -9,7 +9,7 @@ import {
   setMinutes,
   subDays,
 } from "date-fns";
-import { Bell, BellRing } from "lucide-react";
+import { Bell, BellRing } from "@/components/icons";
 import { cn, getServerTodayStr } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -129,17 +129,17 @@ export function ReminderPicker({
                 : "Set reminder (Email & Web App)"
             }
             className={cn(
-              "relative inline-flex items-center justify-center rounded-md border transition-colors disabled:opacity-50",
+              "relative inline-flex items-center justify-center rounded-full border transition-colors disabled:opacity-50",
               compact ? "h-7 w-7" : "h-9 w-9",
               value
-                ? "border-[#635BDB]/50 bg-[#F0EFFF] text-[#635BDB] hover:bg-[#E4E2FF]"
-                : "border-[#E2E6EE] bg-white text-[#737987] hover:border-[#635BDB]/50 hover:text-[#20232B]"
+                ? "border-[#B55E27]/40 bg-[#FBF2EC] text-[#9E4F1E] hover:bg-[#F7E6D8]"
+                : "border-[#E2E6EE] bg-white text-[#737987] hover:border-[#B55E27]/50 hover:text-[#20232B]"
             )}
           >
             {value ? (
               <>
                 <BellRing className="h-3.5 w-3.5 shrink-0" />
-                <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[#635BDB]" />
+                <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[#B55E27] dark:bg-[#E8A677]" />
               </>
             ) : (
               <Bell className="h-3.5 w-3.5 shrink-0" />
@@ -163,21 +163,21 @@ export function ReminderPicker({
             <button
               type="button"
               onClick={() => applyPreset(addMinutes(new Date(), 15))}
-              className="rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2 py-1.5 text-[11px] font-medium text-[#374151] hover:border-[#635BDB] hover:bg-[#F0EFFF] hover:text-[#5148C9] transition-colors text-left"
+              className="rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2 py-1.5 text-[11px] font-medium text-[#374151] hover:border-[#B55E27] hover:bg-[#FBF2EC] hover:text-[#9E4F1E] transition-colors text-left"
             >
               In 15 min
             </button>
             <button
               type="button"
               onClick={() => applyPreset(addHours(new Date(), 1))}
-              className="rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2 py-1.5 text-[11px] font-medium text-[#374151] hover:border-[#635BDB] hover:bg-[#F0EFFF] hover:text-[#5148C9] transition-colors text-left"
+              className="rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2 py-1.5 text-[11px] font-medium text-[#374151] hover:border-[#B55E27] hover:bg-[#FBF2EC] hover:text-[#9E4F1E] transition-colors text-left"
             >
               In 1 hour
             </button>
             <button
               type="button"
               onClick={() => applyPreset(tomorrow9am)}
-              className="rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2 py-1.5 text-[11px] font-medium text-[#374151] hover:border-[#635BDB] hover:bg-[#F0EFFF] hover:text-[#5148C9] transition-colors text-left col-span-2"
+              className="rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2 py-1.5 text-[11px] font-medium text-[#374151] hover:border-[#B55E27] hover:bg-[#FBF2EC] hover:text-[#9E4F1E] transition-colors text-left col-span-2"
             >
               Tomorrow · 9:00 AM
             </button>
@@ -185,7 +185,7 @@ export function ReminderPicker({
               <button
                 type="button"
                 onClick={() => applyPreset(oneDayBeforeDue)}
-                className="rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2 py-1.5 text-[11px] font-medium text-[#374151] hover:border-[#635BDB] hover:bg-[#F0EFFF] hover:text-[#5148C9] transition-colors text-left col-span-2"
+                className="rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2 py-1.5 text-[11px] font-medium text-[#374151] hover:border-[#B55E27] hover:bg-[#FBF2EC] hover:text-[#9E4F1E] transition-colors text-left col-span-2"
               >
                 1 day before due ({format(oneDayBeforeDue, "MMM d, 9:00 AM")})
               </button>
@@ -229,7 +229,6 @@ export function ReminderPicker({
                 Type e.g. 930, 14:30, or 2:30 pm — or click the clock icon.
               </p>
             </div>
-
             <div className="flex items-center justify-between pt-1">
               {value ? (
                 <button

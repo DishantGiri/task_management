@@ -177,7 +177,7 @@ export async function sendDeadlineReminderEmail(params: {
 <html>
   <body style="margin:0;padding:24px;background:#F7F8FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#20232B;">
     <div style="max-width:540px;margin:0 auto;background:#FFFFFF;border:1px solid #EAECF0;border-radius:12px;overflow:hidden;">
-      <div style="background:#635BDB;padding:18px 24px;color:#FFFFFF;">
+      <div style="background:#B55E27;padding:18px 24px;color:#FFFFFF;">
         <div style="font-size:15px;font-weight:700;letter-spacing:0.2px;">Lakshya · Deadline Reminder</div>
       </div>
       <div style="padding:24px;">
@@ -186,11 +186,11 @@ export async function sendDeadlineReminderEmail(params: {
           Your assigned task in <strong>${params.projectName}</strong> is due in less than 24 hours:
         </p>
         <div style="background:#F7F8FA;border:1px solid #EAECF0;border-radius:8px;padding:14px 16px;margin-bottom:20px;">
-          <div style="font-size:11px;font-family:monospace;color:#635BDB;font-weight:700;">${params.taskKey}</div>
+          <div style="font-size:11px;font-family:monospace;color:#B55E27;font-weight:700;">${params.taskKey}</div>
           <div style="font-size:15px;font-weight:600;color:#20232B;margin-top:4px;">${params.taskTitle}</div>
           <div style="font-size:12px;color:#DC2626;font-weight:600;margin-top:8px;">Due: ${params.dueDateLabel}</div>
         </div>
-        <a href="${params.taskUrl}" style="display:inline-block;background:#635BDB;color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:600;padding:10px 18px;border-radius:8px;">
+        <a href="${params.taskUrl}" style="display:inline-block;background:#B55E27;color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:600;padding:10px 18px;border-radius:8px;">
           Open Task in Lakshya
         </a>
       </div>
@@ -232,7 +232,7 @@ export async function sendCustomReminderEmail(params: {
 <html>
   <body style="margin:0;padding:24px;background:#F7F8FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#20232B;">
     <div style="max-width:540px;margin:0 auto;background:#FFFFFF;border:1px solid #EAECF0;border-radius:12px;overflow:hidden;">
-      <div style="background:#635BDB;padding:18px 24px;color:#FFFFFF;">
+      <div style="background:#B55E27;padding:18px 24px;color:#FFFFFF;">
         <div style="font-size:15px;font-weight:700;letter-spacing:0.2px;">Lakshya · Scheduled Reminder</div>
       </div>
       <div style="padding:24px;">
@@ -243,13 +243,13 @@ export async function sendCustomReminderEmail(params: {
         <div style="background:#F7F8FA;border:1px solid #EAECF0;border-radius:8px;padding:14px 16px;margin-bottom:20px;">
           ${
             params.itemKey
-              ? `<div style="font-size:11px;font-family:monospace;color:#635BDB;font-weight:700;">${params.itemKey}</div>`
+              ? `<div style="font-size:11px;font-family:monospace;color:#B55E27;font-weight:700;">${params.itemKey}</div>`
               : ""
           }
           <div style="font-size:15px;font-weight:600;color:#20232B;margin-top:4px;">${params.itemTitle}</div>
-          <div style="font-size:12px;color:#635BDB;font-weight:600;margin-top:8px;">Reminder: ${params.reminderTimeLabel}</div>
+          <div style="font-size:12px;color:#B55E27;font-weight:600;margin-top:8px;">Reminder: ${params.reminderTimeLabel}</div>
         </div>
-        <a href="${params.itemUrl}" style="display:inline-block;background:#635BDB;color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:600;padding:10px 18px;border-radius:8px;">
+        <a href="${params.itemUrl}" style="display:inline-block;background:#B55E27;color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:600;padding:10px 18px;border-radius:8px;">
           Open in Lakshya
         </a>
       </div>

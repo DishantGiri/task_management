@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
-import { Check } from "lucide-react";
+import { Check } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 const Checkbox = React.forwardRef<
@@ -12,7 +12,7 @@ const Checkbox = React.forwardRef<
   <CheckboxPrimitive.Root
     ref={ref}
     className={cn(
-      "peer h-4 w-4 shrink-0 rounded-[4px] border border-[#D1D5DB] bg-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#635BDB]/30 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-[#635BDB] data-[state=checked]:bg-[#635BDB] data-[state=checked]:text-white",
+      "peer h-4 w-4 shrink-0 rounded-[6px] border border-[#D1D5DB] bg-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/30 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-[#B55E27] data-[state=checked]:bg-[#B55E27] data-[state=checked]:text-white",
       className
     )}
     {...props}
