@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Clock, LogIn, RefreshCw, Timer } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getServerNow } from "@/lib/utils/server-clock";
 import { Progress } from "@/components/ui/progress";
 
 interface AttendancePayload {
@@ -27,11 +28,42 @@ function formatHrmsTime(timeStr: string | null): string {
   return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
 }
 
-function formatHoursMinutes(decimalHours: number): string {
-  const safe = Math.max(0, decimalHours);
-  const totalMinutes = Math.round(safe * 60);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
+function parseClockInDate(
+  dateStr: string | null,
+  timeStr: string | null
+): Date | null {
+  if (!timeStr) return null;
+  const tParts = timeStr.split(":").map(Number);
+  if (tParts.length < 2 || tParts.some((n) => Number.isNaN(n))) return null;
+  const [hh, mm, ss = 0] = tParts;
+
+  const now = getServerNow();
+  let y = now.getFullYear();
+  let m = now.getMonth();
+  let d = now.getDate();
+
+  if (dateStr) {
+    const dParts = dateStr.split("-").map(Number);
+    if (dParts.length === 3 && !dParts.some((n) => Number.isNaN(n))) {
+      y = dParts[0];
+      m = dParts[1] - 1;
+      d = dParts[2];
+    }
+  }
+
+  const parsed = new Date(y, m, d, hh, mm, ss, 0);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function formatLiveDuration(totalSeconds: number, showSeconds: boolean): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+
+  if (showSeconds) {
+    return `${hours}h ${String(minutes).padStart(2, "0")}m ${String(seconds).padStart(2, "0")}s`;
+  }
   if (hours === 0) return `${minutes}m`;
   return `${hours}h ${String(minutes).padStart(2, "0")}m`;
 }
@@ -40,7 +72,7 @@ export function HrmsAttendanceCard({ className }: { className?: string }) {
   const [data, setData] = useState<AttendancePayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [elapsedExtraHours, setElapsedExtraHours] = useState(0);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const loadAttendance = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
@@ -49,7 +81,7 @@ export function HrmsAttendanceCard({ className }: { className?: string }) {
       if (!res.ok) return;
       const json = (await res.json()) as AttendancePayload;
       setData(json);
-      setElapsedExtraHours(0);
+      setNowMs(getServerNow().getTime());
     } catch {
       // ignore transient network errors
     } finally {
@@ -83,20 +115,37 @@ export function HrmsAttendanceCard({ className }: { className?: string }) {
     };
   }, [loadAttendance]);
 
-  // Increment displayed hours worked smoothly every minute while actively clocked in
-  useEffect(() => {
-    if (!data?.clockInTime || data.clockOutTime) return;
-    const baseTime = data.fetchedAt || Date.now();
-    const tick = setInterval(() => {
-      const extraMs = Math.max(0, Date.now() - baseTime);
-      setElapsedExtraHours(extraMs / 3_600_000);
-    }, 30_000);
-    return () => clearInterval(tick);
-  }, [data]);
-
   const isClockedIn = Boolean(data?.clockInTime && !data?.clockOutTime);
   const isClockedOut = Boolean(data?.clockInTime && data?.clockOutTime);
-  const liveHoursWorked = (data?.hoursWorked ?? 0) + (isClockedIn ? elapsedExtraHours : 0);
+
+  // Tick every second while actively clocked in (stops automatically once clocked out)
+  useEffect(() => {
+    if (!isClockedIn) return;
+    setNowMs(getServerNow().getTime());
+    const timer = setInterval(() => {
+      setNowMs(getServerNow().getTime());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isClockedIn]);
+
+  // Compute live elapsed seconds from clockInTime until clockOutTime
+  const liveSecondsWorked = (() => {
+    if (!data?.clockInTime) return 0;
+    if (isClockedOut) {
+      return Math.max(0, Math.round((data.hoursWorked ?? 0) * 3600));
+    }
+    const clockInDate = parseClockInDate(data.date, data.clockInTime);
+    if (clockInDate && nowMs >= clockInDate.getTime()) {
+      return Math.floor((nowMs - clockInDate.getTime()) / 1000);
+    }
+    // Fallback if client timezone differs from HRMS clockInTime: use HRMS hoursWorked + elapsed since fetch
+    const sinceFetchSec = data.fetchedAt
+      ? Math.max(0, Math.floor((Date.now() - data.fetchedAt) / 1000))
+      : 0;
+    return Math.max(0, Math.round((data.hoursWorked ?? 0) * 3600) + sinceFetchSec);
+  })();
+
+  const liveHoursWorked = liveSecondsWorked / 3600;
   const shiftTargetHours = data?.isHalfDay ? 4 : 8;
   const shiftProgress = Math.min(
     100,
@@ -179,12 +228,14 @@ export function HrmsAttendanceCard({ className }: { className?: string }) {
                 <Timer className="h-3 w-3 text-[#B55E27] dark:text-[#E29763]" />
                 Hours Worked
               </div>
-              <p className="mt-1 text-[17px] font-bold tabular-nums tracking-tight text-[#B55E27] dark:text-[#E29763]">
-                {data?.clockInTime ? formatHoursMinutes(liveHoursWorked) : "--/--"}
+              <p className="mt-1 font-mono text-[16px] font-bold tabular-nums tracking-tight text-[#B55E27] dark:text-[#E29763]">
+                {data?.clockInTime
+                  ? formatLiveDuration(liveSecondsWorked, isClockedIn)
+                  : "--/--"}
               </p>
               <p className="text-[10.5px] tabular-nums text-[#737987]">
                 {data?.clockInTime
-                  ? `${liveHoursWorked.toFixed(2)} hrs · ${shiftProgress}% of ${shiftTargetHours}h`
+                  ? `${shiftProgress}% of ${shiftTargetHours}h shift`
                   : "Waiting for clock-in"}
               </p>
             </div>
