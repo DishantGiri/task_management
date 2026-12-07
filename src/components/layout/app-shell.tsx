@@ -6,6 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
   Bell,
+  BellOff,
+  BellRing,
   BookmarkCheck,
   Building2,
   Calendar,
@@ -29,6 +31,16 @@ import {
   Users,
 } from "lucide-react";
 import { cn, formatRelativeTime } from "@/lib/utils";
+import { toast } from "sonner";
+import {
+  type DesktopPermissionState,
+  getDesktopNotificationPermission,
+  isDesktopNotifyEnabled,
+  playNotificationChime,
+  requestDesktopNotificationPermission,
+  setDesktopNotifyEnabled,
+  showDesktopPopoutNotification,
+} from "@/lib/notifications/desktop-notify";
 import type { SessionUser } from "@/lib/permissions";
 import type { ProjectSummary, TagSummary, UserSummary } from "@/types";
 import { logoutAction } from "@/actions/auth";
@@ -196,10 +208,15 @@ export function AppShell({
       );
   }, []);
 
-  // Notifications state with near-real-time polling
+  // Notifications state with near-real-time polling + OS desktop popouts
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [desktopPerm, setDesktopPerm] =
+    useState<DesktopPermissionState>("default");
+  const [desktopEnabled, setDesktopEnabled] = useState(true);
+  const seenNotifIdsRef = useRef<Set<string> | null>(null);
+  const baseTitleRef = useRef<string>("");
 
   // Global search state
   const [searchQuery, setSearchQuery] = useState("");
@@ -207,23 +224,131 @@ export function AppShell({
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    setDesktopPerm(getDesktopNotificationPermission());
+    setDesktopEnabled(isDesktopNotifyEnabled());
+  }, []);
+
+  // Reflect unread count in browser tab title so minimized/background tabs stand out
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const cleanCurrent = document.title.replace(/^\(\d+\)\s*/, "");
+    if (!baseTitleRef.current || cleanCurrent !== baseTitleRef.current) {
+      baseTitleRef.current = cleanCurrent || "Lakshya";
+    }
+    document.title =
+      unreadCount > 0
+        ? `(${unreadCount}) ${baseTitleRef.current}`
+        : baseTitleRef.current;
+  }, [unreadCount, pathname]);
+
   const fetchNotifications = useCallback(async () => {
     try {
       const res = await fetch("/api/notifications", { cache: "no-store" });
       if (!res.ok) return;
       const json = await res.json();
-      setNotifications(json.data || []);
+      const incoming: NotificationItem[] = json.data || [];
+
+      if (seenNotifIdsRef.current === null) {
+        // First load: seed seen IDs without spamming old notifications
+        seenNotifIdsRef.current = new Set(incoming.map((n) => n.id));
+      } else {
+        const newlyArrived = incoming.filter(
+          (n) => !n.isRead && !seenNotifIdsRef.current!.has(n.id)
+        );
+        for (const n of incoming) {
+          seenNotifIdsRef.current.add(n.id);
+        }
+
+        if (newlyArrived.length > 0) {
+          playNotificationChime();
+          for (const n of newlyArrived.slice(0, 3)) {
+            const poppedDesktop = showDesktopPopoutNotification({
+              id: n.id,
+              title: n.title,
+              body: n.message,
+              onClick: () => {
+                fetch("/api/notifications", {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ id: n.id }),
+                }).catch(() => {});
+                if (n.link) router.push(n.link);
+              },
+            });
+
+            // Always show in-app popout toast when the tab is visible (or if desktop permission isn't granted)
+            if (!document.hidden || !poppedDesktop) {
+              toast(n.title, {
+                description: n.message,
+                duration: 6000,
+                action: n.link
+                  ? {
+                      label: "Open",
+                      onClick: () => {
+                        fetch("/api/notifications", {
+                          method: "PATCH",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ id: n.id }),
+                        }).catch(() => {});
+                        router.push(n.link!);
+                      },
+                    }
+                  : undefined,
+              });
+            }
+          }
+        }
+      }
+
+      setNotifications(incoming);
       setUnreadCount(json.unreadCount ?? 0);
     } catch {
       // ignore transient network issues
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 25000);
-    return () => clearInterval(interval);
+    const interval = setInterval(fetchNotifications, 12000);
+    const onFocusOrVisible = () => {
+      if (!document.hidden) fetchNotifications();
+    };
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+    };
   }, [fetchNotifications]);
+
+  const handleEnableDesktopPopouts = async () => {
+    const perm = await requestDesktopNotificationPermission();
+    setDesktopPerm(perm);
+    if (perm === "granted") {
+      setDesktopEnabled(true);
+      showDesktopPopoutNotification({
+        id: `welcome-${Date.now()}`,
+        title: "Desktop popouts enabled",
+        body: "You will now receive Lakshya notifications even when the browser is minimized.",
+      });
+      toast.success("Desktop popout notifications enabled");
+    } else if (perm === "denied") {
+      toast.error(
+        "Browser blocked notifications. Enable them in your browser site settings."
+      );
+    }
+  };
+
+  const handleToggleDesktopPopouts = () => {
+    const next = !desktopEnabled;
+    setDesktopEnabled(next);
+    setDesktopNotifyEnabled(next);
+    toast.success(
+      next ? "Desktop popout notifications turned on" : "Desktop popouts muted"
+    );
+  };
 
   // Instant sync when notifications are read on the /inbox page
   useEffect(() => {
@@ -802,6 +927,68 @@ export function AppShell({
                     </button>
                   )}
                 </div>
+
+                {/* Desktop Popout Notifications Controls */}
+                {desktopPerm !== "unsupported" && (
+                  <div className="flex items-center justify-between gap-2 border-b border-[#EAECF0] bg-[#F7F8FA] px-3.5 py-2 text-[11px]">
+                    {desktopPerm === "default" ? (
+                      <>
+                        <span className="inline-flex items-center gap-1.5 text-[#525866]">
+                          <BellRing className="h-3.5 w-3.5 text-[#635BDB] shrink-0" />
+                          Popout alerts when minimized
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleEnableDesktopPopouts}
+                          className="rounded-md bg-[#635BDB] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#5148C9] shrink-0"
+                        >
+                          Enable
+                        </button>
+                      </>
+                    ) : desktopPerm === "granted" ? (
+                      <>
+                        <span className="inline-flex items-center gap-1.5 text-[#525866]">
+                          {desktopEnabled ? (
+                            <BellRing className="h-3.5 w-3.5 text-[#16A34A] shrink-0" />
+                          ) : (
+                            <BellOff className="h-3.5 w-3.5 text-[#9CA3AF] shrink-0" />
+                          )}
+                          Desktop popouts {desktopEnabled ? "on" : "muted"}
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {desktopEnabled && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playNotificationChime();
+                                showDesktopPopoutNotification({
+                                  id: `test-${Date.now()}`,
+                                  title: "Lakshya Popout Test",
+                                  body: "Desktop notifications are working — you'll see alerts even when minimized.",
+                                });
+                              }}
+                              className="font-medium text-[#635BDB] hover:text-[#5148C9]"
+                            >
+                              Test
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={handleToggleDesktopPopouts}
+                            className="font-medium text-[#737987] hover:text-[#20232B]"
+                          >
+                            {desktopEnabled ? "Mute" : "Turn on"}
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-[#737987]">
+                        <BellOff className="h-3.5 w-3.5 text-[#9CA3AF] shrink-0" />
+                        Desktop popouts blocked in browser site settings
+                      </span>
+                    )}
+                  </div>
+                )}
 
                 <div className="max-h-[340px] overflow-y-auto divide-y divide-[#EAECF0]">
                   {notifications.length === 0 ? (
