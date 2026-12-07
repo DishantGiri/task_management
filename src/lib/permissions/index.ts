@@ -3,6 +3,11 @@ import { auth } from "@/lib/auth";
 import { SUPER_ADMIN_EMAIL } from "@/lib/auth/auth.config";
 import { prisma } from "@/lib/prisma";
 import { isQaOrTester } from "@/lib/utils";
+import { emitLiveNotification } from "@/lib/notifications/emitter";
+import {
+  sendNotificationWebhook,
+  sendWebPushToUser,
+} from "@/lib/notifications/web-push";
 import type {
   NotificationType,
   Role,
@@ -386,7 +391,7 @@ export async function createNotification(params: {
   if (params.actorId && params.userId === params.actorId) {
     return null;
   }
-  return prisma.notification.create({
+  const created = await prisma.notification.create({
     data: {
       userId: params.userId,
       actorId: params.actorId ?? null,
@@ -397,6 +402,42 @@ export async function createNotification(params: {
       taskId: params.taskId ?? null,
     },
   });
+
+  const createdAtIso = created.createdAt.toISOString();
+
+  // 1. Instant real-time SSE push for open / minimized browser tabs
+  emitLiveNotification({
+    id: created.id,
+    userId: created.userId,
+    type: created.type,
+    title: created.title,
+    message: created.message,
+    link: created.link,
+    isRead: created.isRead,
+    createdAt: createdAtIso,
+  });
+
+  // 2. Non-blocking native Web Push (works even when browser tab is closed) + Outbound Webhook
+  void Promise.all([
+    sendWebPushToUser({
+      userId: created.userId,
+      id: created.id,
+      title: created.title,
+      body: created.message,
+      link: created.link,
+    }),
+    sendNotificationWebhook({
+      id: created.id,
+      userId: created.userId,
+      type: created.type,
+      title: created.title,
+      message: created.message,
+      link: created.link,
+      createdAt: createdAtIso,
+    }),
+  ]).catch(() => {});
+
+  return created;
 }
 
 const deadlineSyncCache = new Map<string, number>();

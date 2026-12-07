@@ -29,12 +29,18 @@ export async function createStickyNoteAction(values?: unknown) {
       return { error: "Invalid sticky note data." };
     }
 
+    const minPos = await prisma.stickyNote.aggregate({
+      where: { userId: user.id },
+      _min: { position: true },
+    });
+
     const note = await prisma.stickyNote.create({
       data: {
         userId: user.id,
         title: parsed.data.title?.trim() || "",
         content: parsed.data.content || "",
         color: parsed.data.color,
+        position: (minPos._min.position ?? 1) - 1,
       },
     });
 
@@ -47,6 +53,7 @@ export async function createStickyNoteAction(values?: unknown) {
         content: note.content,
         color: note.color as (typeof STICKY_COLORS)[number],
         isPinned: note.isPinned,
+        position: note.position,
         createdAt: note.createdAt.toISOString(),
         updatedAt: note.updatedAt.toISOString(),
       },
@@ -118,5 +125,28 @@ export async function deleteStickyNoteAction(id: string) {
     return { success: true };
   } catch {
     return { error: "Failed to delete sticky note." };
+  }
+}
+
+export async function reorderStickyNotesAction(orderedIds: string[]) {
+  try {
+    const user = await requireAuth();
+    const cleanIds = Array.from(new Set(orderedIds.filter(Boolean)));
+    if (cleanIds.length === 0) return { success: true };
+
+    // Verify all IDs belong to this user and update positions atomically
+    await prisma.$transaction(
+      cleanIds.map((id, index) =>
+        prisma.stickyNote.updateMany({
+          where: { id, userId: user.id },
+          data: { position: index },
+        })
+      )
+    );
+
+    revalidatePath("/sticky-notes");
+    return { success: true };
+  } catch {
+    return { error: "Failed to save sticky note positions." };
   }
 }

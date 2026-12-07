@@ -5,11 +5,14 @@ import { useRouter } from "next/navigation";
 import {
   Activity,
   AtSign,
+  Bell,
+  BellOff,
   Building2,
   Calendar,
   Check,
   CheckCircle2,
   Circle,
+  CornerDownRight,
   Download,
   ExternalLink,
   Eye,
@@ -19,10 +22,12 @@ import {
   Loader2,
   MessageSquare,
   Paperclip,
+  Pencil,
   Plus,
   RotateCcw,
   Send,
   ShieldAlert,
+  SlidersHorizontal,
   Tag,
   Trash2,
   Upload,
@@ -37,9 +42,13 @@ import {
   createTaskAction,
   deleteAttachmentAction,
   deleteTaskAction,
+  deleteTaskCommentAction,
   resolveQaBypassFlagAction,
+  toggleTaskWatchAction,
   updateTaskAction,
+  updateTaskCommentAction,
 } from "@/actions/tasks";
+import { saveTaskCustomFieldValuesAction } from "@/actions/custom-fields";
 import {
   canUserMarkTaskComplete,
   cn,
@@ -146,6 +155,18 @@ export function TaskDetailDrawer({
   const [commentText, setCommentText] = useState("");
   const [postingComment, setPostingComment] = useState(false);
   const [showMentionList, setShowMentionList] = useState(false);
+  const [replyingTo, setReplyingTo] = useState<{
+    id: string;
+    authorName: string;
+  } | null>(null);
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editingCommentText, setEditingCommentText] = useState("");
+  const [savingCommentEdit, setSavingCommentEdit] = useState(false);
+  const [togglingWatch, setTogglingWatch] = useState(false);
+  const [draftCustomFields, setDraftCustomFields] = useState<
+    Record<string, string>
+  >({});
+  const [savingCustomFields, setSavingCustomFields] = useState(false);
 
   // File upload & preview state
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -214,6 +235,11 @@ export function TaskDetailDrawer({
     setDraftCollaboratorIds(data.collaborators.map((c) => c.user.id));
     setDraftTagIds(data.tags.map((t) => t.tag.id));
     setDraftDependencyIds(data.dependencies.map((d) => d.dependsOnId));
+    const cfMap: Record<string, string> = {};
+    for (const v of data.customFieldValues || []) {
+      cfMap[v.fieldId] = v.value;
+    }
+    setDraftCustomFields(cfMap);
   }, []);
 
   const loadTask = useCallback(
@@ -572,6 +598,7 @@ export function TaskDetailDrawer({
     const res = await addTaskCommentAction({
       taskId: task.id,
       content: commentText.trim(),
+      parentId: replyingTo?.id || null,
     });
     setPostingComment(false);
     if (res.error) {
@@ -579,9 +606,72 @@ export function TaskDetailDrawer({
       return;
     }
     setCommentText("");
+    setReplyingTo(null);
     setShowMentionList(false);
     await loadTask(task.id, { silent: true, preserveDraft: true });
     needsBoardRefreshRef.current = true;
+  };
+
+  const handleSaveCommentEdit = async (commentId: string) => {
+    if (!task || !editingCommentText.trim()) return;
+    setSavingCommentEdit(true);
+    const res = await updateTaskCommentAction({
+      id: commentId,
+      content: editingCommentText.trim(),
+    });
+    setSavingCommentEdit(false);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success("Comment updated");
+    setEditingCommentId(null);
+    setEditingCommentText("");
+    await loadTask(task.id, { silent: true, preserveDraft: true });
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    if (!task) return;
+    const res = await deleteTaskCommentAction(commentId);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success("Comment deleted");
+    await loadTask(task.id, { silent: true, preserveDraft: true });
+    needsBoardRefreshRef.current = true;
+  };
+
+  const handleToggleWatch = async () => {
+    if (!task || togglingWatch) return;
+    setTogglingWatch(true);
+    const res = await toggleTaskWatchAction(task.id);
+    setTogglingWatch(false);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success(
+      res.watching ? "You are now watching this task" : "Stopped watching task"
+    );
+    await loadTask(task.id, { silent: true, preserveDraft: true });
+  };
+
+  const handleSaveCustomFields = async () => {
+    if (!task || !task.customFields?.length) return;
+    setSavingCustomFields(true);
+    const payload = task.customFields.map((f) => ({
+      fieldId: f.id,
+      value: draftCustomFields[f.id] ?? "",
+    }));
+    const res = await saveTaskCustomFieldValuesAction(task.id, payload);
+    setSavingCustomFields(false);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success("Custom fields saved");
+    await loadTask(task.id, { silent: true, preserveDraft: true });
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -785,6 +875,44 @@ export function TaskDetailDrawer({
                 </div>
 
                 <div className="flex items-center gap-1.5">
+                  {(() => {
+                    const isWatching = (task.watchers || []).some(
+                      (w) => w.userId === currentUserId
+                    );
+                    const watchCount = (task.watchers || []).length;
+                    return (
+                      <Button
+                        type="button"
+                        variant={isWatching ? "secondary" : "ghost"}
+                        size="sm"
+                        disabled={togglingWatch}
+                        onClick={handleToggleWatch}
+                        title={
+                          isWatching
+                            ? "Click to stop watching task updates"
+                            : "Watch this task to receive update notifications"
+                        }
+                        className={cn(
+                          "h-7 gap-1.5 px-2.5 text-[11px] font-medium",
+                          isWatching
+                            ? "bg-[#F0EFFF] text-[#5148C9] hover:bg-[#E4E2FF]"
+                            : "text-[#737987] hover:text-[#20232B]"
+                        )}
+                      >
+                        {isWatching ? (
+                          <Bell className="h-3.5 w-3.5" />
+                        ) : (
+                          <BellOff className="h-3.5 w-3.5" />
+                        )}
+                        {isWatching ? "Watching" : "Watch"}
+                        {watchCount > 0 && (
+                          <span className="rounded-full bg-white/80 px-1.5 text-[10px] font-semibold">
+                            {watchCount}
+                          </span>
+                        )}
+                      </Button>
+                    );
+                  })()}
                   {canFullEdit && (
                     <Button
                       variant="ghost"
@@ -1222,6 +1350,128 @@ export function TaskDetailDrawer({
                     />
                   </div>
                 </div>
+
+                {/* Per-Project Custom Fields */}
+                {task.customFields && task.customFields.length > 0 && (
+                  <div className="space-y-2.5 rounded-lg border border-[#EAECF0] bg-[#FAFBFC] p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#737987]">
+                        <SlidersHorizontal className="h-3.5 w-3.5 text-[#635BDB]" />
+                        Custom Fields
+                      </h3>
+                      {canUpdateStatus && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={savingCustomFields}
+                          onClick={handleSaveCustomFields}
+                          className="h-6 px-2.5 text-[11px] bg-white"
+                        >
+                          {savingCustomFields && (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          )}
+                          Save Fields
+                        </Button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {task.customFields.map((field) => {
+                        const val = draftCustomFields[field.id] ?? "";
+                        return (
+                          <div key={field.id} className="space-y-1">
+                            <label className="text-[11px] font-medium text-[#525866]">
+                              {field.name}
+                              {field.required && (
+                                <span className="text-red-500 ml-0.5">*</span>
+                              )}
+                            </label>
+                            {field.fieldType === "SELECT" ? (
+                              <Select
+                                disabled={!canUpdateStatus}
+                                value={val || "__empty__"}
+                                onValueChange={(v) =>
+                                  setDraftCustomFields((prev) => ({
+                                    ...prev,
+                                    [field.id]: v === "__empty__" ? "" : v,
+                                  }))
+                                }
+                              >
+                                <SelectTrigger className="h-8 text-xs bg-white">
+                                  <SelectValue placeholder={`Select ${field.name}`} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="__empty__">— None —</SelectItem>
+                                  {field.options.map((opt) => (
+                                    <SelectItem key={opt} value={opt}>
+                                      {opt}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            ) : field.fieldType === "CHECKBOX" ? (
+                              <label className="flex h-8 items-center gap-2 rounded-md border border-[#E2E6EE] bg-white px-2.5 text-xs text-[#20232B] cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  disabled={!canUpdateStatus}
+                                  checked={val === "true"}
+                                  onChange={(e) =>
+                                    setDraftCustomFields((prev) => ({
+                                      ...prev,
+                                      [field.id]: e.target.checked
+                                        ? "true"
+                                        : "false",
+                                    }))
+                                  }
+                                  className="h-3.5 w-3.5 accent-[#635BDB]"
+                                />
+                                <span>{val === "true" ? "Yes" : "No"}</span>
+                              </label>
+                            ) : field.fieldType === "DATE" ? (
+                              <DatePicker
+                                disabled={!canUpdateStatus}
+                                value={val}
+                                placeholder={`Pick ${field.name}`}
+                                onChange={(nextVal) =>
+                                  setDraftCustomFields((prev) => ({
+                                    ...prev,
+                                    [field.id]: nextVal,
+                                  }))
+                                }
+                                className="h-8 text-xs bg-white"
+                              />
+                            ) : (
+                              <Input
+                                type={
+                                  field.fieldType === "NUMBER"
+                                    ? "number"
+                                    : field.fieldType === "URL"
+                                    ? "url"
+                                    : "text"
+                                }
+                                disabled={!canUpdateStatus}
+                                value={val}
+                                placeholder={
+                                  field.fieldType === "URL"
+                                    ? "https://..."
+                                    : `Enter ${field.name}`
+                                }
+                                onChange={(e) =>
+                                  setDraftCustomFields((prev) => ({
+                                    ...prev,
+                                    [field.id]: e.target.value,
+                                  }))
+                                }
+                                className="h-8 text-xs bg-white"
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* Description */}
                 <div className="space-y-2">
@@ -1760,34 +2010,190 @@ export function TaskDetailDrawer({
                         </p>
                       </div>
                     ) : (
-                      task.comments.map((c) => (
-                        <div key={c.id} className="flex gap-2.5 min-w-0">
-                          <UserAvatar
-                            name={c.author.name}
-                            avatarUrl={c.author.avatarUrl}
-                            size="sm"
-                            className="mt-0.5 shrink-0"
-                          />
-                          <div className="flex-1 min-w-0 overflow-hidden rounded-lg border border-[#EAECF0] bg-[#F7F8FA]/80 px-3.5 py-2.5">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="truncate text-xs font-semibold text-[#20232B]">
-                                {c.author.name}
-                              </span>
-                              <span className="shrink-0 text-[11px] text-[#9CA3AF]">
-                                {formatRelativeTime(c.createdAt)}
-                              </span>
+                      (() => {
+                        const rootComments = task.comments.filter(
+                          (c) => !c.parentId
+                        );
+                        const repliesByParent = new Map<
+                          string,
+                          typeof task.comments
+                        >();
+                        for (const c of task.comments) {
+                          if (c.parentId) {
+                            const arr = repliesByParent.get(c.parentId) || [];
+                            arr.push(c);
+                            repliesByParent.set(c.parentId, arr);
+                          }
+                        }
+
+                        const renderCommentCard = (
+                          c: (typeof task.comments)[number],
+                          isReply = false
+                        ) => {
+                          const isAuthor = c.author.id === currentUserId;
+                          const canDelete =
+                            isAuthor || currentUserRole === "ADMIN";
+                          const isEditing = editingCommentId === c.id;
+
+                          return (
+                            <div
+                              key={c.id}
+                              className={cn(
+                                "flex gap-2.5 min-w-0",
+                                isReply && "ml-8 pl-3 border-l-2 border-[#E4E2FF]"
+                              )}
+                            >
+                              <UserAvatar
+                                name={c.author.name}
+                                avatarUrl={c.author.avatarUrl}
+                                size={isReply ? "xs" : "sm"}
+                                className="mt-0.5 shrink-0"
+                              />
+                              <div className="flex-1 min-w-0 overflow-hidden rounded-lg border border-[#EAECF0] bg-[#F7F8FA]/80 px-3.5 py-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="truncate text-xs font-semibold text-[#20232B]">
+                                      {c.author.name}
+                                    </span>
+                                    {c.editedAt && (
+                                      <span className="text-[10px] text-[#9CA3AF]">
+                                        (edited)
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="shrink-0 text-[11px] text-[#9CA3AF]">
+                                    {formatRelativeTime(c.createdAt)}
+                                  </span>
+                                </div>
+
+                                {isEditing ? (
+                                  <div className="mt-2 space-y-2">
+                                    <Textarea
+                                      rows={2}
+                                      value={editingCommentText}
+                                      onChange={(e) =>
+                                        setEditingCommentText(e.target.value)
+                                      }
+                                      className="bg-white text-xs"
+                                      autoFocus
+                                    />
+                                    <div className="flex items-center justify-end gap-1.5">
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        className="h-6 px-2 text-[11px]"
+                                        onClick={() => {
+                                          setEditingCommentId(null);
+                                          setEditingCommentText("");
+                                        }}
+                                      >
+                                        Cancel
+                                      </Button>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        disabled={
+                                          savingCommentEdit ||
+                                          !editingCommentText.trim()
+                                        }
+                                        className="h-6 px-2.5 text-[11px]"
+                                        onClick={() =>
+                                          handleSaveCommentEdit(c.id)
+                                        }
+                                      >
+                                        {savingCommentEdit && (
+                                          <Loader2 className="h-3 w-3 animate-spin" />
+                                        )}
+                                        Save
+                                      </Button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <>
+                                    <p className="mt-1 text-[13px] leading-relaxed text-[#374151] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                                      {renderCommentText(c.content)}
+                                    </p>
+                                    <div className="mt-1.5 flex items-center gap-3 text-[11px] text-[#737987]">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setReplyingTo({
+                                            id: c.parentId || c.id,
+                                            authorName: c.author.name,
+                                          })
+                                        }
+                                        className="inline-flex items-center gap-1 hover:text-[#635BDB] transition-colors"
+                                      >
+                                        <CornerDownRight className="h-3 w-3" />
+                                        Reply
+                                      </button>
+                                      {isAuthor && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setEditingCommentId(c.id);
+                                            setEditingCommentText(c.content);
+                                          }}
+                                          className="inline-flex items-center gap-1 hover:text-[#20232B] transition-colors"
+                                        >
+                                          <Pencil className="h-3 w-3" />
+                                          Edit
+                                        </button>
+                                      )}
+                                      {canDelete && (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            handleDeleteComment(c.id)
+                                          }
+                                          className="inline-flex items-center gap-1 hover:text-red-600 transition-colors"
+                                        >
+                                          <Trash2 className="h-3 w-3" />
+                                          Delete
+                                        </button>
+                                      )}
+                                    </div>
+                                  </>
+                                )}
+                              </div>
                             </div>
-                            <p className="mt-1 text-[13px] leading-relaxed text-[#374151] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-                              {renderCommentText(c.content)}
-                            </p>
-                          </div>
-                        </div>
-                      ))
+                          );
+                        };
+
+                        return rootComments.map((root) => {
+                          const replies = repliesByParent.get(root.id) || [];
+                          return (
+                            <div key={root.id} className="space-y-2">
+                              {renderCommentCard(root, false)}
+                              {replies.map((reply) =>
+                                renderCommentCard(reply, true)
+                              )}
+                            </div>
+                          );
+                        });
+                      })()
                     )}
                   </div>
 
                   {/* Sticky Agile Comment Composer */}
                   <div className="border-t border-[#EAECF0] bg-white px-6 py-3.5 shrink-0 space-y-2.5">
+                    {replyingTo && (
+                      <div className="flex items-center justify-between gap-2 rounded-md border border-[#DFDCFF] bg-[#F5F4FF] px-2.5 py-1.5 text-xs text-[#5148C9]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <CornerDownRight className="h-3.5 w-3.5" />
+                          Replying to <strong>{replyingTo.authorName}</strong>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setReplyingTo(null)}
+                          className="rounded p-0.5 hover:bg-[#E4E2FF]"
+                          aria-label="Cancel reply"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
                     {/* 1-Click Agile Quick Updates */}
                     <div className="flex flex-wrap items-center gap-1.5">
                       {[

@@ -15,6 +15,7 @@ import {
   Megaphone,
   Pencil,
   Search,
+  SlidersHorizontal,
   UserMinus,
   UserPlus,
   Users,
@@ -23,6 +24,7 @@ import { toast } from "sonner";
 import type { ProjectMemberRole, Role } from "@prisma/client";
 import type {
   MilestoneItem,
+  ProjectCustomFieldItem,
   ProjectListItem,
   ProjectPostItem,
   TagSummary,
@@ -55,6 +57,7 @@ import { TasksWorkspace } from "@/components/tasks/tasks-workspace";
 import { ProjectFormDialog } from "@/components/projects/project-form-dialog";
 import { ProjectMilestonesTab } from "@/components/projects/project-milestones-tab";
 import { ProjectPostsTab } from "@/components/projects/project-posts-tab";
+import { ProjectCustomFieldsTab } from "@/components/projects/project-custom-fields-tab";
 import { RecentActivityCard } from "@/components/dashboard/recent-activity-card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -70,6 +73,7 @@ export function ProjectWorkspaceClient({
   tasks,
   milestones = [],
   posts = [],
+  customFields = [],
   allUsers,
   departments = [],
   tags,
@@ -82,6 +86,7 @@ export function ProjectWorkspaceClient({
   tasks: TaskListItem[];
   milestones?: MilestoneItem[];
   posts?: ProjectPostItem[];
+  customFields?: ProjectCustomFieldItem[];
   allUsers: UserSummary[];
   departments?: { id: string; name: string }[];
   tags: TagSummary[];
@@ -330,6 +335,12 @@ export function ProjectWorkspaceClient({
             <Users className="h-3.5 w-3.5" />
             Members ({project.members.length})
           </TabsTrigger>
+          {(canManage || customFields.length > 0) && (
+            <TabsTrigger value="custom-fields" className="gap-1.5">
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Custom Fields ({customFields.length})
+            </TabsTrigger>
+          )}
           {(currentUserRole !== "EMPLOYEE" || canManage) && (
             <TabsTrigger value="activity" className="gap-1.5">
               <Activity className="h-3.5 w-3.5" />
@@ -394,6 +405,14 @@ export function ProjectWorkspaceClient({
             posts={posts}
             users={allUsers}
             currentUserId={currentUserId}
+            canManage={canManage}
+          />
+        </TabsContent>
+
+        <TabsContent value="custom-fields">
+          <ProjectCustomFieldsTab
+            projectId={project.id}
+            initialFields={customFields}
             canManage={canManage}
           />
         </TabsContent>

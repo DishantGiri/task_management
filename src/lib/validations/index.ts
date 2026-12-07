@@ -219,6 +219,12 @@ export const taskUpdateSchema = z.object({
 export const commentCreateSchema = z.object({
   taskId: z.string().min(1),
   content: z.string().min(1, "Comment cannot be empty").max(5000),
+  parentId: z.string().nullable().optional(),
+});
+
+export const commentUpdateSchema = z.object({
+  id: z.string().min(1),
+  content: z.string().min(1, "Comment cannot be empty").max(5000),
 });
 
 export const departmentCreateSchema = z.object({

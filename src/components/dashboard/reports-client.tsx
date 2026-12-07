@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Download } from "lucide-react";
+import { Download, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -87,6 +87,201 @@ export function ReportsClient({ data }: { data: ReportsData }) {
     URL.revokeObjectURL(url);
   };
 
+  const exportPDF = () => {
+    const esc = (s: string) =>
+      s
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+    const generatedAt = new Date().toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+
+    const projectRows = data.projectScorecard
+      .map(
+        (p) => `
+        <tr>
+          <td><strong>${esc(p.name)}</strong><br/><span class="muted">${esc(p.code)}</span></td>
+          <td>${esc(p.status.replace(/_/g, " "))}</td>
+          <td>${esc(p.managerName)}</td>
+          <td class="num">${p.completedTasks}/${p.totalTasks}</td>
+          <td class="num ${p.overdueTasks > 0 ? "danger" : ""}">${p.overdueTasks}</td>
+          <td class="num"><strong>${p.progress}%</strong></td>
+        </tr>`
+      )
+      .join("");
+
+    const deptRows = data.departmentStats
+      .map(
+        (d) => `
+        <tr>
+          <td><strong>${esc(d.name)}</strong></td>
+          <td class="num">${d.members}</td>
+          <td class="num">${d.completed}/${d.assigned}</td>
+          <td class="num"><strong>${d.rate}%</strong></td>
+        </tr>`
+      )
+      .join("");
+
+    const workloadRows = data.workloadData
+      .map(
+        (w) => `
+        <tr>
+          <td><strong>${esc(w.name)}</strong></td>
+          <td class="num">${w.active}</td>
+          <td class="num">${w.completed}</td>
+          <td class="num ${w.overdue > 0 ? "danger" : ""}">${w.overdue}</td>
+        </tr>`
+      )
+      .join("");
+
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Lakshya Management Report — ${generatedAt}</title>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #20232B; margin: 0; font-size: 12px; line-height: 1.45; }
+    .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #635BDB; padding-bottom: 12px; margin-bottom: 18px; }
+    .brand { font-size: 20px; font-weight: 700; color: #20232B; }
+    .brand span { color: #635BDB; }
+    .subtitle { font-size: 11px; color: #737987; margin-top: 2px; }
+    .meta { text-align: right; font-size: 11px; color: #737987; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+    .kpi { border: 1px solid #EAECF0; border-radius: 8px; padding: 10px 12px; background: #FAFBFC; }
+    .kpi-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: #737987; font-weight: 600; }
+    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 4px; color: #20232B; }
+    .kpi-sub { font-size: 10px; color: #737987; margin-top: 2px; }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; color: #525866; margin: 18px 0 8px; border-bottom: 1px solid #EAECF0; padding-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 11.5px; }
+    th { text-align: left; background: #F7F8FA; color: #525866; font-weight: 600; padding: 7px 8px; border-bottom: 1px solid #D9DEE7; font-size: 10.5px; text-transform: uppercase; }
+    td { padding: 7px 8px; border-bottom: 1px solid #EAECF0; vertical-align: top; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .muted { color: #737987; font-size: 10px; font-family: monospace; }
+    .danger { color: #DC2626; font-weight: 600; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .footer { margin-top: 24px; padding-top: 10px; border-top: 1px solid #EAECF0; font-size: 10px; color: #9CA3AF; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand"><span>Lakshya</span> · Executive Work Report</div>
+      <div class="subtitle">Delivery metrics, project health scorecard, and team performance summary</div>
+    </div>
+    <div class="meta">Generated on<br/><strong>${generatedAt}</strong></div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">Completion Rate</div>
+      <div class="kpi-val">${data.summary.completionRate}%</div>
+      <div class="kpi-sub">${data.summary.completedTasks} of ${data.summary.totalTasks} tasks done</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">On-Time Delivery</div>
+      <div class="kpi-val" style="color:#16A34A;">${data.summary.onTimeRate}%</div>
+      <div class="kpi-sub">Completed on or before due</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Overdue Tasks</div>
+      <div class="kpi-val" style="color:#DC2626;">${data.summary.overdueTasks}</div>
+      <div class="kpi-sub">Needs attention</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Active Workforce</div>
+      <div class="kpi-val" style="color:#635BDB;">${data.summary.activeEmployees}</div>
+      <div class="kpi-sub">Across ${data.summary.totalProjects} projects</div>
+    </div>
+  </div>
+
+  <h2>Project Health Scorecard</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Project</th>
+        <th>Status</th>
+        <th>Manager</th>
+        <th class="num">Tasks</th>
+        <th class="num">Overdue</th>
+        <th class="num">Progress</th>
+      </tr>
+    </thead>
+    <tbody>${projectRows || '<tr><td colspan="6" class="muted">No projects tracked.</td></tr>'}</tbody>
+  </table>
+
+  <div class="two-col">
+    <div>
+      <h2>Department Performance</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Department</th>
+            <th class="num">Members</th>
+            <th class="num">Completed</th>
+            <th class="num">Rate</th>
+          </tr>
+        </thead>
+        <tbody>${deptRows || '<tr><td colspan="4" class="muted">No departments.</td></tr>'}</tbody>
+      </table>
+    </div>
+    <div>
+      <h2>Team Workload</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th class="num">Active</th>
+            <th class="num">Done</th>
+            <th class="num">Overdue</th>
+          </tr>
+        </thead>
+        <tbody>${workloadRows || '<tr><td colspan="4" class="muted">No workload data.</td></tr>'}</tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Lakshya · Powered by Fishtail Infosolutions</span>
+    <span>Confidential — For Management Review</span>
+  </div>
+</body>
+</html>`;
+
+    const iframe = document.createElement("iframe");
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc || !iframe.contentWindow) {
+      document.body.removeChild(iframe);
+      return;
+    }
+
+    doc.open();
+    doc.write(html);
+    doc.close();
+
+    iframe.contentWindow.focus();
+    setTimeout(() => {
+      iframe.contentWindow?.print();
+      setTimeout(() => {
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      }, 1000);
+    }, 150);
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -100,10 +295,16 @@ export function ReportsClient({ data }: { data: ReportsData }) {
           </p>
         </div>
 
-        <Button variant="outline" size="sm" onClick={exportCSV}>
-          <Download className="h-3.5 w-3.5" />
-          Export CSV Report
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={exportCSV}>
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </Button>
+          <Button size="sm" onClick={exportPDF}>
+            <FileText className="h-3.5 w-3.5" />
+            Export PDF
+          </Button>
+        </div>
       </div>
 
       {/* KPI Row */}
