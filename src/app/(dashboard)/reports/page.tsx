@@ -66,6 +66,7 @@ export default async function ReportsPage() {
         id: true,
         name: true,
         departmentId: true,
+        avatarUrl: true,
       },
     }),
     prisma.department.findMany({
