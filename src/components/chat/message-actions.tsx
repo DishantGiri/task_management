@@ -13,7 +13,7 @@ import {
   PinOff,
   SmilePlus,
   Trash2,
-} from "lucide-react";
+} from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/shared/theme-provider";
 import {

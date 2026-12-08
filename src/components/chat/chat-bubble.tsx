@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
+  LayeredMessagesSquare,
   Info,
   Maximize2,
   MessageCircle,
@@ -13,7 +14,7 @@ import {
   Plus,
   Users,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { useChat } from "@/components/chat/chat-provider";
 import { ConversationList } from "@/components/chat/conversation-list";
@@ -180,7 +181,7 @@ export function ChatBubble() {
               ) : (
                 <>
                   <span className="flex flex-1 items-center gap-2 pl-2">
-                    <MessagesSquare className="h-[18px] w-[18px] text-[#B55E27] dark:text-[#E29763]" />
+                    <LayeredMessagesSquare size={20} className="h-5 w-5" />
                     <span className="text-[14.5px] font-semibold text-[#20232B] dark:text-[#F4F6FA]">
                       Chat
                     </span>

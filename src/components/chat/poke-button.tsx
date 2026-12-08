@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Zap } from "lucide-react";
+import {
+  Zap,
+} from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { useChat } from "@/components/chat/chat-provider";
 import {

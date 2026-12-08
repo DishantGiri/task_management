@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown, Pin, PinOff } from "lucide-react";
+import {
+  ChevronDown,
+  Pin,
+  PinOff,
+} from "@/components/icons";
 import { useChat } from "@/components/chat/chat-provider";
 import {
   PersonAvatar,

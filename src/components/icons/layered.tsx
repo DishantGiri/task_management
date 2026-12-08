@@ -21,7 +21,16 @@ import {
   Lightbulb as LLightbulb,
   ListChecks as LListChecks,
   Lock as LLock,
+  File as LFile,
+  FileArchive as LFileArchive,
+  FileAudio as LFileAudio,
+  FileCode as LFileCode,
+  FileImage as LFileImage,
+  FileSpreadsheet as LFileSpreadsheet,
+  FileText as LFileText,
+  FileVideo as LFileVideo,
   Megaphone as LMegaphone,
+  Presentation as LPresentation,
   MessagesSquare as LMessagesSquare,
   NotebookPen as LNotebookPen,
   Search as LSearch,
@@ -128,3 +137,14 @@ export const LayeredMessagesSquare = createLayeredIcon(
   "LayeredMessagesSquare"
 );
 export const LayeredWifiOff = createLayeredIcon(LWifiOff, "LayeredWifiOff");
+
+/* File-type icons (color) for chat attachments */
+export const LayeredFile = createLayeredIcon(LFile, "LayeredFile");
+export const LayeredFileText = createLayeredIcon(LFileText, "LayeredFileText");
+export const LayeredFileSpreadsheet = createLayeredIcon(LFileSpreadsheet, "LayeredFileSpreadsheet");
+export const LayeredFileImage = createLayeredIcon(LFileImage, "LayeredFileImage");
+export const LayeredFileVideo = createLayeredIcon(LFileVideo, "LayeredFileVideo");
+export const LayeredFileAudio = createLayeredIcon(LFileAudio, "LayeredFileAudio");
+export const LayeredFileArchive = createLayeredIcon(LFileArchive, "LayeredFileArchive");
+export const LayeredFileCode = createLayeredIcon(LFileCode, "LayeredFileCode");
+export const LayeredPresentation = createLayeredIcon(LPresentation, "LayeredPresentation");

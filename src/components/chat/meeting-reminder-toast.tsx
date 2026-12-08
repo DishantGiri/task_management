@@ -1,7 +1,11 @@
 "use client";
 
 import { format } from "date-fns";
-import { CalendarClock, Video, X } from "lucide-react";
+import {
+  CalendarClock,
+  Video,
+  X,
+} from "@/components/icons";
 import type { ChatMeetingDTO } from "@/lib/chat/types";
 
 export function MeetingReminderToast({

@@ -7,18 +7,18 @@ import {
   CalendarClock,
   Crown,
   Hand,
-  Pin,
-  PinOff,
-  Video,
   LogOut,
   MessageCircle,
   MoreHorizontal,
   Pencil,
+  Pin,
+  PinOff,
   ShieldCheck,
   UserMinus,
   UserPlus,
+  Video,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { useChat } from "@/components/chat/chat-provider";
 import {
