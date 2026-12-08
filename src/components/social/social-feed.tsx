@@ -24,6 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/ui/avatar";
 import { postShareContent } from "@/components/chat/chat-utils";
+import { useChat } from "@/components/chat/chat-provider";
 import {
   Dialog,
   DialogContent,
@@ -65,17 +66,37 @@ const reactions = [
 ];
 
 function PostText({ content }: { content: string }) {
+  const { me, openDirect, setBubbleConversationId, setBubbleOpen } = useChat();
+  // A mention opens a direct chat with that person in the floating chat bubble.
+  async function openPerson(userId: string) {
+    const dm = await openDirect(userId);
+    if (!dm) return;
+    setBubbleConversationId(dm.id);
+    setBubbleOpen(true);
+  }
   return (
     <p className="whitespace-pre-wrap break-words text-sm leading-7">
       {content
         .split(/(@\[[^\]]+\]\([^)]+\)|https?:\/\/[^\s]+)/g)
         .map((part, i) => {
-          const mention = part.match(/^@\[([^\]]+)\]\([^)]+\)$/);
-          if (mention)
+          const mention = part.match(/^@\[([^\]]+)\]\(([^)]+)\)$/);
+          if (mention && mention[2] === me.id)
             return (
               <span key={i} className="font-semibold text-primary">
                 @{mention[1]}
               </span>
+            );
+          if (mention)
+            return (
+              <button
+                key={i}
+                type="button"
+                title={`Message ${mention[1]}`}
+                onClick={() => void openPerson(mention[2])}
+                className="rounded-sm font-semibold text-primary underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              >
+                @{mention[1]}
+              </button>
             );
           if (/^https?:\/\//.test(part))
             return (
