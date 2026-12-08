@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Hand } from "lucide-react";
+import { Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useChat } from "@/components/chat/chat-provider";
 import {
@@ -53,11 +53,11 @@ export function PokeButton({
   const first = name.replace(/\s*\(.*\)\s*$/, "").split(" ")[0];
   const label = isGroup
     ? cooling
-      ? "Poked everyone"
-      : "Poke everyone in this group"
+      ? "Buzzed everyone"
+      : "Buzz everyone in this group"
     : cooling
-    ? `Poked ${first}`
-    : `Poke ${first}`;
+    ? `Buzzed ${first}`
+    : `Buzz ${first}`;
 
   const onClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -73,7 +73,7 @@ export function PokeButton({
   };
 
   const icon = (
-    <Hand
+    <Zap
       className={cn(
         "shrink-0 transition-transform",
         variant === "icon" ? "h-4 w-4" : "h-3.5 w-3.5",
@@ -95,7 +95,7 @@ export function PokeButton({
         )}
       >
         {icon}
-        {cooling ? "Poked" : isGroup ? "Poke all" : "Poke"}
+        {cooling ? "Buzzed" : isGroup ? "Buzz all" : "Buzz"}
       </button>
     );
   }
@@ -113,7 +113,7 @@ export function PokeButton({
         )}
       >
         {icon}
-        {cooling ? "Poked" : "Poke"}
+        {cooling ? "Buzzed" : "Buzz"}
       </button>
     );
   }

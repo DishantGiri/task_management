@@ -28,8 +28,18 @@ import {
   type DiceBearStyle,
   getDiceBearAvatarUrl,
 } from "@/lib/avatar";
-import { Monitor, Moon, Palette, Sun } from "lucide-react";
+import {
+  Clock,
+  Database,
+  Download,
+  HardDrive,
+  Monitor,
+  Moon,
+  Palette,
+  Sun,
+} from "lucide-react";
 import { toast } from "sonner";
+import { formatFileSize } from "@/lib/utils";
 import { useTheme, type ThemeMode, type UiTheme } from "@/components/shared/theme-provider";
 import type { SessionUser } from "@/lib/permissions";
 import {
@@ -118,6 +128,86 @@ export function SettingsClient({
   const [desktopPerm, setDesktopPerm] =
     useState<DesktopPermissionState>("default");
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+
+  // Admin Database Backups state
+  const [backups, setBackups] = useState<
+    {
+      fileName: string;
+      type: "auto" | "manual";
+      sizeBytes: number;
+      createdAt: string;
+    }[]
+  >([]);
+  const [backupsLoaded, setBackupsLoaded] = useState(false);
+  const [loadingBackups, setLoadingBackups] = useState(false);
+  const [creatingBackup, setCreatingBackup] = useState(false);
+  const [deletingBackupName, setDeletingBackupName] = useState<string | null>(
+    null
+  );
+
+  const loadBackups = async () => {
+    setLoadingBackups(true);
+    try {
+      const res = await fetch("/api/admin/backups", { cache: "no-store" });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || "Could not load backups");
+        return;
+      }
+      setBackups(Array.isArray(json.backups) ? json.backups : []);
+      setBackupsLoaded(true);
+    } catch {
+      toast.error("Failed to fetch database backups");
+    } finally {
+      setLoadingBackups(false);
+    }
+  };
+
+  const handleManualBackup = async () => {
+    setCreatingBackup(true);
+    try {
+      const res = await fetch("/api/admin/backups", { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || "Backup failed");
+        return;
+      }
+      if (Array.isArray(json.backups)) {
+        setBackups(json.backups);
+      } else if (json.backup) {
+        setBackups((prev) => [json.backup, ...prev]);
+      }
+      setBackupsLoaded(true);
+      toast.success(
+        `Database backup created (${formatFileSize(json.backup?.sizeBytes ?? 0)})`
+      );
+    } catch {
+      toast.error("Failed to create database backup");
+    } finally {
+      setCreatingBackup(false);
+    }
+  };
+
+  const handleDeleteBackup = async (fileName: string) => {
+    setDeletingBackupName(fileName);
+    try {
+      const res = await fetch(
+        `/api/admin/backups/${encodeURIComponent(fileName)}`,
+        { method: "DELETE" }
+      );
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error || "Could not delete backup");
+        return;
+      }
+      setBackups((prev) => prev.filter((b) => b.fileName !== fileName));
+      toast.success("Backup deleted");
+    } catch {
+      toast.error("Failed to delete backup");
+    } finally {
+      setDeletingBackupName(null);
+    }
+  };
 
   useEffect(() => {
     setDesktopPerm(getDesktopNotificationPermission());
@@ -283,7 +373,15 @@ export function SettingsClient({
         </p>
       </div>
 
-      <Tabs defaultValue="profile" className="min-w-0 w-full">
+      <Tabs
+        defaultValue="profile"
+        className="min-w-0 w-full"
+        onValueChange={(val) => {
+          if (val === "backups" && isAdmin && !backupsLoaded && !loadingBackups) {
+            void loadBackups();
+          }
+        }}
+      >
         <div className="max-w-full overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <TabsList className="inline-flex w-max max-w-none">
           <TabsTrigger value="profile" className="gap-1.5">
@@ -314,8 +412,177 @@ export function SettingsClient({
               Task Tags
             </TabsTrigger>
           )}
+          {isAdmin && (
+            <TabsTrigger value="backups" className="gap-1.5">
+              <Database className="h-3.5 w-3.5" />
+              Backups
+            </TabsTrigger>
+          )}
         </TabsList>
         </div>
+
+        {isAdmin && (
+          <TabsContent value="backups">
+            <Card>
+              <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Database className="h-4 w-4 text-[#B55E27] dark:text-[#E29763]" />
+                    Database Backups
+                  </CardTitle>
+                  <CardDescription>
+                    Automatic daily MySQL snapshots (1× per day, 14-day
+                    retention) and on-demand manual backups.
+                  </CardDescription>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={loadingBackups}
+                    onClick={loadBackups}
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${
+                        loadingBackups ? "animate-spin" : ""
+                      }`}
+                    />
+                    Refresh
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={creatingBackup}
+                    onClick={handleManualBackup}
+                  >
+                    {creatingBackup ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <HardDrive className="h-3.5 w-3.5" />
+                    )}
+                    {creatingBackup ? "Backing up..." : "Backup Database Now"}
+                  </Button>
+                </div>
+              </CardHeader>
+
+              <CardContent className="space-y-4">
+                {/* Auto Daily Backup Status Banner */}
+                <div className="dm-well flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#EAECF0] bg-[#F7F8FA] dark:border-white/[0.08] dark:bg-[#111318] px-4 py-3">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <Clock className="h-4 w-4 mt-0.5 shrink-0 text-[#B55E27] dark:text-[#E29763]" />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-semibold text-[#20232B] dark:text-[#F4F6FA]">
+                          Automatic Daily Backup
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/80 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-300">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                          Active · 1× / day
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11.5px] text-[#737987] dark:text-[#9CA3AF]">
+                        Compressed <code className="font-mono">.sql.gz</code>{" "}
+                        snapshots stored securely on the server (keeps the
+                        latest 14 daily auto-backups).
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-[#737987] dark:text-[#9CA3AF] shrink-0">
+                    {(() => {
+                      const lastAuto = backups.find((b) => b.type === "auto");
+                      return lastAuto
+                        ? `Last auto: ${new Date(
+                            lastAuto.createdAt
+                          ).toLocaleString()}`
+                        : "Runs automatically once daily";
+                    })()}
+                  </div>
+                </div>
+
+                {/* Backups List */}
+                {loadingBackups && !backupsLoaded ? (
+                  <div className="flex items-center justify-center py-10 text-xs text-[#737987] gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#B55E27] dark:text-[#E29763]" />
+                    Checking &amp; loading backups...
+                  </div>
+                ) : backups.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-[#D5D9E2] dark:border-white/[0.1] py-10 text-center text-xs text-[#737987]">
+                    No backups saved yet. Click{" "}
+                    <strong>Backup Database Now</strong> to create your first
+                    snapshot.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[#EAECF0] dark:divide-white/[0.08] rounded-xl border border-[#EAECF0] dark:border-white/[0.08] overflow-hidden">
+                    {backups.map((b) => (
+                      <div
+                        key={b.fileName}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white dark:bg-[#13151A] px-4 py-3 hover:bg-[#F7F8FA]/80 dark:hover:bg-white/[0.03] transition-colors"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-xs font-medium text-[#20232B] dark:text-[#F4F6FA] truncate">
+                              {b.fileName}
+                            </span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                                b.type === "auto"
+                                  ? "bg-[#FBF2EC] text-[#9E4F1E] dark:bg-[#2A1E17] dark:text-[#E29763]"
+                                  : "bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300"
+                              }`}
+                            >
+                              {b.type}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-[#737987] dark:text-[#9CA3AF]">
+                            {formatFileSize(b.sizeBytes)} ·{" "}
+                            {new Date(b.createdAt).toLocaleString()}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8 gap-1.5 text-xs"
+                            asChild
+                          >
+                            <a
+                              href={`/api/admin/backups/${encodeURIComponent(
+                                b.fileName
+                              )}`}
+                              download={b.fileName}
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                              Download
+                            </a>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            disabled={deletingBackupName === b.fileName}
+                            onClick={() => handleDeleteBackup(b.fileName)}
+                            title="Delete backup"
+                            className="h-8 w-8 text-[#737987] hover:bg-red-50 hover:text-red-600"
+                          >
+                            {deletingBackupName === b.fileName ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-3.5 w-3.5" />
+                            )}
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
 
         <TabsContent value="appearance">
           <Card>

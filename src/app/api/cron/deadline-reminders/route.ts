@@ -5,6 +5,7 @@ import { createNotification, getCurrentUser } from "@/lib/permissions";
 import { sendDeadlineReminderEmail } from "@/lib/email";
 import { processDueCustomReminders } from "@/lib/notifications/process-reminders";
 import { processDueMeetingReminders } from "@/lib/chat/meetings";
+import { runAutoDailyBackupIfDue } from "@/lib/backup";
 
 const APP_BASE_URL =
   process.env.NEXT_PUBLIC_APP_URL ||
@@ -112,11 +113,16 @@ async function runDeadlineReminders(request: NextRequest) {
 
   const customReminders = await processDueCustomReminders();
   const meetingReminders = await processDueMeetingReminders();
+  const dailyBackup = await runAutoDailyBackupIfDue().catch(() => ({
+    created: false,
+    backup: null,
+  }));
 
   return NextResponse.json({
     ok: true,
     checked: dueSoonTasks.length,
     meetingReminders,
+    dailyBackup,
     sent: results.filter((r) => r.sent).length,
     failed: results.filter((r) => !r.sent).length,
     customReminders,

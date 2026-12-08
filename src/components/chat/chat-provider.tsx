@@ -517,9 +517,9 @@ export function ChatProvider({
             showDesktopPopoutNotification({
               id: `poke-${event.id}`,
               title: event.group
-                ? `${event.from.name} poked everyone in ${event.group.name} 👉`
-                : `${event.from.name} poked you 👉`,
-              body: `Open Taskgar to poke ${first} back`,
+                ? `${event.from.name} buzzed everyone in ${event.group.name} ⚡`
+                : `${event.from.name} buzzed you ⚡`,
+              body: `Open Lakshya to buzz ${first} back`,
             });
           }
           break;
@@ -1076,11 +1076,11 @@ export function ChatProvider({
       body: JSON.stringify({ userId }),
     });
     if (!res.ok) {
-      toast.error(res.error || "Couldn't poke right now");
+      toast.error(res.error || "Couldn't buzz right now");
       return false;
     }
     if (!silent) {
-      toast.success(name ? `You poked ${name.split(" ")[0]} 👉` : "Poked 👉", {
+      toast.success(name ? `You buzzed ${name.split(" ")[0]} ⚡` : "Buzzed ⚡", {
         duration: 2500,
       });
     }
@@ -1094,12 +1094,12 @@ export function ChatProvider({
       body: JSON.stringify({ conversationId }),
     });
     if (!res.ok) {
-      toast.error(res.error || "Couldn't poke the group right now");
+      toast.error(res.error || "Couldn't buzz the group right now");
       return false;
     }
     const count = (res.raw as { poked?: number })?.poked ?? 0;
     toast.success(
-      `You poked ${count} ${count === 1 ? "person" : "people"}${name ? ` in ${name}` : ""} 👉`,
+      `You buzzed ${count} ${count === 1 ? "person" : "people"}${name ? ` in ${name}` : ""} ⚡`,
       { duration: 2500 }
     );
     return true;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Hand, X } from "lucide-react";
+import { X, Zap } from "lucide-react";
 import { UserAvatar } from "@/components/ui/avatar";
 
 export function PokeToast({
@@ -30,7 +30,7 @@ export function PokeToast({
           size="lg"
         />
         <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-[#B55E27] text-white dark:border-[#17191E] dark:bg-[#E29763] dark:text-[#1A120C]">
-          <Hand
+          <Zap
             className="h-2.5 w-2.5 animate-[poke-wiggle_0.7s_ease-in-out_2]"
             style={{ transformOrigin: "70% 90%" }}
           />
@@ -43,7 +43,7 @@ export function PokeToast({
         </p>
         {group ? (
           <p className="flex min-w-0 items-center gap-1.5 text-[12.5px] text-[#6B7280] dark:text-[#9AA1AD]">
-            <span className="shrink-0">poked everyone in</span>
+            <span className="shrink-0">buzzed everyone in</span>
             <span
               className="h-2 w-2 shrink-0 rounded-[3px]"
               style={{ backgroundColor: group.color }}
@@ -55,7 +55,7 @@ export function PokeToast({
           </p>
         ) : (
           <p className="text-[12.5px] text-[#6B7280] dark:text-[#9AA1AD]">
-            poked you 👉
+            buzzed you ⚡
           </p>
         )}
       </div>
@@ -84,10 +84,10 @@ export function PokeToast({
           className="shrink-0 rounded-full bg-[#B55E27] px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#9E4F1E] disabled:opacity-70 dark:bg-[#E29763] dark:text-[#1A120C] dark:hover:bg-[#EBA77A]"
         >
           {state === "sent"
-            ? "Poked!"
+            ? "Buzzed!"
             : state === "sending"
-              ? "Poking…"
-              : `Poke ${first} back`}
+              ? "Buzzing…"
+              : `Buzz ${first} back`}
         </button>
       )}
 

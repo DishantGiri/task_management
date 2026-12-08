@@ -43,3 +43,6 @@ next-env.d.ts
 
 /DOCUMENTATION.md
 /USER_GUIDE.md
+
+# database backups
+/backups/

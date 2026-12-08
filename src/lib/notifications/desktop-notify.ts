@@ -209,7 +209,7 @@ export async function unregisterWebPushSubscription(): Promise<void> {
  * can play decoded buffers later without further checks.
  * ------------------------------------------------------------------------- */
 
-const POKE_SOUND_URL = "/poke.wav";
+const POKE_SOUND_URL = "/vibration_msg.mp3";
 let pokeCtx: AudioContext | null = null;
 let pokeBuffer: AudioBuffer | null = null;
 let pokeBytes: Promise<ArrayBuffer | null> | null = null;

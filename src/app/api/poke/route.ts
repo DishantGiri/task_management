@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
     }
     if (conv.members.length === 0) {
       return NextResponse.json(
-        { error: "There's no one else in this group to poke" },
+        { error: "There's no one else in this group to buzz" },
         { status: 400 }
       );
     }
@@ -82,13 +82,13 @@ export async function POST(request: NextRequest) {
     const wait = takeCooldown(`${user.id}->group:${conv.id}`, GROUP_COOLDOWN_MS);
     if (wait) {
       return NextResponse.json(
-        { error: `You just poked this group. Try again in ${wait}s.`, retryAfter: wait },
+        { error: `You just buzzed this group. Try again in ${wait}s.`, retryAfter: wait },
         { status: 429 }
       );
     }
 
     const groupName = conv.name ?? "a group";
-    await postSystemMessage(conv.id, user.id, `${user.name} poked everyone 👉`);
+    await postSystemMessage(conv.id, user.id, `${user.name} buzzed everyone ⚡`);
 
     await Promise.all(
       conv.members.map(async ({ userId }) => {
@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
           userId,
           actorId: user.id,
           type: "POKE",
-          title: `${user.name} poked everyone in ${groupName} 👉`,
+          title: `${user.name} buzzed everyone in ${groupName} ⚡`,
           message: "Open the group to see what's up",
           link: `/chat?c=${conv.id}`,
         }).catch(() => null);
@@ -116,7 +116,7 @@ export async function POST(request: NextRequest) {
   /* ----------------------------- person poke ---------------------------- */
   const targetId = parsed.data.userId;
   if (targetId === user.id) {
-    return NextResponse.json({ error: "You can't poke yourself" }, { status: 400 });
+    return NextResponse.json({ error: "You can't buzz yourself" }, { status: 400 });
   }
   const target = await prisma.user.findFirst({
     where: { id: targetId, status: "ACTIVE" },
@@ -130,7 +130,7 @@ export async function POST(request: NextRequest) {
   if (wait) {
     return NextResponse.json(
       {
-        error: `You just poked ${target.name.split(" ")[0]}. Try again in ${wait}s.`,
+        error: `You just buzzed ${target.name.split(" ")[0]}. Try again in ${wait}s.`,
         retryAfter: wait,
       },
       { status: 429 }
@@ -143,8 +143,8 @@ export async function POST(request: NextRequest) {
     userId: target.id,
     actorId: user.id,
     type: "POKE",
-    title: `${user.name} poked you 👉`,
-    message: "Poke them back?",
+    title: `${user.name} buzzed you ⚡`,
+    message: "Buzz them back?",
     link: null,
   }).catch(() => null);
 

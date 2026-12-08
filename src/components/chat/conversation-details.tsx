@@ -381,7 +381,7 @@ export function ConversationDetails({
                             <MessageCircle className="h-3.5 w-3.5" /> Message privately
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => void poke(m.userId, m.user.name)}>
-                            <Hand className="h-3.5 w-3.5" /> Poke {m.user.name.split(" ")[0]}
+                            <Hand className="h-3.5 w-3.5" /> Buzz {m.user.name.split(" ")[0]}
                           </DropdownMenuItem>
                           {isAdmin && m.role !== "ADMIN" && (
                             <DropdownMenuItem
