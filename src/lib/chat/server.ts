@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { emitChatEvent } from "@/lib/notifications/emitter";
+import { decryptChatContent, encryptChatContent } from "@/lib/chat/crypto";
 import type {
   ChatConversationDTO,
   ChatMeetingDTO,
@@ -121,7 +122,7 @@ export function serializeMessage(row: MessageRow): ChatMessageDTO {
     conversationId: row.conversationId,
     senderId: row.senderId,
     type: row.type,
-    content: deleted ? "" : row.content,
+    content: deleted ? "" : decryptChatContent(row.content),
     createdAt: row.createdAt.toISOString(),
     editedAt: row.editedAt?.toISOString() ?? null,
     deletedAt: row.deletedAt?.toISOString() ?? null,
@@ -139,7 +140,9 @@ export function serializeMessage(row: MessageRow): ChatMessageDTO {
     replyTo: row.replyTo
       ? {
           id: row.replyTo.id,
-          content: row.replyTo.deletedAt ? "" : row.replyTo.content.slice(0, 200),
+          content: row.replyTo.deletedAt
+            ? ""
+            : decryptChatContent(row.replyTo.content).slice(0, 200),
           deletedAt: row.replyTo.deletedAt?.toISOString() ?? null,
           sender: row.replyTo.sender,
         }
@@ -238,7 +241,12 @@ export async function postSystemMessage(
 ): Promise<void> {
   const now = new Date();
   const row = await prisma.chatMessage.create({
-    data: { conversationId, senderId: actorId, type: "SYSTEM", content },
+    data: {
+      conversationId,
+      senderId: actorId,
+      type: "SYSTEM",
+      content: encryptChatContent(content),
+    },
     include: CHAT_MESSAGE_INCLUDE,
   });
   await prisma.chatConversation.update({

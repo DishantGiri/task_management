@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { unlink } from "fs/promises";
+import path from "path";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/permissions";
@@ -7,6 +9,7 @@ import {
   emitToMembers,
   serializeMessage,
 } from "@/lib/chat/server";
+import { encryptChatContent } from "@/lib/chat/crypto";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +18,11 @@ type Ctx = { params: Promise<{ id: string }> };
 async function loadOwnMessage(id: string, userId: string) {
   return prisma.chatMessage.findFirst({
     where: { id, senderId: userId, type: "TEXT", deletedAt: null },
-    select: { id: true, conversationId: true },
+    select: {
+      id: true,
+      conversationId: true,
+      attachments: { select: { id: true, storagePath: true } },
+    },
   });
 }
 
@@ -57,7 +64,10 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   }
   await prisma.chatMessage.update({
     where: { id },
-    data: { content: parsed.data.content, editedAt: new Date() },
+    data: {
+      content: encryptChatContent(parsed.data.content),
+      editedAt: new Date(),
+    },
   });
   const message = await fanOut(id, own.conversationId);
   return NextResponse.json({ data: message });
@@ -73,10 +83,34 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
   if (!own) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  await prisma.chatMessage.update({
-    where: { id },
-    data: { deletedAt: new Date() },
-  });
+
+  // Permanently wipe message content, unpin, clear reactions, and remove attachment records
+  await prisma.$transaction([
+    prisma.chatReaction.deleteMany({ where: { messageId: id } }),
+    prisma.chatAttachment.deleteMany({ where: { messageId: id } }),
+    prisma.chatMessage.update({
+      where: { id },
+      data: {
+        content: "",
+        deletedAt: new Date(),
+        pinnedAt: null,
+        pinnedById: null,
+      },
+    }),
+  ]);
+
+  // Also purge uploaded attachment files from disk
+  for (const att of own.attachments) {
+    try {
+      const fullPath = path.isAbsolute(att.storagePath)
+        ? att.storagePath
+        : path.join(process.cwd(), att.storagePath);
+      await unlink(fullPath);
+    } catch {
+      // Ignore if file already removed from disk
+    }
+  }
+
   const message = await fanOut(id, own.conversationId);
   return NextResponse.json({ data: message });
 }

@@ -7,6 +7,7 @@ import {
   emitToMembers,
   serializeMessage,
 } from "@/lib/chat/server";
+import { encryptChatContent } from "@/lib/chat/crypto";
 
 export const dynamic = "force-dynamic";
 
@@ -114,7 +115,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
       data: {
         conversationId: id,
         senderId: user.id,
-        content: parsed.data.content,
+        content: encryptChatContent(parsed.data.content),
         replyToId,
         createdAt: now,
         ...(attachmentIds.length

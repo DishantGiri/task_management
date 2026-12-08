@@ -11,6 +11,7 @@ import {
   serializeMessage,
 } from "@/lib/chat/server";
 import { REMIND_OPTIONS } from "@/lib/chat/meetings";
+import { encryptChatContent } from "@/lib/chat/crypto";
 
 export const dynamic = "force-dynamic";
 
@@ -95,7 +96,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
         conversationId: id,
         senderId: user.id,
         type: "MEETING",
-        content: input.title,
+        content: encryptChatContent(input.title),
         createdAt: now,
       },
     });
