@@ -25,6 +25,7 @@ interface Ctx {
   mine: boolean;
   mentionRe: RegExp | null;
   meName: string;
+  onMention?: (name: string) => void;
 }
 
 function renderMentions(text: string, ctx: Ctx, keyBase: string): ReactNode[] {
@@ -33,11 +34,22 @@ function renderMentions(text: string, ctx: Ctx, keyBase: string): ReactNode[] {
   return parts.map((part, i) => {
     if (i % 2 === 0) return <Fragment key={`${keyBase}-${i}`}>{part}</Fragment>;
     const isMe = part === `@${ctx.meName}` || part === "@all";
+    const clickable = Boolean(ctx.onMention) && !isMe;
+    const Tag = clickable ? "button" : "span";
     return (
-      <span
+      <Tag
         key={`${keyBase}-${i}`}
+        {...(clickable
+          ? {
+              type: "button" as const,
+              title: `Message ${part.slice(1)}`,
+              onClick: () => ctx.onMention?.(part.slice(1)),
+            }
+          : {})}
         className={cn(
           "rounded-md px-1 py-px font-semibold",
+          clickable &&
+            "cursor-pointer underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/50",
           ctx.mine
             ? "bg-white/20 dark:bg-[#1A120C]/15"
             : isMe
@@ -46,7 +58,7 @@ function renderMentions(text: string, ctx: Ctx, keyBase: string): ReactNode[] {
         )}
       >
         {part}
-      </span>
+      </Tag>
     );
   });
 }
@@ -123,11 +135,14 @@ export function RichMessageText({
   mine,
   mentionNames,
   meName,
+  onMention,
 }: {
   text: string;
   mine: boolean;
   mentionNames: string[];
   meName: string;
+  /** Called with a mentioned member's name; makes mentions clickable. */
+  onMention?: (name: string) => void;
 }) {
   const mentionRe = useMemo(() => {
     const names = [...mentionNames, "all"]
@@ -137,7 +152,7 @@ export function RichMessageText({
     return names.length ? new RegExp(`(@(?:${names.join("|")}))(?![\\w])`, "g") : null;
   }, [mentionNames]);
 
-  const ctx: Ctx = { mine, mentionRe, meName };
+  const ctx: Ctx = { mine, mentionRe, meName, onMention };
   const blocks = text.split(CODE_BLOCK_RE);
 
   return (
