@@ -3,9 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
-  LayeredShieldCheck,
   Loader2,
-  Lock,
   UserCheck,
 } from "@/components/icons";
 import { toast } from "sonner";
@@ -197,26 +195,6 @@ function LoginCard() {
             )}
             {mockLoading ? "Signing in..." : "Mock Login as Test Employee"}
           </Button>
-        </div>
-
-        <div
-          data-kubai-trigger
-          className="dm-well rounded-xl border border-[#EAECF0] bg-[#F7F8FA] p-3.5 text-[11.5px] text-[#525866] space-y-1.5"
-        >
-          <div className="flex items-center gap-2 font-medium text-[#20232B]">
-            <LayeredShieldCheck size={20} className="h-5 w-5 text-[#B55E27] dark:text-[#E8A677]" />
-            Admin-Controlled Workspace Access
-          </div>
-          <p className="text-[#737987] leading-relaxed">
-            Employees listed in Taskgar HRMS are pre-approved automatically.
-            Other first-time Google sign-ins are placed on hold until an admin
-            approves access.
-          </p>
-        </div>
-
-        <div className="flex items-center justify-center gap-1.5 pt-1 text-[11px] text-[#9CA3AF]">
-          <Lock className="h-3 w-3" />
-          <span>Secured with Google OAuth 2.0</span>
         </div>
       </CardContent>
     </Card>
