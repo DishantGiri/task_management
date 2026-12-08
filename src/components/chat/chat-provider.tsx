@@ -489,7 +489,10 @@ export function ChatProvider({
                   setBubbleConversationId(event.group.id);
                   setBubbleOpen(true);
                 }}
-                onPokeBack={() => pokeRef.current(event.from.id, event.from.name, true)}
+                onPokeBack={() => {
+                  stopPokeSound();
+                  return pokeRef.current(event.from.id, event.from.name, true);
+                }}
                 onDismiss={() => {
                   stopPokeSound();
                   toast.dismiss(t);
@@ -498,9 +501,9 @@ export function ChatProvider({
             ),
             {
               id: event.group ? `poke-group-${event.group.id}` : `poke-${event.from.id}`,
-              duration: 8000,
+              duration: Infinity,
               unstyled: true,
-              // Closing the poke (✕, swipe, poke back or timeout) silences it.
+              // Closing the buzz (✕, swipe, buzz back, or opening chat) silences it.
               onDismiss: () => stopPokeSound(),
               onAutoClose: () => stopPokeSound(),
               // Override the global toast chrome (bg/border/padding) so only the card shows.
