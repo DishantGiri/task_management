@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { X, Zap } from "lucide-react";
+import {
+  X,
+  Zap,
+} from "@/components/icons";
 import { UserAvatar } from "@/components/ui/avatar";
 
 export function PokeToast({

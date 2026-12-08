@@ -65,7 +65,12 @@ export async function GET(
         "Content-Length": String(bytes.length),
         "Content-Disposition": `${disposition}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(att.fileName)}`,
         "X-Content-Type-Options": "nosniff",
-        "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
+        // Chrome refuses to render PDFs under a CSP sandbox, so PDFs get a
+        // plugin-friendly policy; everything else stays fully sandboxed.
+        "Content-Security-Policy":
+          mime === "application/pdf"
+            ? "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; object-src 'self'"
+            : "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox",
         "Cache-Control": "private, max-age=3600",
       },
     });

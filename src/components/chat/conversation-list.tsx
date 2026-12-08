@@ -12,7 +12,7 @@ import {
   PinOff,
   Search,
   Users,
-} from "lucide-react";
+} from "@/components/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,

@@ -4,13 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
+  LayeredMessagesSquare,
   BellOff,
   MessageCircle,
   MessagesSquare,
   PanelRight,
   Plus,
   Users,
-} from "lucide-react";
+} from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "@/components/ui/avatar";
 import { useChat } from "@/components/chat/chat-provider";
@@ -124,7 +125,7 @@ export function ChatPageClient() {
         >
           <div className="flex h-14 shrink-0 items-center justify-between px-4">
             <div className="flex items-center gap-2">
-              <MessagesSquare className="h-[18px] w-[18px] text-[#B55E27] dark:text-[#E29763]" />
+              <LayeredMessagesSquare size={20} className="h-5 w-5" />
               <h1 className="text-[15px] font-semibold text-[#20232B] dark:text-[#F4F6FA]">
                 Chat
               </h1>

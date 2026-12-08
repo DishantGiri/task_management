@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, Loader2, MessageCircle, Search, Users, X } from "lucide-react";
+import {
+  Check,
+  Loader2,
+  MessageCircle,
+  Search,
+  Users,
+  X,
+} from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { useChat } from "@/components/chat/chat-provider";
 import { PersonAvatar } from "@/components/chat/chat-utils";

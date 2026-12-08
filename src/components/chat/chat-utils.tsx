@@ -1,7 +1,9 @@
 "use client";
 
 import { format, isSameDay, isSameYear, isYesterday, differenceInMinutes } from "date-fns";
-import { Users } from "lucide-react";
+import {
+  Users,
+} from "@/components/icons";
 import { UserAvatar } from "@/components/ui/avatar";
 import { plainText } from "@/components/chat/rich-text";
 import { cn } from "@/lib/utils";

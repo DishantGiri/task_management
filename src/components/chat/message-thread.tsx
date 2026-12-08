@@ -13,19 +13,18 @@ import {
 import {
   AlertCircle,
   ArrowDown,
+  CalendarClock,
   Check,
   CheckCheck,
-  CalendarClock,
   CornerUpLeft,
-  Pin,
   Download,
-  FileText,
   ImagePlus,
-  Paperclip,
   Loader2,
+  Paperclip,
+  Pin,
   SendHorizontal,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useChat } from "@/components/chat/chat-provider";
@@ -37,6 +36,8 @@ import { RichMessageText } from "@/components/chat/rich-text";
 import { MeetingCard, ScheduleMeetingDialog } from "@/components/chat/meeting-card";
 import { MessageMoreMenu, ReactionPickerButton } from "@/components/chat/message-actions";
 import { PinnedBar } from "@/components/chat/pinned-bar";
+import { FileViewer } from "@/components/chat/file-viewer";
+import { FileKindIcon, getFileKind } from "@/components/chat/file-kind";
 import {
   PersonAvatar,
   extractMediaTokens,
@@ -111,7 +112,7 @@ export function MessageThread({
   const [dragging, setDragging] = useState(false);
   const dragDepth = useRef(0);
   const [viewer, setViewer] = useState<{
-    images: ChatAttachmentDTO[];
+    files: ChatAttachmentDTO[];
     index: number;
   } | null>(null);
 
@@ -288,8 +289,8 @@ export function MessageThread({
         </div>
       )}
       {viewer && (
-        <ImageViewer
-          images={viewer.images}
+        <FileViewer
+          files={viewer.files}
           index={viewer.index}
           onIndex={(index) => setViewer((v) => (v ? { ...v, index } : v))}
           onClose={() => setViewer(null)}
@@ -396,7 +397,7 @@ export function MessageThread({
                       onRetry={() => m.clientId && retryMessage(conversationId, m.clientId)}
                       mentionNames={mentionNames}
                       meName={me.name}
-                      onOpenImage={(images, index) => setViewer({ images, index })}
+                      onOpenFile={(files, index) => setViewer({ files, index })}
                       meId={me.id}
                       highlighted={highlightId === m.id}
                       canManageMeeting={
@@ -624,7 +625,7 @@ function MessageRow({
   onRetry,
   mentionNames,
   meName,
-  onOpenImage,
+  onOpenFile,
   meId,
   highlighted,
   canManageMeeting,
@@ -640,7 +641,7 @@ function MessageRow({
   onMarkUnread?: () => void;
   mentionNames: string[];
   meName: string;
-  onOpenImage: (images: ChatAttachmentDTO[], index: number) => void;
+  onOpenFile: (images: ChatAttachmentDTO[], index: number) => void;
   message: ChatMessageDTO;
   mine: boolean;
   grouped: boolean;
@@ -757,7 +758,7 @@ function MessageRow({
                 attachments={m.attachments}
                 mine={mine}
                 pending={m.pending}
-                onOpenImage={onOpenImage}
+                onOpenFile={onOpenFile}
               />
             )}
             {text &&
@@ -1240,9 +1241,7 @@ const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Compose
                   <img src={u.previewUrl} alt={u.file.name} className="h-16 w-16 object-cover" />
                 ) : (
                   <div className="flex h-16 w-44 items-center gap-2 px-2.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FBF2EC] text-[#B55E27] dark:bg-[#2A1E17] dark:text-[#E29763]">
-                      <FileText className="h-4 w-4" />
-                    </span>
+                    <FileKindIcon kind={getFileKind(u.file.name, u.file.type)} size="sm" />
                     <span className="min-w-0">
                       <span className="block truncate text-[12px] font-medium text-[#20232B] dark:text-[#E6E8EE]">
                         {u.file.name}
@@ -1429,17 +1428,6 @@ const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Compose
           </button>
         </div>
         </div>
-        {!compact && (
-          <p className="mt-1.5 px-3 text-[11px] text-[#A3A9B5] dark:text-[#5D6370]">
-            <kbd className="font-sans font-medium">Enter</kbd> to send ·{" "}
-            <kbd className="font-sans font-medium">Shift + Enter</kbd> for a new line ·{" "}
-            <kbd className="font-sans font-medium">@</kbd> to mention ·{" "}
-            <kbd className="font-sans font-medium">*bold*</kbd>{" "}
-            <kbd className="font-sans font-medium">_italic_</kbd>{" "}
-            <kbd className="font-sans font-medium">`code`</kbd> ·{" "}
-            <kbd className="font-sans font-medium">↑</kbd> to edit your last message
-          </p>
-        )}
       </div>
     </div>
   );
@@ -1479,18 +1467,23 @@ function AttachmentBlock({
   attachments,
   mine,
   pending,
-  onOpenImage,
+  onOpenFile,
 }: {
   attachments: ChatAttachmentDTO[];
   mine: boolean;
   pending?: boolean;
-  onOpenImage: (images: ChatAttachmentDTO[], index: number) => void;
+  onOpenFile: (files: ChatAttachmentDTO[], index: number) => void;
 }) {
   const images = attachments.filter(
     (a) => a.mimeType.startsWith("image/") && !a.mimeType.includes("svg")
   );
   const files = attachments.filter((a) => !images.includes(a));
+  // Viewer order: images first, then files (matches what's on screen).
+  const ordered = [...images, ...files];
   const single = images.length === 1;
+  const open = (a: ChatAttachmentDTO) => {
+    if (!pending) onOpenFile(ordered, ordered.indexOf(a));
+  };
 
   return (
     <div className={cn("flex flex-col gap-1.5", mine ? "items-end" : "items-start", pending && "opacity-70")}>
@@ -1498,7 +1491,7 @@ function AttachmentBlock({
         (single ? (
           <button
             type="button"
-            onClick={() => !pending && onOpenImage(images, 0)}
+            onClick={() => open(images[0])}
             className="group/img relative block w-fit max-w-[min(420px,100%)] overflow-hidden rounded-2xl border border-[#EAECF0]/80 bg-[#EEF0F4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/50 dark:border-white/[0.08] dark:bg-white/[0.04]"
             aria-label={`Open ${images[0].fileName}`}
           >
@@ -1513,16 +1506,14 @@ function AttachmentBlock({
           <div
             className={cn(
               "grid w-fit gap-1 overflow-hidden rounded-2xl",
-              images.length === 2 || images.length === 4
-                ? "grid-cols-2"
-                : "grid-cols-3"
+              images.length === 2 || images.length === 4 ? "grid-cols-2" : "grid-cols-3"
             )}
           >
-            {images.map((img, i) => (
+            {images.map((img) => (
               <button
                 key={img.id}
                 type="button"
-                onClick={() => !pending && onOpenImage(images, i)}
+                onClick={() => open(img)}
                 className="group/img relative block overflow-hidden bg-[#EEF0F4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/50 dark:bg-white/[0.04]"
                 aria-label={`Open ${img.fileName}`}
               >
@@ -1536,123 +1527,48 @@ function AttachmentBlock({
             ))}
           </div>
         ))}
-      {files.map((f) => (
-        <a
-          key={f.id}
-          href={pending ? undefined : `${f.url}?download=1`}
-          className="flex w-[260px] max-w-full items-center gap-3 rounded-2xl border border-[#EAECF0] bg-white px-3 py-2.5 transition-colors hover:border-[#B55E27]/40 dark:border-white/[0.07] dark:bg-[#1A1C22] dark:hover:border-[#E29763]/40"
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FBF2EC] text-[#B55E27] dark:bg-[#2A1E17] dark:text-[#E29763]">
-            <FileText className="h-4 w-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-medium text-[#20232B] dark:text-[#E6E8EE]">
-              {f.fileName}
-            </span>
-            <span className="block text-[11.5px] text-[#8B919E]">
-              {formatBytes(f.fileSize)} · {(f.fileName.split(".").pop() || "file").toUpperCase()}
-            </span>
-          </span>
-          <Download className="h-4 w-4 shrink-0 text-[#9CA3AF]" />
-        </a>
-      ))}
+      {files.map((f) => {
+        const kind = getFileKind(f.fileName, f.mimeType);
+        return (
+          <div
+            key={f.id}
+            className="group/file flex w-[300px] max-w-full items-center gap-3 rounded-2xl border border-[#EAECF0] bg-white py-2.5 pl-2.5 pr-1.5 transition-colors hover:border-[#B55E27]/40 dark:border-white/[0.07] dark:bg-[#1A1C22] dark:hover:border-[#E29763]/40"
+          >
+            <button
+              type="button"
+              onClick={() => open(f)}
+              disabled={pending}
+              className="flex min-w-0 flex-1 items-center gap-3 text-left focus:outline-none"
+              aria-label={kind.preview ? `Preview ${f.fileName}` : `Open ${f.fileName}`}
+            >
+              <FileKindIcon kind={kind} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-medium text-[#20232B] dark:text-[#E6E8EE]">
+                  {f.fileName}
+                </span>
+                <span className="block text-[11.5px] text-[#8B919E]">
+                  {kind.label} · {formatBytes(f.fileSize)}
+                  {kind.preview && (
+                    <span className="text-[#B55E27] opacity-0 transition-opacity group-hover/file:opacity-100 dark:text-[#E29763]">
+                      {" "}
+                      · Preview
+                    </span>
+                  )}
+                </span>
+              </span>
+            </button>
+            <a
+              href={pending ? undefined : `${f.url}?download=1`}
+              aria-label={`Download ${f.fileName}`}
+              title="Download"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#9CA3AF] transition-colors hover:bg-[#F3F4F6] hover:text-[#20232B] dark:hover:bg-white/[0.06] dark:hover:text-white"
+            >
+              <Download className="h-4 w-4" />
+            </a>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-function ImageViewer({
-  images,
-  index,
-  onIndex,
-  onClose,
-}: {
-  images: ChatAttachmentDTO[];
-  index: number;
-  onIndex: (i: number) => void;
-  onClose: () => void;
-}) {
-  const img = images[index];
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      } else if (e.key === "ArrowRight" && index < images.length - 1) onIndex(index + 1);
-      else if (e.key === "ArrowLeft" && index > 0) onIndex(index - 1);
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [images.length, index, onClose, onIndex]);
-  if (!img) return null;
-
-  return (
-    <div
-      role="dialog"
-      aria-label={img.fileName}
-      className="fixed inset-0 z-[70] flex flex-col bg-black/90"
-      onClick={onClose}
-    >
-      <div
-        className="flex items-center gap-3 px-4 py-3 text-white"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{img.fileName}</span>
-        {images.length > 1 && (
-          <span className="text-[12px] text-white/60">
-            {index + 1} / {images.length}
-          </span>
-        )}
-        <a
-          href={`${img.url}?download=1`}
-          aria-label="Download"
-          className="rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white"
-        >
-          <Download className="h-4 w-4" />
-        </a>
-        <button
-          type="button"
-          aria-label="Close"
-          onClick={onClose}
-          className="rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-      <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-6">
-        {index > 0 && (
-          <button
-            type="button"
-            aria-label="Previous image"
-            onClick={(e) => {
-              e.stopPropagation();
-              onIndex(index - 1);
-            }}
-            className="absolute left-4 rounded-full bg-white/10 p-2.5 text-white hover:bg-white/20"
-          >
-            <ArrowDown className="h-4 w-4 rotate-90" />
-          </button>
-        )}
-        <img
-          src={img.url}
-          alt={img.fileName}
-          onClick={(e) => e.stopPropagation()}
-          className="max-h-full max-w-full rounded-lg object-contain shadow-2xl"
-        />
-        {index < images.length - 1 && (
-          <button
-            type="button"
-            aria-label="Next image"
-            onClick={(e) => {
-              e.stopPropagation();
-              onIndex(index + 1);
-            }}
-            className="absolute right-4 rounded-full bg-white/10 p-2.5 text-white hover:bg-white/20"
-          >
-            <ArrowDown className="h-4 w-4 -rotate-90" />
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}

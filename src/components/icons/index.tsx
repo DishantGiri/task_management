@@ -117,6 +117,38 @@ import {
   Users as KUsers,
   WifiOff as KWifiOff,
   X as KX,
+  Info as KInfoLine,
+  Maximize as KMaximizeLine,
+  MessageCircle as KMessageCircleLine,
+  MessagesSquare as KMessagesSquareLine,
+  PanelRight as KPanelRightLine,
+  Crown as KCrownLine,
+  Hand as KHandLine,
+  PinOff as KPinOffLine,
+  Video as KVideoLine,
+  MailOpen as KMailOpenLine,
+  MessageSquarePlus as KMessageSquarePlusLine,
+  CalendarPlus as KCalendarPlusLine,
+  CircleHelp as KCircleHelpLine,
+  Copy as KCopyLine,
+  Smile as KSmileLine,
+  ImagePlus as KImagePlusLine,
+  SendHorizontal as KSendHorizontalLine,
+  CornerUpLeft as KCornerUpLeftLine,
+  Zap as KZapLine,
+  File as KFileLine,
+  FileSpreadsheet as KFileSpreadsheetLine,
+  FileImage as KFileImageLine,
+  FileVideo as KFileVideoLine,
+  FileAudio as KFileAudioLine,
+  FileArchive as KFileArchiveLine,
+  FileCode as KFileCodeLine,
+  Presentation as KPresentationLine,
+  ZoomIn as KZoomInLine,
+  ZoomOut as KZoomOutLine,
+  Sparkles as KSparklesLine,
+  Sticker as KStickerLine,
+  Film as KFilmLine,
 } from "kubai-icons-react/line";
 
 export type AnimatedIconProps = KubaiIconProps;
@@ -284,5 +316,40 @@ export const X = createLineIcon(KX, "X", OUTLINE);
 
 // Spinner
 export const Loader2 = createLineIcon(KLoaderCircle, "Loader2", SPINNER);
+
+/* Chat + file-type icons (Kubai line set) */
+export const Info = createLineIcon(KInfoLine, "Info");
+export const Maximize2 = createLineIcon(KMaximizeLine, "Maximize2");
+export const MessageCircle = createLineIcon(KMessageCircleLine, "MessageCircle");
+export const MessagesSquare = createLineIcon(KMessagesSquareLine, "MessagesSquare");
+export const PanelRight = createLineIcon(KPanelRightLine, "PanelRight");
+export const Crown = createLineIcon(KCrownLine, "Crown");
+export const Hand = createLineIcon(KHandLine, "Hand");
+export const PinOff = createLineIcon(KPinOffLine, "PinOff");
+export const Video = createLineIcon(KVideoLine, "Video");
+export const MailOpen = createLineIcon(KMailOpenLine, "MailOpen");
+export const MessageSquarePlus = createLineIcon(KMessageSquarePlusLine, "MessageSquarePlus");
+export const CalendarPlus = createLineIcon(KCalendarPlusLine, "CalendarPlus");
+export const HelpCircle = createLineIcon(KCircleHelpLine, "HelpCircle");
+export const Copy = createLineIcon(KCopyLine, "Copy");
+export const Smile = createLineIcon(KSmileLine, "Smile");
+export const SmilePlus = createLineIcon(KSmileLine, "SmilePlus");
+export const ImagePlus = createLineIcon(KImagePlusLine, "ImagePlus");
+export const SendHorizontal = createLineIcon(KSendHorizontalLine, "SendHorizontal");
+export const CornerUpLeft = createLineIcon(KCornerUpLeftLine, "CornerUpLeft");
+export const Zap = createLineIcon(KZapLine, "Zap");
+export const File = createLineIcon(KFileLine, "File");
+export const FileSpreadsheet = createLineIcon(KFileSpreadsheetLine, "FileSpreadsheet");
+export const FileImage = createLineIcon(KFileImageLine, "FileImage");
+export const FileVideo = createLineIcon(KFileVideoLine, "FileVideo");
+export const FileAudio = createLineIcon(KFileAudioLine, "FileAudio");
+export const FileArchive = createLineIcon(KFileArchiveLine, "FileArchive");
+export const FileCode = createLineIcon(KFileCodeLine, "FileCode");
+export const Presentation = createLineIcon(KPresentationLine, "Presentation");
+export const ZoomIn = createLineIcon(KZoomInLine, "ZoomIn");
+export const ZoomOut = createLineIcon(KZoomOutLine, "ZoomOut");
+export const Sparkles = createLineIcon(KSparklesLine, "Sparkles");
+export const Sticker = createLineIcon(KStickerLine, "Sticker");
+export const Film = createLineIcon(KFilmLine, "Film");
 
 export * from "./layered";

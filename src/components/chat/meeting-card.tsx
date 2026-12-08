@@ -10,6 +10,7 @@ import {
 } from "date-fns";
 import {
   BellRing,
+  LayeredCalendarClock,
   CalendarClock,
   CalendarPlus,
   Check,
@@ -18,7 +19,7 @@ import {
   Loader2,
   Video,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { useChat } from "@/components/chat/chat-provider";
 import { PersonAvatar } from "@/components/chat/chat-utils";
@@ -117,6 +118,53 @@ function downloadIcs(m: ChatMeetingDTO) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/* ------------------------------ calendar date ----------------------------- */
+
+/** Tear-off calendar page: coloured month strip, big day, weekday. */
+function CalendarDate({ date, muted }: { date: Date; muted?: boolean }) {
+  return (
+    <span
+      aria-label={format(date, "EEEE, MMMM d")}
+      className={cn(
+        "relative flex w-12 shrink-0 flex-col overflow-hidden rounded-xl border text-center leading-none shadow-[0_1px_2px_rgba(15,23,42,0.08)]",
+        muted
+          ? "border-[#E5E7EB] bg-white dark:border-white/[0.08] dark:bg-[#202329]"
+          : "border-[#EBD3C0] bg-white dark:border-[#E29763]/25 dark:bg-[#202329]"
+      )}
+    >
+      <span
+        className={cn(
+          "relative py-[3px] text-[9px] font-bold uppercase tracking-[0.08em]",
+          muted
+            ? "bg-[#9CA3AF] text-white dark:bg-[#4B5563]"
+            : "bg-[#B55E27] text-white dark:bg-[#E29763] dark:text-[#1A120C]"
+        )}
+      >
+        {/* binder rings */}
+        <span className="absolute left-2 top-[-3px] h-[6px] w-[3px] rounded-full bg-white/70 dark:bg-black/30" aria-hidden />
+        <span className="absolute right-2 top-[-3px] h-[6px] w-[3px] rounded-full bg-white/70 dark:bg-black/30" aria-hidden />
+        {format(date, "MMM")}
+      </span>
+      <span
+        className={cn(
+          "pt-1 text-[19px] font-bold tabular-nums",
+          muted ? "text-[#9CA3AF]" : "text-[#20232B] dark:text-[#F4F6FA]"
+        )}
+      >
+        {format(date, "d")}
+      </span>
+      <span
+        className={cn(
+          "pb-1.5 pt-0.5 text-[8.5px] font-semibold uppercase tracking-wide",
+          muted ? "text-[#B5BAC4]" : "text-[#8B919E]"
+        )}
+      >
+        {format(date, "EEE")}
+      </span>
+    </span>
+  );
+}
+
 /* ------------------------------ meeting card ------------------------------ */
 
 const RSVP_OPTIONS: { value: ChatMeetingResponse; label: string; icon: typeof Check }[] = [
@@ -157,19 +205,7 @@ export function MeetingCard({
       )}
     >
       <div className="flex items-start gap-3 p-3.5">
-        <span
-          className={cn(
-            "flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl leading-none",
-            inactive
-              ? "bg-[#F3F4F6] text-[#9CA3AF] dark:bg-white/[0.05]"
-              : "bg-[#FBF2EC] text-[#9E4F1E] dark:bg-[#2A1E17] dark:text-[#F0B489]"
-          )}
-        >
-          <span className="text-[9.5px] font-semibold uppercase">
-            {format(new Date(meeting.startsAt), "MMM")}
-          </span>
-          <span className="text-[16px] font-bold">{format(new Date(meeting.startsAt), "d")}</span>
-        </span>
+        <CalendarDate date={new Date(meeting.startsAt)} muted={inactive} />
         <div className="min-w-0 flex-1">
           <p
             className={cn(
@@ -409,7 +445,7 @@ export function ScheduleMeetingDialog({
       <DialogContent className="max-w-[460px] gap-0 p-0">
         <DialogHeader className="px-6 pb-4 pt-6">
           <DialogTitle className="flex items-center gap-2 text-[17px]">
-            <CalendarClock className="h-[18px] w-[18px] text-[#B55E27] dark:text-[#E29763]" />
+            <LayeredCalendarClock size={20} className="h-5 w-5" />
             Schedule a meeting
           </DialogTitle>
           <DialogDescription className="text-[12.5px]">
