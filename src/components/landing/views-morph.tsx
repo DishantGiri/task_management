@@ -1,0 +1,403 @@
+"use client";
+
+import { useRef, useState } from "react";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useScroll,
+  useTransform,
+  type MotionValue,
+} from "framer-motion";
+import { Avatar, SectionHeading, useCalm, type PersonKey } from "./shared";
+
+type ViewKey = "kanban" | "list" | "calendar" | "timeline";
+type Rect = { x: number; y: number; w: number; h: number };
+type Status = "todo" | "doing" | "done";
+
+const VIEWS: { key: ViewKey; name: string; body: string }[] = [
+  {
+    key: "kanban",
+    name: "Kanban",
+    body: "Drag work across your own stages. Columns, priorities and owners at a glance.",
+  },
+  {
+    key: "list",
+    name: "List",
+    body: "Every task in one dense, sortable table when you need to triage fast.",
+  },
+  {
+    key: "calendar",
+    name: "Calendar",
+    body: "Due dates laid out on the month, so crunch weeks show up before they hurt.",
+  },
+  {
+    key: "timeline",
+    name: "Timeline",
+    body: "A Gantt-style lane for each task. Spot overlaps and slipping milestones.",
+  },
+];
+
+// Same stage palette and surfaces as the app's kanban board.
+const STATUS: Record<Status, { label: string; color: string; stage: string }> = {
+  todo: { label: "To Do", color: "#94A3B8", stage: "dm-stage-todo" },
+  doing: { label: "In Progress", color: "#3B82F6", stage: "dm-stage-in-progress" },
+  done: { label: "Done", color: "#10B981", stage: "dm-stage-done" },
+};
+
+type Task = {
+  id: string;
+  title: string;
+  who: PersonKey;
+  status: Status;
+  due: string;
+  slot: number; // position inside its kanban column
+  cal: [number, number]; // [col, row]
+  span: [number, number]; // [startDay, days] of a 14-day window
+};
+
+const TASKS: Task[] = [
+  { id: "t1", title: "Homepage copy", who: "meera", status: "todo", due: "Dec 9", slot: 0, cal: [1, 1], span: [0, 4] },
+  { id: "t2", title: "API rate limits", who: "dev", status: "todo", due: "Dec 12", slot: 1, cal: [4, 1], span: [3, 6] },
+  { id: "t3", title: "Billing page QA", who: "sara", status: "doing", due: "Dec 10", slot: 0, cal: [2, 0], span: [1, 5] },
+  { id: "t4", title: "Launch email", who: "ananya", status: "doing", due: "Dec 15", slot: 1, cal: [0, 2], span: [6, 4] },
+  { id: "t5", title: "Brand refresh", who: "rohan", status: "done", due: "Dec 4", slot: 0, cal: [3, 0], span: [0, 3] },
+  { id: "t6", title: "Google sign-in", who: "dev", status: "done", due: "Dec 18", slot: 1, cal: [3, 2], span: [8, 5] },
+];
+
+const COL_X: Record<Status, number> = { todo: 2, doing: 35, done: 68 };
+const CAL_W = 96 / 7;
+const DAY_W = 96 / 14;
+
+function rectFor(view: ViewKey, t: Task, i: number): Rect {
+  switch (view) {
+    case "kanban":
+      return { x: COL_X[t.status], y: 16 + t.slot * 21, w: 30, h: 18 };
+    case "list":
+      return { x: 2, y: 12 + i * 14.4, w: 96, h: 11.5 };
+    case "calendar":
+      return { x: 2 + t.cal[0] * CAL_W + 0.6, y: 12 + t.cal[1] * 22 + 9.5, w: CAL_W - 1.2, h: 10.5 };
+    case "timeline":
+      return { x: 2 + t.span[0] * DAY_W, y: 14 + i * 14, w: t.span[1] * DAY_W - 0.6, h: 9.5 };
+  }
+}
+
+function TaskChip({ task, view, rect, calm }: { task: Task; view: ViewKey; rect: Rect; calm: boolean }) {
+  const s = STATUS[task.status];
+  const compact = view === "calendar" || view === "timeline";
+  return (
+    <motion.div
+      className={`${view === "timeline" ? "" : s.stage} absolute flex items-center gap-2 overflow-hidden border px-2 shadow-subtle sm:px-3`}
+      initial={false}
+      animate={{
+        left: `${rect.x}%`,
+        top: `${rect.y}%`,
+        width: `${rect.w}%`,
+        height: `${rect.h}%`,
+        borderRadius: view === "timeline" ? 999 : view === "kanban" ? 22 : 14,
+      }}
+      transition={calm ? { duration: 0 } : { type: "spring", stiffness: 170, damping: 24, mass: 0.9 }}
+      style={
+        view === "timeline"
+          ? { background: s.color, borderColor: "transparent" }
+          : undefined
+      }
+    >
+      {view !== "timeline" ? (
+        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color }} />
+      ) : null}
+      <span
+        className="min-w-0 flex-1 truncate font-semibold leading-tight"
+        style={{
+          fontSize: compact ? "0.68rem" : "0.8rem",
+          color: view === "timeline" ? "#fff" : "var(--l-ink)",
+        }}
+      >
+        {task.title}
+      </span>
+      {view === "list" ? (
+        <>
+          <span
+            className="hidden shrink-0 rounded-full px-2 py-0.5 text-[0.68rem] font-semibold sm:inline"
+            style={{ background: "var(--l-copper-soft)", color: "var(--l-copper-ink)" }}
+          >
+            {s.label}
+          </span>
+          <span className="tg-mono hidden w-14 shrink-0 text-right !text-[0.68rem] sm:inline" style={{ color: "var(--l-muted)" }}>
+            {task.due}
+          </span>
+        </>
+      ) : null}
+      {!compact ? <Avatar who={task.who} size={20} /> : null}
+    </motion.div>
+  );
+}
+
+function Chrome({ view }: { view: ViewKey }) {
+  const muted = { color: "var(--l-muted)" };
+  if (view === "kanban") {
+    return (
+      <>
+        {(Object.keys(COL_X) as Status[]).map((st) => (
+          <div key={st} className="absolute" style={{ left: `${COL_X[st]}%`, width: "30%", top: "3%" }}>
+            <div className={`${STATUS[st].stage} flex items-center gap-2 rounded-full border px-2.5 py-1.5 shadow-subtle`}>
+              <span className="h-2 w-2 rounded-full" style={{ background: STATUS[st].color }} />
+              <span className="truncate text-[0.78rem] font-semibold">{STATUS[st].label}</span>
+              <span className="rounded-full bg-black/[0.05] px-1.5 text-[0.68rem] font-medium tabular-nums dark:bg-white/[0.06]" style={muted}>
+                2
+              </span>
+            </div>
+            <div className="mx-3 mt-2 h-[2px] rounded-full" style={{ background: STATUS[st].color, opacity: 0.6, width: "33%" }} />
+          </div>
+        ))}
+      </>
+    );
+  }
+  if (view === "list") {
+    return (
+      <>
+        <div className="tg-mono absolute inset-x-[3%] top-[3.5%] flex justify-between !text-[0.68rem] uppercase" style={muted}>
+          <span>Task</span>
+          <span className="hidden sm:inline">Status · Due · Owner</span>
+        </div>
+        <div className="absolute inset-x-[2%] top-[9.5%] h-px" style={{ background: "var(--l-line)" }} />
+      </>
+    );
+  }
+  if (view === "calendar") {
+    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    return (
+      <>
+        {days.map((d, i) => (
+          <span
+            key={d}
+            className="tg-mono absolute top-[4%] !text-[0.66rem] uppercase"
+            style={{ ...muted, left: `${2 + i * CAL_W + 0.8}%` }}
+          >
+            {d.slice(0, 1)}
+            <span className="hidden sm:inline">{d.slice(1)}</span>
+          </span>
+        ))}
+        {Array.from({ length: 28 }).map((_, i) => {
+          const c = i % 7;
+          const r = Math.floor(i / 7);
+          return (
+            <div
+              key={i}
+              className="absolute border"
+              style={{
+                left: `${2 + c * CAL_W}%`,
+                top: `${12 + r * 22}%`,
+                width: `${CAL_W}%`,
+                height: "22%",
+                borderColor: "var(--l-line)",
+                background: c > 4 ? "var(--l-surface-2)" : undefined,
+              }}
+            >
+              <span className="tg-mono absolute left-1.5 top-1 !text-[0.64rem]" style={muted}>
+                {i + 1}
+              </span>
+            </div>
+          );
+        })}
+      </>
+    );
+  }
+  return (
+    <>
+      {Array.from({ length: 14 }).map((_, i) => (
+        <div key={i} className="absolute bottom-[2%] top-[3%]" style={{ left: `${2 + i * DAY_W}%`, width: `${DAY_W}%` }}>
+          <span className="tg-mono block text-center !text-[0.62rem]" style={muted}>
+            {i + 1}
+          </span>
+          <div className="absolute bottom-0 left-0 top-[7%] w-px" style={{ background: "var(--l-line)" }} />
+        </div>
+      ))}
+      <div
+        className="absolute bottom-[2%] top-[8%] w-0.5 rounded-full"
+        style={{ left: `${2 + 7.5 * DAY_W}%`, background: "var(--l-copper)" }}
+      >
+        <span
+          className="tg-mono absolute -left-5 -top-5 rounded-full px-1.5 !text-[0.6rem] font-semibold text-white"
+          style={{ background: "#B55E27" }}
+        >
+          Today
+        </span>
+      </div>
+    </>
+  );
+}
+
+function Stage({ view, calm }: { view: ViewKey; calm: boolean }) {
+  return (
+    <div
+      className="tg-surface relative h-full w-full overflow-hidden rounded-[1.6rem]"
+      role="img"
+      aria-label={`The same six tasks shown in the ${view} view.`}
+    >
+      <AnimatePresence initial={false}>
+        <motion.div
+          key={view}
+          className="absolute inset-0"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: calm ? 0 : 0.35 }}
+        >
+          <Chrome view={view} />
+        </motion.div>
+      </AnimatePresence>
+      {TASKS.map((t, i) => (
+        <TaskChip key={t.id} task={t} view={view} rect={rectFor(view, t, i)} calm={calm} />
+      ))}
+    </div>
+  );
+}
+
+function RailItem({
+  v,
+  i,
+  active,
+  fill,
+  onSelect,
+}: {
+  v: (typeof VIEWS)[number];
+  i: number;
+  active: boolean;
+  fill: MotionValue<number> | number;
+  onSelect: () => void;
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-pressed={active}
+        className="tg-link group relative block w-full py-4 pl-6 text-left"
+      >
+        <span className="absolute bottom-2 left-0 top-2 w-[3px] overflow-hidden rounded-full" style={{ background: "var(--l-line)" }}>
+          <motion.span
+            className="block h-full w-full origin-top rounded-full"
+            style={{ background: "var(--l-copper)", scaleY: fill }}
+          />
+        </span>
+        <span className="flex items-baseline gap-3">
+          <span className="tg-mono" style={{ color: active ? "var(--l-copper)" : "var(--l-muted)" }}>
+            0{i + 1}
+          </span>
+          <span
+            className="text-[1.15rem] font-bold tracking-tight transition-colors"
+            style={{ color: active ? "var(--l-ink)" : "var(--l-muted)" }}
+          >
+            {v.name}
+          </span>
+        </span>
+        <span
+          className="mt-1 block max-w-[22rem] pl-9 text-[0.94rem] leading-relaxed transition-opacity"
+          style={{ color: "var(--l-ink-2)", opacity: active ? 1 : 0.45 }}
+        >
+          {v.body}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function useSegmentFill(p: MotionValue<number>, i: number) {
+  return useTransform(p, [i / 4, (i + 1) / 4], [0, 1]);
+}
+
+export function ViewsMorph() {
+  const calm = useCalm();
+  const ref = useRef<HTMLElement>(null);
+  const [active, setActive] = useState(0);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const f0 = useSegmentFill(scrollYProgress, 0);
+  const f1 = useSegmentFill(scrollYProgress, 1);
+  const f2 = useSegmentFill(scrollYProgress, 2);
+  const f3 = useSegmentFill(scrollYProgress, 3);
+  const fills = [f0, f1, f2, f3];
+
+  useMotionValueEvent(scrollYProgress, "change", (v) => {
+    if (calm) return;
+    setActive(Math.max(0, Math.min(3, Math.floor(v * 4))));
+  });
+
+  const select = (i: number) => {
+    if (calm || !ref.current) {
+      setActive(i);
+      return;
+    }
+    const el = ref.current;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const travel = el.offsetHeight - window.innerHeight;
+    window.scrollTo({ top: top + travel * ((i + 0.5) / 4), behavior: "smooth" });
+  };
+
+  const view = VIEWS[active].key;
+
+  return (
+    <section
+      id="views"
+      ref={ref}
+      aria-labelledby="views-title"
+      className={calm ? "relative py-24" : "relative h-[420vh]"}
+    >
+      <div className={calm ? "" : "sticky top-0 flex h-[100svh] items-center"}>
+        <div className="mx-auto grid w-full max-w-[1240px] gap-6 px-5 pt-16 md:px-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)] lg:gap-14">
+          <div className="flex flex-col justify-center">
+            <SectionHeading
+              id="views-title"
+              index="Projects & tasks"
+              title={
+                <>
+                  Same work.
+                  <br />
+                  <span style={{ color: "var(--l-muted)" }}>Four ways to read it.</span>
+                </>
+              }
+            />
+            <ul className="mt-8 hidden lg:block">
+              {VIEWS.map((v, i) => (
+                <RailItem
+                  key={v.key}
+                  v={v}
+                  i={i}
+                  active={i === active}
+                  fill={calm ? (i === active ? 1 : 0) : fills[i]}
+                  onSelect={() => select(i)}
+                />
+              ))}
+            </ul>
+            <div className="mt-6 lg:hidden">
+              <div className="tg-well flex gap-1 overflow-x-auto rounded-full p-1" role="group" aria-label="Project views">
+                {VIEWS.map((v, i) => (
+                  <button
+                    key={v.key}
+                    type="button"
+                    onClick={() => select(i)}
+                    aria-pressed={i === active}
+                    className="tg-link flex-1 rounded-full px-3 py-1.5 text-center !text-[0.86rem] font-semibold"
+                    style={
+                      i === active
+                        ? { background: "var(--l-surface)", color: "var(--l-copper)", boxShadow: "0 1px 3px rgba(0,0,0,.14)" }
+                        : undefined
+                    }
+                  >
+                    {v.name}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-3 min-h-[3rem] text-[0.94rem] leading-relaxed" style={{ color: "var(--l-ink-2)" }}>
+                {VIEWS[active].body}
+              </p>
+            </div>
+          </div>
+          <div className="h-[min(48svh,420px)] sm:h-[min(56svh,520px)] lg:h-[min(68svh,600px)]">
+            <Stage view={view} calm={calm} />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

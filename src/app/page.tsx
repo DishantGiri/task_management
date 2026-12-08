@@ -1,13 +1,19 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/permissions";
+import { LandingPage } from "@/components/landing/landing-page";
+
+export const metadata: Metadata = {
+  title: { absolute: "Taskgar: projects, tasks and team chat in one workspace" },
+  description:
+    "Taskgar brings your company's projects, tasks and team chat together. Kanban, list, calendar and timeline views, direct messages and groups, meetings with reminders, notes, leaderboards and reports.",
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
   const user = await getAuthenticatedUser();
-  if (!user) {
-    redirect("/login");
+  if (user) {
+    redirect(user.status === "ACTIVE" ? "/dashboard" : "/pending-approval");
   }
-  if (user.status !== "ACTIVE") {
-    redirect("/pending-approval");
-  }
-  redirect("/dashboard");
+  return <LandingPage />;
 }
