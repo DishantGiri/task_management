@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -21,15 +21,14 @@ import {
   Download,
   FileText,
   Flame,
+  Loader2,
   RotateCcw,
   SlidersHorizontal,
   Trophy,
   X,
 } from "@/components/icons";
-import type {
-  EmployeeStreakReportItem,
-  StreakMetrics,
-} from "@/lib/queries/streak";
+import type { StreakMetrics } from "@/lib/queries/streak";
+import { PaginationBar } from "@/components/shared/pagination-bar";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -87,7 +86,41 @@ export interface ReportsDataset {
   projects: ReportProjectRecord[];
   users: ReportUserRecord[];
   departments: ReportDepartmentRecord[];
-  employeeStreaks: EmployeeStreakReportItem[];
+}
+
+interface PaginatedStreakRow {
+  user: {
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+    departmentId: string | null;
+    departmentName: string;
+  };
+  metrics: StreakMetrics;
+  topProjects: Array<{
+    projectId: string;
+    code: string;
+    name: string;
+    color: string;
+    currentStreak: number;
+    longestStreak: number;
+    totalActiveDays: number;
+  }>;
+}
+
+interface PaginatedStreaksResponse {
+  items: PaginatedStreakRow[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+  };
+  summary: {
+    activeCount: number;
+    loggedTodayCount: number;
+    topStreak: number;
+  };
 }
 
 type DateRangeFilter = "ALL" | "7D" | "30D" | "90D" | "THIS_MONTH";
@@ -168,14 +201,23 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
   const [workloadMode, setWorkloadMode] = useState<"bars" | "chart">("bars");
   const [hoveredStage, setHoveredStage] = useState<string | null>(null);
   const [streakProjectId, setStreakProjectId] = useState<string>("ALL");
+  const [streakEmployeeId, setStreakEmployeeId] = useState<string>("ALL");
   const [streakStatusFilter, setStreakStatusFilter] = useState<
     "ALL" | "ACTIVE" | "AT_RISK" | "INACTIVE"
   >("ALL");
+  const [streakPage, setStreakPage] = useState<number>(1);
+  const [streakPageSize, setStreakPageSize] = useState<number>(10);
+  const [streakData, setStreakData] = useState<PaginatedStreaksResponse | null>(
+    null
+  );
+  const [streakLoading, setStreakLoading] = useState<boolean>(true);
 
-  // Effective project filter for Employee Streaks: honors top-level Report Project filter if set,
-  // otherwise uses the dedicated Employee Streaks project filter dropdown.
+  // Effective filters for Employee Streaks: honor top-level Report filters if set,
+  // otherwise use the dedicated Employee Streaks dropdowns.
   const effectiveStreakProjectId =
     projectId !== "ALL" ? projectId : streakProjectId;
+  const effectiveStreakEmployeeId =
+    employeeId !== "ALL" ? employeeId : streakEmployeeId;
 
   const dimensionFilterCount = [
     projectId !== "ALL",
@@ -196,7 +238,9 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
     setPriority("ALL");
     setStatus("ALL");
     setStreakProjectId("ALL");
+    setStreakEmployeeId("ALL");
     setStreakStatusFilter("ALL");
+    setStreakPage(1);
   };
 
   // Narrow employee dropdown when a department is chosen
@@ -229,129 +273,71 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
     return map;
   }, [dataset.projects]);
 
-  const streakRows = useMemo(() => {
-    const streakByUser = new Map<string, EmployeeStreakReportItem>();
-    for (const item of dataset.employeeStreaks) {
-      streakByUser.set(item.userId, item);
-    }
-
-    const fallbackLast7 =
-      dataset.employeeStreaks[0]?.overall.last7Days.map((d) => ({
-        ...d,
-        active: false,
-      })) ?? [];
-
-    const emptyMetrics: StreakMetrics = {
-      currentStreak: 0,
-      longestStreak: 0,
-      completedToday: false,
-      completedTodayCount: 0,
-      totalActiveDays: 0,
-      last7Days: fallbackLast7,
-    };
-
-    const scopedUsers = dataset.users.filter((u) => {
-      if (departmentId !== "ALL" && u.departmentId !== departmentId) return false;
-      if (employeeId !== "ALL" && u.id !== employeeId) return false;
-      return true;
-    });
-
-    const rows = scopedUsers.map((u) => {
-      const record = streakByUser.get(u.id);
-      const metrics: StreakMetrics =
-        effectiveStreakProjectId === "ALL"
-          ? record?.overall ?? emptyMetrics
-          : record?.byProject[effectiveStreakProjectId] ?? emptyMetrics;
-
-      const topProjects = record
-        ? Object.entries(record.byProject)
-            .map(([pid, m]) => {
-              const proj = projectByIdMap.get(pid);
-              if (!proj) return null;
-              return {
-                projectId: pid,
-                code: proj.code,
-                name: proj.name,
-                color: proj.color,
-                currentStreak: m.currentStreak,
-                longestStreak: m.longestStreak,
-                totalActiveDays: m.totalActiveDays,
-              };
-            })
-            .filter(
-              (
-                p
-              ): p is {
-                projectId: string;
-                code: string;
-                name: string;
-                color: string;
-                currentStreak: number;
-                longestStreak: number;
-                totalActiveDays: number;
-              } => p !== null
-            )
-            .sort(
-              (a, b) =>
-                b.currentStreak - a.currentStreak ||
-                b.longestStreak - a.longestStreak ||
-                b.totalActiveDays - a.totalActiveDays
-            )
-            .slice(0, 3)
-        : [];
-
-      return {
-        user: u,
-        departmentName: u.departmentId
-          ? departmentNameMap.get(u.departmentId) ?? "—"
-          : "—",
-        metrics,
-        topProjects,
-      };
-    });
-
-    const filtered = rows.filter((row) => {
-      if (streakStatusFilter === "ACTIVE") return row.metrics.currentStreak > 0;
-      if (streakStatusFilter === "AT_RISK") {
-        return row.metrics.currentStreak > 0 && !row.metrics.completedToday;
-      }
-      if (streakStatusFilter === "INACTIVE") {
-        return row.metrics.currentStreak === 0;
-      }
-      return true;
-    });
-
-    return filtered.sort(
-      (a, b) =>
-        b.metrics.currentStreak - a.metrics.currentStreak ||
-        b.metrics.longestStreak - a.metrics.longestStreak ||
-        b.metrics.totalActiveDays - a.metrics.totalActiveDays ||
-        a.user.name.localeCompare(b.user.name)
-    );
+  // Reset streak pagination to page 1 when any streak filter changes
+  useEffect(() => {
+    setStreakPage(1);
   }, [
-    dataset.employeeStreaks,
-    dataset.users,
-    departmentId,
-    employeeId,
     effectiveStreakProjectId,
-    projectByIdMap,
-    departmentNameMap,
+    effectiveStreakEmployeeId,
+    departmentId,
+    streakStatusFilter,
+    streakPageSize,
+  ]);
+
+  // Fetch paginated employee streaks from backend API
+  useEffect(() => {
+    const controller = new AbortController();
+    setStreakLoading(true);
+
+    const qs = new URLSearchParams({
+      page: String(streakPage),
+      pageSize: String(streakPageSize),
+      projectId: effectiveStreakProjectId,
+      employeeId: effectiveStreakEmployeeId,
+      departmentId,
+      status: streakStatusFilter,
+    });
+
+    fetch(`/api/reports/streaks?${qs.toString()}`, {
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: PaginatedStreaksResponse | null) => {
+        if (json && !controller.signal.aborted) {
+          setStreakData(json);
+        }
+      })
+      .catch(() => {
+        // Ignore aborts
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setStreakLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [
+    streakPage,
+    streakPageSize,
+    effectiveStreakProjectId,
+    effectiveStreakEmployeeId,
+    departmentId,
     streakStatusFilter,
   ]);
 
-  const streakSummary = useMemo(() => {
-    let activeCount = 0;
-    let loggedTodayCount = 0;
-    let topStreak = 0;
-    for (const r of streakRows) {
-      if (r.metrics.currentStreak > 0) activeCount += 1;
-      if (r.metrics.completedToday) loggedTodayCount += 1;
-      if (r.metrics.currentStreak > topStreak) {
-        topStreak = r.metrics.currentStreak;
-      }
-    }
-    return { activeCount, loggedTodayCount, topStreak };
-  }, [streakRows]);
+  const streakRows = streakData?.items ?? [];
+  const streakPagination = streakData?.pagination ?? {
+    page: streakPage,
+    pageSize: streakPageSize,
+    totalItems: 0,
+    totalPages: 1,
+  };
+  const streakSummary = streakData?.summary ?? {
+    activeCount: 0,
+    loggedTodayCount: 0,
+    topStreak: 0,
+  };
 
   const data = useMemo(() => {
     const now = new Date();
@@ -2128,6 +2114,29 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Employee Filter */}
+            <Select
+              value={effectiveStreakEmployeeId}
+              onValueChange={(val) => {
+                setStreakEmployeeId(val);
+                if (employeeId !== "ALL" && val !== employeeId) {
+                  setEmployeeId(val);
+                }
+              }}
+            >
+              <SelectTrigger className="h-8 w-[180px] text-xs">
+                <SelectValue placeholder="All Employees" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Employees</SelectItem>
+                {availableUsers.map((u) => (
+                  <SelectItem key={u.id} value={u.id}>
+                    {u.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
             {/* Project-Basis Streak Filter */}
             <Select
               value={effectiveStreakProjectId}
@@ -2138,7 +2147,7 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
                 }
               }}
             >
-              <SelectTrigger className="h-8 w-[200px] text-xs">
+              <SelectTrigger className="h-8 w-[195px] text-xs">
                 <SelectValue placeholder="All Streaks (Overall)" />
               </SelectTrigger>
               <SelectContent>
@@ -2180,25 +2189,50 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
         </CardHeader>
 
         {/* Compact Summary Strip */}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#EAECF0] bg-[#FAFBFD] px-6 py-2.5 text-xs dark:border-white/[0.07] dark:bg-white/[0.015]">
-          <span className="text-[#737987] dark:text-[#9FA6B5]">
-            Active Streaks:{" "}
-            <strong className="font-semibold tabular-nums text-[#20232B] dark:text-[#F4F6FA]">
-              {streakSummary.activeCount}/{streakRows.length}
-            </strong>
-          </span>
-          <span className="text-[#737987] dark:text-[#9FA6B5]">
-            Logged Today:{" "}
-            <strong className="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-              {streakSummary.loggedTodayCount}
-            </strong>
-          </span>
-          <span className="text-[#737987] dark:text-[#9FA6B5]">
-            Top Current Streak:{" "}
-            <strong className="font-semibold tabular-nums text-[#B55E27] dark:text-[#E8A677]">
-              {streakSummary.topStreak}d
-            </strong>
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-[#EAECF0] bg-[#FAFBFD] px-6 py-2.5 text-xs dark:border-white/[0.07] dark:bg-white/[0.015]">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+            <span className="text-[#737987] dark:text-[#9FA6B5]">
+              Active Streaks:{" "}
+              <strong className="font-semibold tabular-nums text-[#20232B] dark:text-[#F4F6FA]">
+                {streakSummary.activeCount}/{streakRows.length}
+              </strong>
+            </span>
+            <span className="text-[#737987] dark:text-[#9FA6B5]">
+              Logged Today:{" "}
+              <strong className="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                {streakSummary.loggedTodayCount}
+              </strong>
+            </span>
+            <span className="text-[#737987] dark:text-[#9FA6B5]">
+              Top Current Streak:{" "}
+              <strong className="font-semibold tabular-nums text-[#B55E27] dark:text-[#E8A677]">
+                {streakSummary.topStreak}d
+              </strong>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {streakLoading && (
+              <span className="inline-flex items-center gap-1 text-[11px] text-[#737987]">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                Loading…
+              </span>
+            )}
+            <span className="text-[11px] text-[#737987]">Rows:</span>
+            <Select
+              value={String(streakPageSize)}
+              onValueChange={(v) => setStreakPageSize(Number(v))}
+            >
+              <SelectTrigger className="h-7 w-[68px] text-[11px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="10">10</SelectItem>
+                <SelectItem value="20">20</SelectItem>
+                <SelectItem value="50">50</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         <CardContent className="p-0">
@@ -2218,7 +2252,19 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EAECF0] dark:divide-white/[0.06] text-[13px]">
-                {streakRows.length === 0 ? (
+                {streakLoading && streakRows.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={effectiveStreakProjectId === "ALL" ? 7 : 6}
+                      className="py-10 text-center text-xs text-[#737987]"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin text-[#B55E27]" />
+                        Loading employee streaks…
+                      </span>
+                    </td>
+                  </tr>
+                ) : streakRows.length === 0 ? (
                   <tr>
                     <td
                       colSpan={effectiveStreakProjectId === "ALL" ? 7 : 6}
@@ -2245,7 +2291,7 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
                               {row.user.name}
                             </p>
                             <p className="truncate text-[11px] text-[#737987]">
-                              {row.departmentName}
+                              {row.user.departmentName}
                             </p>
                           </div>
                         </div>
@@ -2349,6 +2395,33 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
               </tbody>
             </table>
           </div>
+
+          {streakPagination.totalItems > 0 && (
+            <div className="border-t border-[#EAECF0] px-4 py-3 dark:border-white/[0.07]">
+              {streakPagination.totalPages > 1 ? (
+                <PaginationBar
+                  currentPage={streakPagination.page}
+                  totalItems={streakPagination.totalItems}
+                  pageSize={streakPagination.pageSize}
+                  onPageChange={setStreakPage}
+                  itemLabel="employees"
+                  className="border-0 bg-transparent px-2 py-0"
+                />
+              ) : (
+                <p className="px-2 text-xs text-[#737987]">
+                  Showing{" "}
+                  <strong className="text-[#20232B] dark:text-[#F4F6FA]">
+                    {streakRows.length}
+                  </strong>{" "}
+                  of{" "}
+                  <strong className="text-[#20232B] dark:text-[#F4F6FA]">
+                    {streakPagination.totalItems}
+                  </strong>{" "}
+                  {streakPagination.totalItems === 1 ? "employee" : "employees"}
+                </p>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

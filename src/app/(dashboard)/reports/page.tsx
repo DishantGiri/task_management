@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getAccessibleProjectIds, getCurrentUser } from "@/lib/permissions";
 import { getProjectsList } from "@/lib/queries";
-import { getEmployeesStreaksForReports } from "@/lib/queries/streak";
 import { ReportsClient } from "@/components/dashboard/reports-client";
 
 export default async function ReportsPage() {
@@ -81,11 +80,6 @@ export default async function ReportsPage() {
     ? allDepartments
     : allDepartments.filter((d) => users.some((u) => u.departmentId === d.id));
 
-  const employeeStreaks = await getEmployeesStreaksForReports({
-    userIds: users.map((u) => u.id),
-    projectIds: accessibleProjectIds,
-  });
-
   return (
     <ReportsClient
       dataset={{
@@ -109,7 +103,6 @@ export default async function ReportsPage() {
         })),
         users,
         departments,
-        employeeStreaks,
       }}
     />
   );
