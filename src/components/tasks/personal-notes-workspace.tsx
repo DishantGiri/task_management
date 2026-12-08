@@ -88,6 +88,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PaginationBar } from "@/components/shared/pagination-bar";
+import {
+  NoteSlashMenu,
+  type NoteSlashMenuHandle,
+} from "@/components/tasks/note-slash-menu";
 
 interface ShareableUser {
   id: string;
@@ -670,6 +674,7 @@ export function PersonalNotesWorkspace({
 
   const editorRef = useRef<Editor | null>(null);
   const titleInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const slashMenuRef = useRef<NoteSlashMenuHandle | null>(null);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -680,7 +685,7 @@ export function PersonalNotesWorkspace({
       }),
       Placeholder.configure({
         placeholder:
-          "Start writing your note... Use headings, tables, checklists, code blocks, quotes, or paste Markdown directly.",
+          "Type '/' for commands, or start writing... Use headings, tables, checklists, code blocks, or paste Markdown.",
       }),
       TaskList,
       TaskItem.configure({ nested: true }),
@@ -703,6 +708,9 @@ export function PersonalNotesWorkspace({
       LinkPreviewCard,
     ],
     editorProps: {
+      handleKeyDown: (_view, event) => {
+        return Boolean(slashMenuRef.current?.onKeyDown(event));
+      },
       handlePaste: (_view, event) => {
         const ed = editorRef.current;
         if (!ed) return false;
@@ -2314,6 +2322,13 @@ export function PersonalNotesWorkspace({
 
               <div className="meridian-editor pt-2">
                 <EditorContent editor={editor} />
+                <NoteSlashMenu
+                  ref={slashMenuRef}
+                  editor={editor}
+                  enabled={Boolean(openNote.canEdit)}
+                  onInsertLink={handleSetLink}
+                  onInsertImage={handleInsertImage}
+                />
               </div>
             </div>
           </div>
