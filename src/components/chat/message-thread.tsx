@@ -37,11 +37,14 @@ import { MeetingCard, ScheduleMeetingDialog } from "@/components/chat/meeting-ca
 import { MessageMoreMenu, ReactionPickerButton } from "@/components/chat/message-actions";
 import { PinnedBar } from "@/components/chat/pinned-bar";
 import { FileViewer } from "@/components/chat/file-viewer";
+import { SharedPostCard } from "@/components/chat/shared-post-card";
 import { FileKindIcon, getFileKind } from "@/components/chat/file-kind";
 import {
   PersonAvatar,
   extractMediaTokens,
+  feedPostHref,
   formatBytes,
+  parseSharedPost,
   messagePreview,
   type ChatMediaToken,
   formatDayDivider,
@@ -231,7 +234,8 @@ export function MessageThread({
         !m.deletedAt &&
         !m.pending &&
         m.content.trim() &&
-        !/\[(gif|sticker):/.test(m.content)
+        !/\[(gif|sticker):/.test(m.content) &&
+        !parseSharedPost(m.content)?.share
       ) {
         setEditingId(m.id);
         return true;
@@ -661,6 +665,13 @@ function MessageRow({
   const { text, media } = useMemo(() => extractMediaTokens(m.content), [m.content]);
   const emojiOnly = !deleted && Boolean(text) && isEmojiOnly(text);
   const isMeeting = m.type === "MEETING" && Boolean(m.meeting);
+  const sharedPost = useMemo(
+    () => (deleted || isMeeting ? null : parseSharedPost(m.content)),
+    [deleted, isMeeting, m.content]
+  );
+  // A share renders as the post itself; its note (if any) shows as a bubble below.
+  const isShare = Boolean(sharedPost?.share);
+  const bodyText = isShare ? sharedPost!.note : text;
   const canAct = !deleted && !m.pending && !m.failed;
 
   const bubbleRadius = mine
@@ -732,6 +743,8 @@ function MessageRow({
             <span className="line-clamp-2 text-[#6B7280] dark:text-[#8B919E]">
               {m.replyTo.deletedAt
                 ? "Message deleted"
+                : parseSharedPost(m.replyTo.content)?.share
+                ? "Shared a post"
                 : extractMediaTokens(m.replyTo.content).text || "Attachment"}
             </span>
           </div>
@@ -752,7 +765,18 @@ function MessageRow({
           <MeetingCard meeting={m.meeting!} canManage={canManageMeeting} compact={compact} />
         ) : (
           <>
-            {media.length > 0 && <MediaTokens media={media} pending={m.pending} />}
+            {isShare && (
+              <SharedPostCard
+                postId={sharedPost!.postId}
+                sharer={m.sender}
+                mine={mine}
+                meId={meId}
+                compact={compact}
+                pending={m.pending}
+                onOpenFile={onOpenFile}
+              />
+            )}
+            {!isShare && media.length > 0 && <MediaTokens media={media} pending={m.pending} />}
             {m.attachments.length > 0 && (
               <AttachmentBlock
                 attachments={m.attachments}
@@ -761,8 +785,8 @@ function MessageRow({
                 onOpenFile={onOpenFile}
               />
             )}
-            {text &&
-              (emojiOnly ? (
+            {bodyText &&
+              (emojiOnly && !isShare ? (
                 <div className={cn("px-1 text-[34px] leading-tight", m.pending && "opacity-60")}>
                   {text}
                 </div>
@@ -771,7 +795,7 @@ function MessageRow({
                   className={cn(
                     "whitespace-pre-wrap break-words px-3.5 py-2 text-[13.5px] leading-[1.45]",
                     bubbleRadius,
-                    (media.length > 0 || m.attachments.length > 0) && "mt-1",
+                    (isShare || media.length > 0 || m.attachments.length > 0) && "mt-1",
                     mine
                       ? "bg-[#B55E27] text-white dark:bg-[#E29763] dark:text-[#1A120C]"
                       : "border border-[#ECEEF2] bg-white text-[#20232B] dark:border-white/[0.06] dark:bg-[#1A1C22] dark:text-[#E6E8EE]",
@@ -780,7 +804,7 @@ function MessageRow({
                   )}
                 >
                   <RichMessageText
-                    text={text}
+                    text={bodyText}
                     mine={mine}
                     mentionNames={mentionNames}
                     meName={meName}
@@ -797,6 +821,18 @@ function MessageRow({
                   )}
                 </div>
               ))}
+            {sharedPost && !isShare && (
+              <div className="mt-1 max-w-full">
+                <SharedPostCard
+                  postId={sharedPost.postId}
+                  mine={mine}
+                  meId={meId}
+                  compact={compact}
+                  pending={m.pending}
+                  onOpenFile={onOpenFile}
+                />
+              </div>
+            )}
           </>
         )}
 
@@ -838,14 +874,18 @@ function MessageRow({
           <MessageMoreMenu
             pinned={Boolean(m.pinnedAt)}
             canCopy={Boolean(text) && !isMeeting}
-            canEdit={mine && Boolean(text) && media.length === 0 && !isMeeting}
+            canEdit={mine && Boolean(text) && media.length === 0 && !isMeeting && !isShare}
             canDelete={mine && !isMeeting}
             canMarkUnread={Boolean(onMarkUnread)}
             onPin={onTogglePin}
             onMarkUnread={() => onMarkUnread?.()}
             onCopy={() => {
               navigator.clipboard
-                .writeText(m.content)
+                .writeText(
+                  isShare
+                    ? `${window.location.origin}${feedPostHref(sharedPost!.postId)}`
+                    : m.content
+                )
                 .then(() => toast.success("Copied"))
                 .catch(() => {});
             }}

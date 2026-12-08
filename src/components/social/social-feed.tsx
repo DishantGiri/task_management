@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/ui/avatar";
+import { postShareContent } from "@/components/chat/chat-utils";
 import {
   Dialog,
   DialogContent,
@@ -1077,11 +1078,9 @@ function ShareDialog({
             })
           ).data.id
         : target;
-      const preview = post.content
-        .replace(/@\[([^\]]+)\]\([^)]+\)/g, "@$1")
-        .slice(0, 250);
+      // Chat renders this token as an embedded card of the post itself.
       await requestJson(`/api/chat/conversations/${conversationId}/messages`, {
-        content: `${me.name} shared a post by ${post.author.name}\n${preview}\n\n${url()}`,
+        content: postShareContent(post.id),
       });
       toast.success("Post shared in chat.");
       onClose();

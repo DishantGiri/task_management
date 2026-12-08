@@ -43,6 +43,37 @@ export function extractMediaTokens(content: string): {
   return { text, media };
 }
 
+/** A feed post shared into chat: `[post:<id>]`, optionally followed by a note. */
+const POST_SHARE_RE = /^\[post:([A-Za-z0-9_-]{6,64})\]\s*/;
+/** Older shares were plain text: "<Sharer> shared a post by <Author>", preview, link. */
+const LEGACY_SHARE_RE = /^[^\n]+ shared a post by [^\n]+\n/;
+const FEED_POST_LINK_RE = /https?:\/\/[^\s/]+\/feed\?post=([A-Za-z0-9_-]{6,64})(?![A-Za-z0-9_-])/;
+
+export function postShareContent(postId: string): string {
+  return `[post:${postId}]`;
+}
+
+export function feedPostHref(postId: string): string {
+  return `/feed?post=${encodeURIComponent(postId)}`;
+}
+
+/**
+ * Detects a shared feed post in a chat message. `share` is true for share
+ * messages (new token or the legacy text format), which render as a post card
+ * in place of the text; otherwise a pasted feed link gets a card under the text.
+ */
+export function parseSharedPost(
+  content: string,
+): { postId: string; share: boolean; note: string } | null {
+  const token = content.match(POST_SHARE_RE);
+  if (token) {
+    return { postId: token[1], share: true, note: content.slice(token[0].length).trim() };
+  }
+  const link = content.match(FEED_POST_LINK_RE);
+  if (!link) return null;
+  return { postId: link[1], share: LEGACY_SHARE_RE.test(content), note: "" };
+}
+
 /** One-line preview for lists, toasts and notifications. */
 export function messagePreview(
   msg: Pick<ChatMessageDTO, "content" | "attachments" | "deletedAt"> &
@@ -51,6 +82,11 @@ export function messagePreview(
 ): string {
   if (msg.deletedAt) return "Message deleted";
   if (msg.type === "MEETING") return `📅 ${msg.meeting?.title ?? msg.content}`;
+  const shared = parseSharedPost(msg.content);
+  if (shared?.share) {
+    const label = shared.note ? `Shared a post: ${plainText(shared.note)}` : "Shared a post";
+    return label.length > max ? `${label.slice(0, max - 1)}…` : label;
+  }
   const { text, media } = extractMediaTokens(msg.content);
   let out = plainText(text).replace(/\s+/g, " ");
   if (!out) {
