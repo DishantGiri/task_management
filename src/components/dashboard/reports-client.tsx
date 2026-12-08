@@ -20,10 +20,16 @@ import {
   ChartColumn,
   Download,
   FileText,
+  Flame,
   RotateCcw,
   SlidersHorizontal,
+  Trophy,
   X,
 } from "@/components/icons";
+import type {
+  EmployeeStreakReportItem,
+  StreakMetrics,
+} from "@/lib/queries/streak";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -81,6 +87,7 @@ export interface ReportsDataset {
   projects: ReportProjectRecord[];
   users: ReportUserRecord[];
   departments: ReportDepartmentRecord[];
+  employeeStreaks: EmployeeStreakReportItem[];
 }
 
 type DateRangeFilter = "ALL" | "7D" | "30D" | "90D" | "THIS_MONTH";
@@ -160,6 +167,15 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
   );
   const [workloadMode, setWorkloadMode] = useState<"bars" | "chart">("bars");
   const [hoveredStage, setHoveredStage] = useState<string | null>(null);
+  const [streakProjectId, setStreakProjectId] = useState<string>("ALL");
+  const [streakStatusFilter, setStreakStatusFilter] = useState<
+    "ALL" | "ACTIVE" | "AT_RISK" | "INACTIVE"
+  >("ALL");
+
+  // Effective project filter for Employee Streaks: honors top-level Report Project filter if set,
+  // otherwise uses the dedicated Employee Streaks project filter dropdown.
+  const effectiveStreakProjectId =
+    projectId !== "ALL" ? projectId : streakProjectId;
 
   const dimensionFilterCount = [
     projectId !== "ALL",
@@ -179,6 +195,8 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
     setEmployeeId("ALL");
     setPriority("ALL");
     setStatus("ALL");
+    setStreakProjectId("ALL");
+    setStreakStatusFilter("ALL");
   };
 
   // Narrow employee dropdown when a department is chosen
@@ -202,6 +220,138 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
     }
     return map;
   }, [dataset.departments]);
+
+  const projectByIdMap = useMemo(() => {
+    const map = new Map<string, ReportProjectRecord>();
+    for (const p of dataset.projects) {
+      map.set(p.id, p);
+    }
+    return map;
+  }, [dataset.projects]);
+
+  const streakRows = useMemo(() => {
+    const streakByUser = new Map<string, EmployeeStreakReportItem>();
+    for (const item of dataset.employeeStreaks) {
+      streakByUser.set(item.userId, item);
+    }
+
+    const fallbackLast7 =
+      dataset.employeeStreaks[0]?.overall.last7Days.map((d) => ({
+        ...d,
+        active: false,
+      })) ?? [];
+
+    const emptyMetrics: StreakMetrics = {
+      currentStreak: 0,
+      longestStreak: 0,
+      completedToday: false,
+      completedTodayCount: 0,
+      totalActiveDays: 0,
+      last7Days: fallbackLast7,
+    };
+
+    const scopedUsers = dataset.users.filter((u) => {
+      if (departmentId !== "ALL" && u.departmentId !== departmentId) return false;
+      if (employeeId !== "ALL" && u.id !== employeeId) return false;
+      return true;
+    });
+
+    const rows = scopedUsers.map((u) => {
+      const record = streakByUser.get(u.id);
+      const metrics: StreakMetrics =
+        effectiveStreakProjectId === "ALL"
+          ? record?.overall ?? emptyMetrics
+          : record?.byProject[effectiveStreakProjectId] ?? emptyMetrics;
+
+      const topProjects = record
+        ? Object.entries(record.byProject)
+            .map(([pid, m]) => {
+              const proj = projectByIdMap.get(pid);
+              if (!proj) return null;
+              return {
+                projectId: pid,
+                code: proj.code,
+                name: proj.name,
+                color: proj.color,
+                currentStreak: m.currentStreak,
+                longestStreak: m.longestStreak,
+                totalActiveDays: m.totalActiveDays,
+              };
+            })
+            .filter(
+              (
+                p
+              ): p is {
+                projectId: string;
+                code: string;
+                name: string;
+                color: string;
+                currentStreak: number;
+                longestStreak: number;
+                totalActiveDays: number;
+              } => p !== null
+            )
+            .sort(
+              (a, b) =>
+                b.currentStreak - a.currentStreak ||
+                b.longestStreak - a.longestStreak ||
+                b.totalActiveDays - a.totalActiveDays
+            )
+            .slice(0, 3)
+        : [];
+
+      return {
+        user: u,
+        departmentName: u.departmentId
+          ? departmentNameMap.get(u.departmentId) ?? "—"
+          : "—",
+        metrics,
+        topProjects,
+      };
+    });
+
+    const filtered = rows.filter((row) => {
+      if (streakStatusFilter === "ACTIVE") return row.metrics.currentStreak > 0;
+      if (streakStatusFilter === "AT_RISK") {
+        return row.metrics.currentStreak > 0 && !row.metrics.completedToday;
+      }
+      if (streakStatusFilter === "INACTIVE") {
+        return row.metrics.currentStreak === 0;
+      }
+      return true;
+    });
+
+    return filtered.sort(
+      (a, b) =>
+        b.metrics.currentStreak - a.metrics.currentStreak ||
+        b.metrics.longestStreak - a.metrics.longestStreak ||
+        b.metrics.totalActiveDays - a.metrics.totalActiveDays ||
+        a.user.name.localeCompare(b.user.name)
+    );
+  }, [
+    dataset.employeeStreaks,
+    dataset.users,
+    departmentId,
+    employeeId,
+    effectiveStreakProjectId,
+    projectByIdMap,
+    departmentNameMap,
+    streakStatusFilter,
+  ]);
+
+  const streakSummary = useMemo(() => {
+    let activeCount = 0;
+    let loggedTodayCount = 0;
+    let topStreak = 0;
+    for (const r of streakRows) {
+      if (r.metrics.currentStreak > 0) activeCount += 1;
+      if (r.metrics.completedToday) loggedTodayCount += 1;
+      if (r.metrics.currentStreak > topStreak) {
+        topStreak = r.metrics.currentStreak;
+      }
+    }
+    return { activeCount, loggedTodayCount, topStreak };
+  }, [streakRows]);
 
   const data = useMemo(() => {
     const now = new Date();
@@ -1940,6 +2090,259 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
                           </span>
                         </div>
                       </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Row 4: Employee Streaks (Overall & Project-Basis Filter) */}
+      <Card>
+        <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <Flame className="h-4 w-4 text-[#B55E27] dark:text-[#E29763]" />
+              <CardTitle>Employee Streaks</CardTitle>
+              {effectiveStreakProjectId !== "ALL" && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B55E27]/30 bg-[#FBF2EC] px-2.5 py-0.5 text-[11px] font-medium text-[#9E4F1E] dark:border-[#E29763]/35 dark:bg-[#E29763]/15 dark:text-[#E8A677]">
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{
+                      backgroundColor:
+                        projectByIdMap.get(effectiveStreakProjectId)?.color ??
+                        "#B55E27",
+                    }}
+                  />
+                  {projectByIdMap.get(effectiveStreakProjectId)?.name ??
+                    "Project"}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-[#737987] mt-0.5">
+              Daily work consistency across all employees — filter by project to
+              inspect project-basis streaks
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Project-Basis Streak Filter */}
+            <Select
+              value={effectiveStreakProjectId}
+              onValueChange={(val) => {
+                setStreakProjectId(val);
+                if (projectId !== "ALL" && val !== projectId) {
+                  setProjectId(val);
+                }
+              }}
+            >
+              <SelectTrigger className="h-8 w-[200px] text-xs">
+                <SelectValue placeholder="All Streaks (Overall)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Streaks (Overall)</SelectItem>
+                {dataset.projects.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.code} · {p.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Quick Status Filter */}
+            <div className="inline-flex items-center rounded-full border border-[#EAECF0] bg-[#F7F8FA] p-0.5 text-[11px] dark:border-white/[0.08] dark:bg-white/[0.04]">
+              {(
+                [
+                  { value: "ALL", label: "All" },
+                  { value: "ACTIVE", label: "Active" },
+                  { value: "AT_RISK", label: "Log Today" },
+                  { value: "INACTIVE", label: "0d" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setStreakStatusFilter(opt.value)}
+                  className={cn(
+                    "rounded-full px-2.5 py-1 font-medium transition-colors",
+                    streakStatusFilter === opt.value
+                      ? "bg-white text-[#20232B] shadow-sm dark:bg-[#1E2128] dark:text-white"
+                      : "text-[#737987] hover:text-[#20232B] dark:text-[#9FA6B5] dark:hover:text-white"
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </CardHeader>
+
+        {/* Compact Summary Strip */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#EAECF0] bg-[#FAFBFD] px-6 py-2.5 text-xs dark:border-white/[0.07] dark:bg-white/[0.015]">
+          <span className="text-[#737987] dark:text-[#9FA6B5]">
+            Active Streaks:{" "}
+            <strong className="font-semibold tabular-nums text-[#20232B] dark:text-[#F4F6FA]">
+              {streakSummary.activeCount}/{streakRows.length}
+            </strong>
+          </span>
+          <span className="text-[#737987] dark:text-[#9FA6B5]">
+            Logged Today:{" "}
+            <strong className="font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+              {streakSummary.loggedTodayCount}
+            </strong>
+          </span>
+          <span className="text-[#737987] dark:text-[#9FA6B5]">
+            Top Current Streak:{" "}
+            <strong className="font-semibold tabular-nums text-[#B55E27] dark:text-[#E8A677]">
+              {streakSummary.topStreak}d
+            </strong>
+          </span>
+        </div>
+
+        <CardContent className="p-0">
+          <div className="overflow-x-auto border-t border-[#EAECF0] dark:border-white/[0.08]">
+            <table className="w-full text-left border-collapse min-w-[780px]">
+              <thead>
+                <tr className="border-b border-[#EAECF0] bg-[#F7F8FA]/80 dark:border-white/[0.07] dark:bg-white/[0.02] text-[11px] font-semibold uppercase tracking-wider text-[#737987]">
+                  <th className="py-3 pl-6 pr-3">Employee</th>
+                  <th className="py-3 px-3">Current Streak</th>
+                  <th className="py-3 px-3">Best</th>
+                  <th className="py-3 px-3">Status</th>
+                  <th className="py-3 px-3">Active Days</th>
+                  <th className="py-3 px-3">7-Day Activity</th>
+                  {effectiveStreakProjectId === "ALL" && (
+                    <th className="py-3 pl-3 pr-6">Project Streaks</th>
+                  )}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EAECF0] dark:divide-white/[0.06] text-[13px]">
+                {streakRows.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={effectiveStreakProjectId === "ALL" ? 7 : 6}
+                      className="py-10 text-center text-xs text-[#737987]"
+                    >
+                      No employee streaks match the active filters.
+                    </td>
+                  </tr>
+                ) : (
+                  streakRows.map((row) => (
+                    <tr
+                      key={row.user.id}
+                      className="transition-colors hover:bg-[#F7F8FA]/80 dark:hover:bg-white/[0.025]"
+                    >
+                      <td className="py-3 pl-6 pr-3">
+                        <div className="flex items-center gap-2.5">
+                          <UserAvatar
+                            name={row.user.name}
+                            avatarUrl={row.user.avatarUrl}
+                            size="xs"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-[#20232B] dark:text-[#F4F6FA]">
+                              {row.user.name}
+                            </p>
+                            <p className="truncate text-[11px] text-[#737987]">
+                              {row.departmentName}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="py-3 px-3">
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5 font-semibold tabular-nums",
+                            row.metrics.currentStreak > 0
+                              ? "text-[#B55E27] dark:text-[#E8A677]"
+                              : "text-[#9CA3AF]"
+                          )}
+                        >
+                          <Flame className="h-3.5 w-3.5" />
+                          {row.metrics.currentStreak}d
+                        </span>
+                      </td>
+
+                      <td className="py-3 px-3 text-xs tabular-nums text-[#525866] dark:text-[#A8B0BE]">
+                        <span className="inline-flex items-center gap-1">
+                          <Trophy className="h-3 w-3 text-[#B55E27]/80 dark:text-[#E29763]/80" />
+                          {row.metrics.longestStreak}d
+                        </span>
+                      </td>
+
+                      <td className="py-3 px-3">
+                        {row.metrics.completedToday ? (
+                          <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                            Active today
+                          </span>
+                        ) : row.metrics.currentStreak > 0 ? (
+                          <span className="inline-flex items-center rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                            Log today
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-medium text-[#737987] dark:bg-white/[0.06] dark:text-[#8E95A4]">
+                            Inactive
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="py-3 px-3 text-xs tabular-nums text-[#525866] dark:text-[#A8B0BE]">
+                        {row.metrics.totalActiveDays}d
+                      </td>
+
+                      <td className="py-3 px-3">
+                        <div className="flex items-end gap-1 h-5">
+                          {row.metrics.last7Days.map((day) => (
+                            <div
+                              key={day.date}
+                              title={`${day.date} (${day.label}): ${
+                                day.active ? "Active" : "No activity"
+                              }`}
+                              className={cn(
+                                "w-2 rounded-full transition-all",
+                                day.active
+                                  ? "h-5 bg-gradient-to-t from-[#B55E27] to-[#E29763]"
+                                  : day.isToday
+                                  ? "h-2.5 bg-[#B55E27]/25 dark:bg-[#E29763]/25"
+                                  : "h-1.5 bg-[#E2E8F0] dark:bg-white/[0.10]"
+                              )}
+                            />
+                          ))}
+                        </div>
+                      </td>
+
+                      {effectiveStreakProjectId === "ALL" && (
+                        <td className="py-3 pl-3 pr-6">
+                          {row.topProjects.length === 0 ? (
+                            <span className="text-xs text-[#9CA3AF]">—</span>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {row.topProjects.map((proj) => (
+                                <button
+                                  key={proj.projectId}
+                                  type="button"
+                                  title={`Filter streaks by ${proj.name} (${proj.currentStreak}d current · ${proj.longestStreak}d best)`}
+                                  onClick={() =>
+                                    setStreakProjectId(proj.projectId)
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-2 py-0.5 text-[10.5px] font-medium text-[#525866] transition-colors hover:border-[#B55E27]/40 hover:text-[#20232B] dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#A8B0BE] dark:hover:text-white"
+                                >
+                                  <span
+                                    className="h-1.5 w-1.5 rounded-full"
+                                    style={{ backgroundColor: proj.color }}
+                                  />
+                                  <span className="font-mono">{proj.code}</span>
+                                  <span className="tabular-nums text-[#B55E27] dark:text-[#E8A677]">
+                                    {proj.currentStreak}d
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}
