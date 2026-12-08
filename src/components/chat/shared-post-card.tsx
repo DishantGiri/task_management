@@ -64,23 +64,48 @@ function useSharedPost(id: string): LoadState {
 
 const TOKEN_RE = /(@\[[^\]]+\]\([^)]+\)|https?:\/\/[^\s]+)/g;
 
-function PostBody({ content, meId }: { content: string; meId: string }) {
+function PostBody({
+  content,
+  meId,
+  onOpenPerson,
+}: {
+  content: string;
+  meId: string;
+  onOpenPerson?: (userId: string) => void;
+}) {
   const parts: ReactNode[] = content.split(TOKEN_RE).map((part, i) => {
     const mention = part.match(/^@\[([^\]]+)\]\(([^)]+)\)$/);
     if (mention) {
       const isMe = mention[2] === meId;
+      const className = cn(
+        "rounded-md px-1 py-px font-semibold",
+        isMe
+          ? "bg-[#B55E27] text-white dark:bg-[#E29763] dark:text-[#1A120C]"
+          : "bg-[#FBF2EC] text-[#9E4F1E] dark:bg-[#2A1E17] dark:text-[#F0B489]",
+      );
+      if (isMe || !onOpenPerson)
+        return (
+          <span key={i} className={className}>
+            @{mention[1]}
+          </span>
+        );
       return (
-        <span
+        <button
           key={i}
+          type="button"
+          title={`Message ${mention[1]}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenPerson(mention[2]);
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
           className={cn(
-            "rounded-md px-1 py-px font-semibold",
-            isMe
-              ? "bg-[#B55E27] text-white dark:bg-[#E29763] dark:text-[#1A120C]"
-              : "bg-[#FBF2EC] text-[#9E4F1E] dark:bg-[#2A1E17] dark:text-[#F0B489]",
+            className,
+            "cursor-pointer underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/50",
           )}
         >
           @{mention[1]}
-        </span>
+        </button>
       );
     }
     if (/^https?:\/\//.test(part)) {
@@ -184,6 +209,7 @@ export function SharedPostCard({
   compact,
   pending,
   onOpenFile,
+  onOpenPerson,
 }: {
   postId: string;
   /** Who shared it; omit for a card under a message that only pasted the link. */
@@ -193,6 +219,8 @@ export function SharedPostCard({
   compact: boolean;
   pending?: boolean;
   onOpenFile: (files: ChatAttachmentDTO[], index: number) => void;
+  /** Open a DM with someone (mentions and the author's name). */
+  onOpenPerson?: (userId: string) => void;
 }) {
   const router = useRouter();
   const loaded = useSharedPost(postId);
@@ -272,9 +300,24 @@ export function SharedPostCard({
               className="h-9 w-9"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-semibold text-[#20232B] dark:text-[#F4F6FA]">
-                {loaded.post.author.name}
-              </p>
+              {onOpenPerson && loaded.post.author.id !== meId ? (
+                <button
+                  type="button"
+                  title={`Message ${loaded.post.author.name}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenPerson(loaded.post.author.id);
+                  }}
+                  onKeyDown={(e) => e.stopPropagation()}
+                  className="block max-w-full truncate text-left text-[13px] font-semibold text-[#20232B] underline-offset-2 hover:text-[#B55E27] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/50 dark:text-[#F4F6FA] dark:hover:text-[#E29763]"
+                >
+                  {loaded.post.author.name}
+                </button>
+              ) : (
+                <p className="truncate text-[13px] font-semibold text-[#20232B] dark:text-[#F4F6FA]">
+                  {loaded.post.author.name}
+                </p>
+              )}
               <p
                 className="truncate text-[11.5px] text-[#8B919E]"
                 title={new Date(loaded.post.createdAt).toLocaleString()}
@@ -288,7 +331,7 @@ export function SharedPostCard({
 
           {loaded.post.content.trim() && (
             <div className="px-3.5 pb-3">
-              <PostBody content={loaded.post.content} meId={meId} />
+              <PostBody content={loaded.post.content} meId={meId} onOpenPerson={onOpenPerson} />
             </div>
           )}
 
