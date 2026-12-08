@@ -26,6 +26,7 @@ import {
   X,
 } from "@/components/icons";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useChat } from "@/components/chat/chat-provider";
 import {
@@ -37,11 +38,14 @@ import { MeetingCard, ScheduleMeetingDialog } from "@/components/chat/meeting-ca
 import { MessageMoreMenu, ReactionPickerButton } from "@/components/chat/message-actions";
 import { PinnedBar } from "@/components/chat/pinned-bar";
 import { FileViewer } from "@/components/chat/file-viewer";
+import { SharedPostCard } from "@/components/chat/shared-post-card";
 import { FileKindIcon, getFileKind } from "@/components/chat/file-kind";
 import {
   PersonAvatar,
   extractMediaTokens,
+  feedPostHref,
   formatBytes,
+  parseSharedPost,
   messagePreview,
   type ChatMediaToken,
   formatDayDivider,
@@ -94,7 +98,10 @@ export function MessageThread({
     setMessagePinned,
     markUnreadFrom,
     focusTarget,
+    openDirect,
+    setBubbleConversationId,
   } = useChat();
+  const router = useRouter();
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const conversationId = conversation.id;
@@ -231,7 +238,8 @@ export function MessageThread({
         !m.deletedAt &&
         !m.pending &&
         m.content.trim() &&
-        !/\[(gif|sticker):/.test(m.content)
+        !/\[(gif|sticker):/.test(m.content) &&
+        !parseSharedPost(m.content)?.share
       ) {
         setEditingId(m.id);
         return true;
@@ -254,6 +262,26 @@ export function MessageThread({
     [conversation.members]
   );
   const px = compact ? "px-3" : "px-5 lg:px-8";
+
+  // Clicking a person (an @mention, a shared post's author) opens a DM with them,
+  // in the bubble when we're in it, otherwise on the /chat page.
+  const openPerson = useCallback(
+    async (userId: string) => {
+      if (userId === me.id) return;
+      const dm = await openDirect(userId);
+      if (!dm) return;
+      if (compact) setBubbleConversationId(dm.id);
+      else router.push(`/chat?c=${dm.id}`);
+    },
+    [compact, me.id, openDirect, router, setBubbleConversationId]
+  );
+  const openMention = useCallback(
+    (name: string) => {
+      const member = conversation.members.find((m) => m.user.name === name);
+      if (member) void openPerson(member.userId);
+    },
+    [conversation.members, openPerson]
+  );
 
   return (
     <div
@@ -397,6 +425,8 @@ export function MessageThread({
                       onRetry={() => m.clientId && retryMessage(conversationId, m.clientId)}
                       mentionNames={mentionNames}
                       meName={me.name}
+                      onOpenPerson={openPerson}
+                      onMention={openMention}
                       onOpenFile={(files, index) => setViewer({ files, index })}
                       meId={me.id}
                       highlighted={highlightId === m.id}
@@ -632,7 +662,11 @@ function MessageRow({
   onReact,
   onTogglePin,
   onMarkUnread,
+  onOpenPerson,
+  onMention,
 }: {
+  onOpenPerson: (userId: string) => void;
+  onMention: (name: string) => void;
   meId: string;
   highlighted: boolean;
   canManageMeeting: boolean;
@@ -661,6 +695,13 @@ function MessageRow({
   const { text, media } = useMemo(() => extractMediaTokens(m.content), [m.content]);
   const emojiOnly = !deleted && Boolean(text) && isEmojiOnly(text);
   const isMeeting = m.type === "MEETING" && Boolean(m.meeting);
+  const sharedPost = useMemo(
+    () => (deleted || isMeeting ? null : parseSharedPost(m.content)),
+    [deleted, isMeeting, m.content]
+  );
+  // A share renders as the post itself; its note (if any) shows as a bubble below.
+  const isShare = Boolean(sharedPost?.share);
+  const bodyText = isShare ? sharedPost!.note : text;
   const canAct = !deleted && !m.pending && !m.failed;
 
   const bubbleRadius = mine
@@ -673,7 +714,7 @@ function MessageRow({
       className={cn(
         "group/msg relative -mx-2 flex gap-2.5 rounded-2xl px-2 transition-colors duration-700",
         mine ? "flex-row-reverse" : "flex-row",
-        grouped ? "mt-0.5" : "mt-3",
+        grouped ? "mt-1.5" : "mt-4",
         highlighted && "bg-[#FBF2EC] dark:bg-[#2A1E17]"
       )}
     >
@@ -732,6 +773,8 @@ function MessageRow({
             <span className="line-clamp-2 text-[#6B7280] dark:text-[#8B919E]">
               {m.replyTo.deletedAt
                 ? "Message deleted"
+                : parseSharedPost(m.replyTo.content)?.share
+                ? "Shared a post"
                 : extractMediaTokens(m.replyTo.content).text || "Attachment"}
             </span>
           </div>
@@ -752,7 +795,19 @@ function MessageRow({
           <MeetingCard meeting={m.meeting!} canManage={canManageMeeting} compact={compact} />
         ) : (
           <>
-            {media.length > 0 && <MediaTokens media={media} pending={m.pending} />}
+            {isShare && (
+              <SharedPostCard
+                postId={sharedPost!.postId}
+                sharer={m.sender}
+                mine={mine}
+                meId={meId}
+                compact={compact}
+                pending={m.pending}
+                onOpenFile={onOpenFile}
+                onOpenPerson={onOpenPerson}
+              />
+            )}
+            {!isShare && media.length > 0 && <MediaTokens media={media} pending={m.pending} />}
             {m.attachments.length > 0 && (
               <AttachmentBlock
                 attachments={m.attachments}
@@ -761,8 +816,8 @@ function MessageRow({
                 onOpenFile={onOpenFile}
               />
             )}
-            {text &&
-              (emojiOnly ? (
+            {bodyText &&
+              (emojiOnly && !isShare ? (
                 <div className={cn("px-1 text-[34px] leading-tight", m.pending && "opacity-60")}>
                   {text}
                 </div>
@@ -771,7 +826,7 @@ function MessageRow({
                   className={cn(
                     "whitespace-pre-wrap break-words px-3.5 py-2 text-[13.5px] leading-[1.45]",
                     bubbleRadius,
-                    (media.length > 0 || m.attachments.length > 0) && "mt-1",
+                    (isShare || media.length > 0 || m.attachments.length > 0) && "mt-1.5",
                     mine
                       ? "bg-[#B55E27] text-white dark:bg-[#E29763] dark:text-[#1A120C]"
                       : "border border-[#ECEEF2] bg-white text-[#20232B] dark:border-white/[0.06] dark:bg-[#1A1C22] dark:text-[#E6E8EE]",
@@ -780,10 +835,11 @@ function MessageRow({
                   )}
                 >
                   <RichMessageText
-                    text={text}
+                    text={bodyText}
                     mine={mine}
                     mentionNames={mentionNames}
                     meName={meName}
+                    onMention={onMention}
                   />
                   {m.editedAt && (
                     <span
@@ -797,6 +853,19 @@ function MessageRow({
                   )}
                 </div>
               ))}
+            {sharedPost && !isShare && (
+              <div className="mt-1.5 max-w-full">
+                <SharedPostCard
+                  postId={sharedPost.postId}
+                  mine={mine}
+                  meId={meId}
+                  compact={compact}
+                  pending={m.pending}
+                  onOpenFile={onOpenFile}
+                  onOpenPerson={onOpenPerson}
+                />
+              </div>
+            )}
           </>
         )}
 
@@ -838,14 +907,18 @@ function MessageRow({
           <MessageMoreMenu
             pinned={Boolean(m.pinnedAt)}
             canCopy={Boolean(text) && !isMeeting}
-            canEdit={mine && Boolean(text) && media.length === 0 && !isMeeting}
+            canEdit={mine && Boolean(text) && media.length === 0 && !isMeeting && !isShare}
             canDelete={mine && !isMeeting}
             canMarkUnread={Boolean(onMarkUnread)}
             onPin={onTogglePin}
             onMarkUnread={() => onMarkUnread?.()}
             onCopy={() => {
               navigator.clipboard
-                .writeText(m.content)
+                .writeText(
+                  isShare
+                    ? `${window.location.origin}${feedPostHref(sharedPost!.postId)}`
+                    : m.content
+                )
                 .then(() => toast.success("Copied"))
                 .catch(() => {});
             }}
@@ -1486,7 +1559,7 @@ function AttachmentBlock({
   };
 
   return (
-    <div className={cn("flex flex-col gap-1.5", mine ? "items-end" : "items-start", pending && "opacity-70")}>
+    <div className={cn("flex flex-col gap-2", mine ? "items-end" : "items-start", pending && "opacity-70")}>
       {images.length > 0 &&
         (single ? (
           <button
