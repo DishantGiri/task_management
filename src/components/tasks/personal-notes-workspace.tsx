@@ -2328,7 +2328,7 @@ export function PersonalNotesWorkspace({
           if (!open) setShareModalNote(null);
         }}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Share2 className="h-4 w-4 text-[#B55E27]" />
@@ -2343,16 +2343,16 @@ export function PersonalNotesWorkspace({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3">
+          <div className="space-y-3 min-w-0">
             {/* Search & Department Filter */}
-            <div className="flex flex-col sm:flex-row gap-2">
-              <div className="relative flex-1">
+            <div className="flex flex-col sm:flex-row gap-2 min-w-0">
+              <div className="relative flex-1 min-w-0">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#9CA3AF]" />
                 <input
                   value={shareSearch}
                   onChange={(e) => setShareSearch(e.target.value)}
                   placeholder="Search teammates..."
-                  className="h-8 w-full rounded-full border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#B55E27] focus:outline-none"
+                  className="h-8 w-full min-w-0 rounded-full border border-[#E2E6EE] bg-white pl-8 pr-3 text-xs focus:border-[#B55E27] focus:outline-none"
                 />
               </div>
 
@@ -2360,7 +2360,7 @@ export function PersonalNotesWorkspace({
                 value={shareDeptFilter}
                 onValueChange={setShareDeptFilter}
               >
-                <SelectTrigger className="h-8 w-full sm:w-[165px] text-xs">
+                <SelectTrigger className="h-8 w-full sm:w-[175px] shrink-0 text-xs">
                   <SelectValue placeholder="All Departments" />
                 </SelectTrigger>
                 <SelectContent>
@@ -2383,11 +2383,11 @@ export function PersonalNotesWorkspace({
 
             {/* Bulk Select Bar (Select All by Department or All Employees) */}
             {filteredShareUsers.length > 0 && (
-              <div className="flex items-center justify-between gap-2 rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-3 py-1.5 text-[11px]">
+              <div className="flex items-center justify-between gap-2 min-w-0 rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-3 py-1.5 text-[11px]">
                 <button
                   type="button"
                   onClick={handleToggleSelectFiltered}
-                  className="inline-flex items-center gap-2 font-medium text-[#20232B] hover:text-[#9E4F1E] transition-colors"
+                  className="inline-flex min-w-0 items-center gap-2 font-medium text-[#20232B] hover:text-[#9E4F1E] transition-colors"
                 >
                   <span
                     className={cn(
@@ -2399,7 +2399,7 @@ export function PersonalNotesWorkspace({
                   >
                     {allFilteredSelected && <Check className="h-3 w-3" />}
                   </span>
-                  <span>
+                  <span className="truncate">
                     {allFilteredSelected ? "Deselect" : "Select"}{" "}
                     {shareDeptFilter === "ALL"
                       ? `All Employees (${filteredShareUsers.length})`
@@ -2430,7 +2430,7 @@ export function PersonalNotesWorkspace({
               </div>
             )}
 
-            <div className="max-h-64 overflow-y-auto divide-y divide-[#F1F3F7] rounded-lg border border-[#EAECF0]">
+            <div className="max-h-64 overflow-y-auto overflow-x-hidden divide-y divide-[#F1F3F7] rounded-lg border border-[#EAECF0]">
               {filteredShareUsers.length === 0 ? (
                 <p className="py-6 text-center text-xs text-[#9CA3AF]">
                   No teammates found.
@@ -2444,7 +2444,7 @@ export function PersonalNotesWorkspace({
                   return (
                     <div
                       key={u.id}
-                      className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-[#F7F8FA]"
+                      className="flex items-center justify-between gap-2 min-w-0 px-3 py-2 hover:bg-[#F7F8FA]"
                     >
                       <button
                         type="button"
@@ -2474,7 +2474,7 @@ export function PersonalNotesWorkspace({
                           avatarUrl={u.avatarUrl}
                           size="xs"
                         />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <p className="truncate text-xs font-medium text-[#20232B]">
                             {u.name}
                           </p>
@@ -2498,7 +2498,7 @@ export function PersonalNotesWorkspace({
                             }))
                           }
                         >
-                          <SelectTrigger className="h-7 w-[100px] text-[11px]">
+                          <SelectTrigger className="h-7 w-[108px] shrink-0 text-[11px]">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
