@@ -27,12 +27,14 @@ export default auth((req) => {
     return clearLegacyCookies(NextResponse.next());
   }
 
+  // Public landing page for signed-out visitors; signed-in users go straight to work.
   if (pathname === "/") {
-    return clearLegacyCookies(
-      NextResponse.redirect(
-        new URL(isLoggedIn ? "/dashboard" : "/login", req.nextUrl)
-      )
-    );
+    if (isLoggedIn) {
+      return clearLegacyCookies(
+        NextResponse.redirect(new URL("/dashboard", req.nextUrl))
+      );
+    }
+    return clearLegacyCookies(NextResponse.next());
   }
 
   if (isAuthPage) {
