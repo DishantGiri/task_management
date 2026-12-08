@@ -18,9 +18,14 @@ export default function AuthLayout({
         <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
           <span>
             Powered by{" "}
-            <span className="font-semibold text-[#20232B] dark:text-[#F4F6FA]">
-              Taskgar
-            </span>
+            <a
+              href="https://fishtailinfosolutions.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#20232B] dark:text-[#F4F6FA] hover:text-[#B55E27] transition-colors underline-offset-2 hover:underline"
+            >
+              Fishtail Infosolutions
+            </a>
           </span>
           <span className="text-[#9CA3AF]">·</span>
           <span>
