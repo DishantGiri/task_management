@@ -15,11 +15,15 @@ import {
   CalendarPlus,
   Check,
   Clock,
+  Copy,
+  Download,
+  ExternalLink,
   HelpCircle,
   Loader2,
   Video,
   X,
 } from "@/components/icons";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useChat } from "@/components/chat/chat-provider";
 import { PersonAvatar } from "@/components/chat/chat-utils";
@@ -30,6 +34,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import type { ChatMeetingDTO, ChatMeetingResponse } from "@/lib/chat/types";
 
 /* ------------------------------- helpers --------------------------------- */
@@ -88,6 +97,55 @@ function icsEscape(s: string) {
   return s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/[,;]/g, (c) => `\\${c}`);
 }
 
+function buildGoogleCalendarUrl(m: ChatMeetingDTO) {
+  const start = new Date(m.startsAt);
+  const end = addMinutes(start, m.durationMin);
+  const detailsParts = [m.description, m.link ? `Join meeting: ${m.link}` : ""]
+    .filter(Boolean)
+    .join("\n\n");
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: m.title,
+    dates: `${icsDate(start)}/${icsDate(end)}`,
+  });
+  if (detailsParts) params.set("details", detailsParts);
+  if (m.link) params.set("location", m.link);
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+function buildOutlookCalendarUrl(m: ChatMeetingDTO) {
+  const start = new Date(m.startsAt);
+  const end = addMinutes(start, m.durationMin);
+  const body = [m.description, m.link ? `Join meeting: ${m.link}` : ""]
+    .filter(Boolean)
+    .join("\n\n");
+  const params = new URLSearchParams({
+    path: "/calendar/action/compose",
+    rru: "addevent",
+    subject: m.title,
+    startdt: start.toISOString(),
+    enddt: end.toISOString(),
+  });
+  if (body) params.set("body", body);
+  if (m.link) params.set("location", m.link);
+  return `https://outlook.live.com/calendar/0/deeplink/compose?${params.toString()}`;
+}
+
+function copyMeetingInvite(m: ChatMeetingDTO) {
+  const start = new Date(m.startsAt);
+  const end = addMinutes(start, m.durationMin);
+  const lines = [
+    m.title,
+    `When: ${format(start, "EEE, MMM d, yyyy · h:mm a")} – ${format(end, "h:mm a")}`,
+    m.link ? `Join: ${m.link}` : "",
+    m.description ? `\n${m.description}` : "",
+  ].filter(Boolean);
+  navigator.clipboard
+    .writeText(lines.join("\n"))
+    .then(() => toast.success("Meeting invite copied to clipboard"))
+    .catch(() => toast.error("Could not copy invite"));
+}
+
 function downloadIcs(m: ChatMeetingDTO) {
   const start = new Date(m.startsAt);
   const end = addMinutes(start, m.durationMin);
@@ -95,17 +153,30 @@ function downloadIcs(m: ChatMeetingDTO) {
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//Taskgar//Chat Meeting//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
     "BEGIN:VEVENT",
     `UID:${m.id}@taskgar`,
     `DTSTAMP:${icsDate(new Date())}`,
     `DTSTART:${icsDate(start)}`,
     `DTEND:${icsDate(end)}`,
     `SUMMARY:${icsEscape(m.title)}`,
-    m.description ? `DESCRIPTION:${icsEscape(m.description + (m.link ? `\n\n${m.link}` : ""))}` : m.link ? `DESCRIPTION:${icsEscape(m.link)}` : "",
-    m.link ? `URL:${m.link}` : "",
-    m.remindMinutes > 0
-      ? `BEGIN:VALARM\nTRIGGER:-PT${m.remindMinutes}M\nACTION:DISPLAY\nDESCRIPTION:${icsEscape(m.title)}\nEND:VALARM`
+    m.description
+      ? `DESCRIPTION:${icsEscape(m.description + (m.link ? `\n\n${m.link}` : ""))}`
+      : m.link
+      ? `DESCRIPTION:${icsEscape(m.link)}`
       : "",
+    m.link ? `LOCATION:${icsEscape(m.link)}` : "",
+    m.link ? `URL:${m.link}` : "",
+    ...(m.remindMinutes > 0
+      ? [
+          "BEGIN:VALARM",
+          `TRIGGER:-PT${m.remindMinutes}M`,
+          "ACTION:DISPLAY",
+          `DESCRIPTION:${icsEscape(m.title)}`,
+          "END:VALARM",
+        ]
+      : []),
     "END:VEVENT",
     "END:VCALENDAR",
   ].filter(Boolean);
@@ -184,14 +255,16 @@ export function MeetingCard({
   compact?: boolean;
 }) {
   const { me, rsvpMeeting, cancelMeeting } = useChat();
-  const now = useNow();
+  const now = useNow(10_000);
   const status = meetingStatus(meeting, now);
   const mine = meeting.rsvps.find((r) => r.userId === me.id)?.response ?? null;
   const going = meeting.rsvps.filter((r) => r.response === "GOING");
   const maybe = meeting.rsvps.filter((r) => r.response === "MAYBE").length;
   const [busy, setBusy] = useState<ChatMeetingResponse | "cancel" | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [calMenuOpen, setCalMenuOpen] = useState(false);
   const inactive = status.key === "cancelled" || status.key === "ended";
+  const hasStarted = now >= new Date(meeting.startsAt).getTime();
 
   return (
     <div
@@ -277,16 +350,73 @@ export function MeetingCard({
           {going.length} going{maybe ? ` · ${maybe} maybe` : ""}
         </span>
         <div className="ml-auto flex items-center gap-0.5">
-          <button
-            type="button"
-            onClick={() => downloadIcs(meeting)}
-            title="Add to calendar (.ics)"
-            aria-label="Add to calendar"
-            className="rounded-full p-1.5 text-[#9CA3AF] transition-colors hover:bg-[#F3F4F6] hover:text-[#20232B] dark:hover:bg-white/[0.06] dark:hover:text-white"
-          >
-            <CalendarPlus className="h-3.5 w-3.5" />
-          </button>
-          {canManage && !inactive && (
+          {status.key !== "cancelled" && (
+            <Popover open={calMenuOpen} onOpenChange={setCalMenuOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  title="Add to calendar"
+                  aria-label="Add to calendar"
+                  className="rounded-full p-1.5 text-[#9CA3AF] transition-colors hover:bg-[#F3F4F6] hover:text-[#20232B] dark:hover:bg-white/[0.06] dark:hover:text-white"
+                >
+                  <CalendarPlus className="h-3.5 w-3.5" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                sideOffset={6}
+                className="w-52 p-1.5"
+              >
+                <div className="px-2 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                  Add to Calendar
+                </div>
+                <a
+                  href={buildGoogleCalendarUrl(meeting)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setCalMenuOpen(false)}
+                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-[#20232B] transition-colors hover:bg-[#F5F6F8] dark:text-[#E6E8EE] dark:hover:bg-white/[0.06]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 text-[#B55E27] dark:text-[#E29763]" />
+                  Google Calendar
+                </a>
+                <a
+                  href={buildOutlookCalendarUrl(meeting)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setCalMenuOpen(false)}
+                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-[#20232B] transition-colors hover:bg-[#F5F6F8] dark:text-[#E6E8EE] dark:hover:bg-white/[0.06]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 text-sky-500" />
+                  Outlook Calendar
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    copyMeetingInvite(meeting);
+                    setCalMenuOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-medium text-[#20232B] transition-colors hover:bg-[#F5F6F8] dark:text-[#E6E8EE] dark:hover:bg-white/[0.06]"
+                >
+                  <Copy className="h-3.5 w-3.5 text-[#737987]" />
+                  Copy invite details
+                </button>
+                <div className="my-1 border-t border-[#F0F1F4] dark:border-white/[0.06]" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    downloadIcs(meeting);
+                    setCalMenuOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-medium text-[#525866] transition-colors hover:bg-[#F5F6F8] dark:text-[#9AA1AD] dark:hover:bg-white/[0.06]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download .ics invite
+                </button>
+              </PopoverContent>
+            </Popover>
+          )}
+          {canManage && !inactive && !hasStarted && (
             <button
               type="button"
               onClick={async () => {
