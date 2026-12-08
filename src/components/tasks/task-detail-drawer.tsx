@@ -1863,7 +1863,7 @@ export function TaskDetailDrawer({
                         No subtasks yet. Break down work into smaller trackable steps.
                       </div>
                     ) : (
-                      <div className="divide-y divide-[#EAECF0] rounded-lg border border-[#EAECF0] bg-white">
+                      <div className="divide-y divide-[#EAECF0] overflow-hidden rounded-lg border border-[#EAECF0] bg-white">
                         {task.subtasks
                           .filter((sub) => {
                             if (
@@ -2053,7 +2053,7 @@ export function TaskDetailDrawer({
                       No files attached (max 10MB per file).
                     </div>
                   ) : (
-                    <div className="divide-y divide-[#EAECF0] rounded-lg border border-[#EAECF0] bg-white">
+                    <div className="divide-y divide-[#EAECF0] overflow-hidden rounded-lg border border-[#EAECF0] bg-white">
                       {task.attachments.map((att) => {
                         const isImage =
                           (att.mimeType || "").toLowerCase().startsWith("image/") &&
