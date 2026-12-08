@@ -192,7 +192,7 @@ export function ReminderPicker({
                 onClick={() => applyPreset(oneDayBeforeDue)}
                 className="dm-pill rounded-full border border-[#EAECF0] bg-[#F7F8FA] px-3 py-1.5 text-[11.5px] font-medium text-[#374151] hover:border-[#B55E27]/50 hover:bg-[#FBF2EC] hover:text-[#9E4F1E] transition-all text-center col-span-2"
               >
-                1 day before due ({format(oneDayBeforeDue, "MMM d, 9:00 AM")})
+                1 day before due ({format(oneDayBeforeDue, "MMM d")}, 9:00 AM)
               </button>
             )}
           </div>
