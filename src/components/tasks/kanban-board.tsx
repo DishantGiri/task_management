@@ -263,6 +263,21 @@ function KanbanTaskCard({
         {task.title}
       </p>
 
+      {/* Completed By Accountability Badge */}
+      {task.status === "DONE" && task.completedBy && (
+        <div
+          className="mt-2"
+          title={`Marked Done by ${task.completedBy.name}${
+            task.completedAt ? ` · ${formatCompactDate(task.completedAt)}` : ""
+          }`}
+        >
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/90 bg-emerald-50/90 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-300">
+            <CheckSquare className="h-2.5 w-2.5 shrink-0" />
+            Done by {task.completedBy.name.split(" ")[0]}
+          </span>
+        </div>
+      )}
+
       {/* QA Bypass Audit Flag */}
       {task.qaBypassed && task.status === "DONE" && (
         <div

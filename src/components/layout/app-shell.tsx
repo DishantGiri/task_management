@@ -93,6 +93,7 @@ import { HeaderClock } from "@/components/layout/header-clock";
 import { useChat } from "@/components/chat/chat-provider";
 import { ChatBubble } from "@/components/chat/chat-bubble";
 import { BrandLogo } from "@/components/shared/brand-logo";
+import { NotificationGate } from "@/components/shared/notification-gate";
 
 interface NotificationItem {
   id: string;
@@ -1195,6 +1196,9 @@ export function AppShell({
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#F7F8FA]">
+      {/* Mandatory Popup Notification Gate */}
+      <NotificationGate />
+
       {/* Desktop Sticky / Fixed-Viewport Sidebar */}
       <aside
         className={cn(

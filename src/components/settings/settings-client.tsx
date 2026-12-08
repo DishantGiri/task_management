@@ -210,8 +210,17 @@ export function SettingsClient({
   };
 
   useEffect(() => {
-    setDesktopPerm(getDesktopNotificationPermission());
-    setNotificationsEnabled(isDesktopNotifyEnabled());
+    const syncNotif = () => {
+      setDesktopPerm(getDesktopNotificationPermission());
+      setNotificationsEnabled(isDesktopNotifyEnabled());
+    };
+    syncNotif();
+    window.addEventListener("meridian:notifications-pref-changed", syncNotif);
+    return () =>
+      window.removeEventListener(
+        "meridian:notifications-pref-changed",
+        syncNotif
+      );
   }, []);
 
   const handleToggleNotifications = async (checked: boolean) => {
@@ -230,6 +239,7 @@ export function SettingsClient({
 
     setNotificationsEnabled(checked);
     setDesktopNotifyEnabled(checked);
+    window.dispatchEvent(new CustomEvent("meridian:notifications-pref-changed"));
 
     if (checked) {
       await registerWebPushSubscription();

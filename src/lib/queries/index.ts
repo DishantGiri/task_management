@@ -177,6 +177,7 @@ export async function getTasksList(
         startDate: true,
         dueDate: true,
         completedAt: true,
+        completedBy: { select: { id: true, name: true, avatarUrl: true } },
         qaBypassed: true,
         qaBypassedAt: true,
         qaBypassReason: true,

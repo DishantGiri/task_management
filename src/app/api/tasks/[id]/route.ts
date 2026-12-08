@@ -45,6 +45,9 @@ export async function GET(
       qaBypassedBy: {
         select: { id: true, name: true, avatarUrl: true },
       },
+      completedBy: {
+        select: { id: true, name: true, avatarUrl: true },
+      },
       assignee: {
         select: { id: true, name: true, email: true, avatarUrl: true, designation: true, role: true },
       },

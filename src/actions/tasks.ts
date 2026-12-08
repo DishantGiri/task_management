@@ -187,6 +187,7 @@ export async function createTaskAction(values: unknown) {
           ? new Date()
           : null,
         completedAt: data.status === "DONE" ? new Date() : null,
+        completedById: data.status === "DONE" ? user.id : null,
         assigneeId: data.assigneeId || null,
         creatorId: user.id,
         collaborators: {
@@ -395,6 +396,7 @@ export async function updateTaskAction(values: unknown) {
 
       updateData.status = data.status;
       updateData.completedAt = data.status === "DONE" ? new Date() : null;
+      updateData.completedById = data.status === "DONE" ? user.id : null;
       if (data.status === "DONE") {
         updateData.progress = 100;
         // Audit flag: if a non-QA, non-Admin Project Manager / Manager marks a parent ticket Done without QA verification
@@ -1247,6 +1249,7 @@ export async function resolveQaBypassFlagAction(
         data: {
           status: "IN_REVIEW",
           completedAt: null,
+          completedById: null,
           progress: existing._count.subtasks > 0 ? 90 : 75,
           qaBypassed: false,
           qaBypassedAt: null,

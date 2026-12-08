@@ -1073,6 +1073,33 @@ export function TaskDetailDrawer({
                 </div>
               )}
 
+              {/* Completed By Accountability Strip */}
+              {task.status === "DONE" && task.completedBy && (
+                <div className="border-b border-emerald-200/80 bg-emerald-50/70 dark:border-emerald-500/25 dark:bg-emerald-950/30 px-6 py-2.5 shrink-0">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span className="text-emerald-900 dark:text-emerald-200 truncate">
+                        Marked Done by{" "}
+                        <strong className="font-semibold">
+                          {task.completedBy.name}
+                        </strong>
+                      </span>
+                      <UserAvatar
+                        name={task.completedBy.name}
+                        avatarUrl={task.completedBy.avatarUrl}
+                        size="xs"
+                      />
+                    </div>
+                    {task.completedAt && (
+                      <span className="shrink-0 text-[11px] text-emerald-700/90 dark:text-emerald-300/80">
+                        {formatRelativeTime(task.completedAt)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Sticky Unsaved Changes Banner */}
               {canUpdateStatus && hasUnsavedChanges && (
                 <div className="flex items-center justify-between gap-3 border-b border-[#F2D8C4] bg-[#FBF2EC] px-6 py-2 shrink-0">
