@@ -31,6 +31,18 @@ export function getDiceBearAvatarUrl(
   )}&backgroundColor=${DICEBEAR_BACKGROUNDS}&radius=50`;
 }
 
+export function getDiceBearProjectIconUrl(
+  seed: string,
+  color?: string | null
+): string {
+  const normalizedSeed = seed.trim() || "Project";
+  const hex = (color || "").replace(/^#/, "");
+  const bgParam = /^[0-9a-fA-F]{6}$/.test(hex) ? hex : DICEBEAR_BACKGROUNDS;
+  return `https://api.dicebear.com/9.x/shapes/svg?seed=${encodeURIComponent(
+    normalizedSeed
+  )}&backgroundColor=${bgParam}&radius=50`;
+}
+
 export function isDiceBearAvatarUrl(url?: string | null): boolean {
   if (!url) return false;
   return url.startsWith("https://api.dicebear.com/");

@@ -39,6 +39,7 @@ import {
   setProjectArchiveStatusAction,
 } from "@/actions/projects";
 import { cn, formatRelativeTime, formatShortDate } from "@/lib/utils";
+import { getDiceBearProjectIconUrl } from "@/lib/avatar";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { UserAvatar } from "@/components/ui/avatar";
@@ -261,18 +262,21 @@ export function ProjectWorkspaceClient({
       <div className="rounded-lg border border-[#EAECF0] bg-white p-4 sm:p-5 shadow-subtle overflow-hidden">
         <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
           <div className="flex items-start gap-3 min-w-0 flex-1">
-            <div
-              className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-lg text-xs sm:text-sm font-bold text-white"
+            <img
+              src={getDiceBearProjectIconUrl(
+                `${project.code}-${project.name}`,
+                project.color
+              )}
+              alt={project.name}
+              className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-black/5 dark:ring-white/10"
               style={{ backgroundColor: project.color }}
-            >
-              {project.code.slice(0, 3)}
-            </div>
+            />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <h1 className="text-[18px] sm:text-[22px] font-semibold tracking-tight text-[#20232B] break-words [overflow-wrap:anywhere]">
                   {project.name}
                 </h1>
-                <span className="font-mono text-xs text-[#9CA3AF]">
+                <span className="rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-[#525866] dark:border-white/[0.1] dark:bg-white/[0.05] dark:text-[#A8B0BE]">
                   {project.code}
                 </span>
                 <ProjectStatusBadge status={project.status} />

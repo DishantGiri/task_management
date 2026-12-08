@@ -22,6 +22,7 @@ import {
   setProjectArchiveStatusAction,
 } from "@/actions/projects";
 import { formatShortDate } from "@/lib/utils";
+import { getDiceBearProjectIconUrl } from "@/lib/avatar";
 import { matchesPhoneticQuery } from "@/lib/search/phonetic";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -288,20 +289,28 @@ export function ProjectsListClient({
                 <div className="flex items-start justify-between gap-2">
                   <Link
                     href={`/projects/${project.id}`}
-                    className="flex items-center gap-2.5 min-w-0 flex-1"
+                    className="flex items-center gap-3 min-w-0 flex-1"
                   >
-                    <div
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-xs font-bold text-white"
+                    <img
+                      src={getDiceBearProjectIconUrl(
+                        `${project.code}-${project.name}`,
+                        project.color
+                      )}
+                      alt={project.name}
+                      className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-black/5 dark:ring-white/10"
                       style={{ backgroundColor: project.color }}
-                    >
-                      {project.code.slice(0, 3)}
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="truncate text-[15px] font-semibold text-[#20232B] group-hover:text-[#9E4F1E] transition-colors">
-                        {project.name}
-                      </h3>
-                      <p className="text-[11px] font-mono text-[#9CA3AF]">
-                        {project.code} · Lead: {project.manager.name}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <h3 className="truncate text-[15px] font-semibold text-[#20232B] group-hover:text-[#9E4F1E] transition-colors">
+                          {project.name}
+                        </h3>
+                        <span className="shrink-0 rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-[#525866] dark:border-white/[0.1] dark:bg-white/[0.05] dark:text-[#A8B0BE]">
+                          {project.code}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 truncate text-[11.5px] text-[#737987] dark:text-[#8E95A4]">
+                        Lead: {project.manager.name}
                       </p>
                     </div>
                   </Link>
