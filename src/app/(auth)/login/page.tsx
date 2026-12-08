@@ -6,9 +6,7 @@ import {
   LayeredShieldCheck,
   Loader2,
   Lock,
-  UserCheck,
 } from "@/components/icons";
-import { toast } from "sonner";
 import { googleLoginAction } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +20,6 @@ import {
 function LoginCard() {
   const searchParams = useSearchParams();
   const [loading, setLoading] = useState(false);
-  const [mockLoading, setMockLoading] = useState(false);
   const popupRef = useRef<Window | null>(null);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const authError = searchParams.get("error");
@@ -113,24 +110,6 @@ function LoginCard() {
     }, 450);
   };
 
-  const handleMockEmployeeLogin = async () => {
-    setMockLoading(true);
-    try {
-      const res = await fetch("/api/mock-login", { method: "POST" });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || data?.error) {
-        toast.error(data?.error || "Mock employee login failed.");
-        setMockLoading(false);
-        return;
-      }
-      toast.success("Signed in as Test Employee");
-      window.location.href = data.redirectTo || "/dashboard";
-    } catch {
-      toast.error("Could not reach the server. Please try again.");
-      setMockLoading(false);
-    }
-  };
-
   return (
     <Card className="border-[#EAECF0] shadow-card">
       <CardHeader className="pb-4 text-center">
@@ -180,24 +159,6 @@ function LoginCard() {
           )}
           {loading ? "Waiting for Google sign-in..." : "Continue with Google"}
         </Button>
-
-        {/* Single Test Employee Mock Login */}
-        <div className="pt-3 border-t border-[#EAECF0]">
-          <Button
-            type="button"
-            variant="default"
-            className="w-full h-10 rounded-full gap-2 text-xs font-medium"
-            onClick={handleMockEmployeeLogin}
-            disabled={loading || mockLoading}
-          >
-            {mockLoading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <UserCheck className="h-3.5 w-3.5" />
-            )}
-            {mockLoading ? "Signing in..." : "Mock Login as Test Employee"}
-          </Button>
-        </div>
 
         <div
           data-kubai-trigger
