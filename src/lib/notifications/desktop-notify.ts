@@ -214,6 +214,7 @@ let pokeCtx: AudioContext | null = null;
 let pokeBuffer: AudioBuffer | null = null;
 let pokeBytes: Promise<ArrayBuffer | null> | null = null;
 let pokeSource: AudioBufferSourceNode | null = null;
+let pokeAudioEl: HTMLAudioElement | null = null;
 
 function getAudioContextCtor(): typeof AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -296,22 +297,27 @@ export function preparePokeSound(): () => void {
   };
 }
 
-function playFallbackChime() {
+function playFallbackBuzz() {
   try {
-    const a = new Audio("/notification.mp3");
-    a.volume = 0.8;
-    void a.play().catch(() => {});
+    if (!pokeAudioEl) {
+      pokeAudioEl = new Audio(POKE_SOUND_URL);
+      pokeAudioEl.preload = "auto";
+    }
+    pokeAudioEl.pause();
+    pokeAudioEl.currentTime = 0;
+    pokeAudioEl.volume = 0.9;
+    void pokeAudioEl.play().catch(() => {});
   } catch {
     // ignore
   }
 }
 
-/** Play public/poke.wav. Stops any poke sound that's still playing. */
+/** Play public/vibration_msg.mp3. Stops any buzz sound that's still playing. */
 export async function playPokeSound(): Promise<void> {
   if (typeof window === "undefined") return;
   const Ctor = getAudioContextCtor();
   if (!Ctor) {
-    playFallbackChime();
+    playFallbackBuzz();
     return;
   }
   try {
@@ -320,20 +326,18 @@ export async function playPokeSound(): Promise<void> {
       await pokeCtx.resume().catch(() => {});
     }
     const buffer = await ensurePokeBuffer(pokeCtx);
-    if (!buffer) {
-      playFallbackChime();
-      return;
-    }
-    if (pokeCtx.state !== "running") {
-      console.warn(
-        "[poke] Sound blocked by the browser until you click or press a key on the page."
-      );
+    if (!buffer || pokeCtx.state !== "running") {
+      playFallbackBuzz();
       return;
     }
     try {
       pokeSource?.stop();
     } catch {
       // already stopped
+    }
+    if (pokeAudioEl) {
+      pokeAudioEl.pause();
+      pokeAudioEl.currentTime = 0;
     }
     const src = pokeCtx.createBufferSource();
     const gain = pokeCtx.createGain();
@@ -343,13 +347,21 @@ export async function playPokeSound(): Promise<void> {
     src.start(0);
     pokeSource = src;
   } catch (err) {
-    console.warn("[poke] Could not play sound", err);
-    playFallbackChime();
+    console.warn("[buzz] Could not play sound", err);
+    playFallbackBuzz();
   }
 }
 
-/** Stop the poke sound right away (with a short fade so it doesn't click). */
+/** Stop the buzz sound right away (with a short fade so it doesn't click). */
 export function stopPokeSound(): void {
+  if (pokeAudioEl) {
+    try {
+      pokeAudioEl.pause();
+      pokeAudioEl.currentTime = 0;
+    } catch {
+      // ignore
+    }
+  }
   const src = pokeSource;
   if (!src || !pokeCtx) return;
   pokeSource = null;
