@@ -4,6 +4,7 @@ import { SUPER_ADMIN_EMAIL } from "@/lib/auth/auth.config";
 import { prisma } from "@/lib/prisma";
 import { isQaOrTester } from "@/lib/utils";
 import { emitLiveNotification } from "@/lib/notifications/emitter";
+import { formatPopCultureNotification } from "@/lib/notifications/pop-culture";
 import {
   sendNotificationWebhook,
   sendWebPushToUser,
@@ -391,13 +392,18 @@ export async function createNotification(params: {
   if (params.actorId && params.userId === params.actorId) {
     return null;
   }
+  const formatted = formatPopCultureNotification({
+    type: params.type,
+    title: params.title,
+    message: params.message,
+  });
   const created = await prisma.notification.create({
     data: {
       userId: params.userId,
       actorId: params.actorId ?? null,
       type: params.type,
-      title: params.title,
-      message: params.message,
+      title: formatted.title,
+      message: formatted.message,
       link: params.link ?? null,
       taskId: params.taskId ?? null,
     },
@@ -494,13 +500,20 @@ export async function syncUpcomingDeadlineNotifications(userId: string) {
   if (toCreate.length === 0) return;
 
   await prisma.notification.createMany({
-    data: toCreate.map((task) => ({
-      userId,
-      type: "DEADLINE_APPROACHING",
-      title: `Upcoming deadline: ${task.taskKey}`,
-      message: `"${task.title}" is due soon. Review progress and update its status.`,
-      link: `/tasks?taskId=${task.id}`,
-      taskId: task.id,
-    })),
+    data: toCreate.map((task) => {
+      const formatted = formatPopCultureNotification({
+        type: "DEADLINE_APPROACHING",
+        title: `Upcoming deadline: ${task.taskKey}`,
+        message: `"${task.title}" is due soon. Review progress and update its status.`,
+      });
+      return {
+        userId,
+        type: "DEADLINE_APPROACHING",
+        title: formatted.title,
+        message: formatted.message,
+        link: `/tasks?taskId=${task.id}`,
+        taskId: task.id,
+      };
+    }),
   });
 }
