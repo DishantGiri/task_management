@@ -25,7 +25,10 @@ function Calendar({
       captionLayout={captionLayout}
       startMonth={startMonth}
       endMonth={endMonth}
-      className={cn("p-3 bg-white text-[#20232B] select-none", className)}
+      className={cn(
+        "p-3 bg-transparent text-[#20232B] dark:text-[#F4F6FA] select-none",
+        className
+      )}
       classNames={{
         root: cn("w-fit", defaultClassNames.root),
         months: cn(
@@ -79,23 +82,23 @@ function Calendar({
           defaultClassNames.day
         ),
         day_button: cn(
-          "inline-flex h-8 w-8 items-center justify-center rounded-md text-xs font-normal text-[#20232B] transition-colors hover:bg-[#FBF2EC] hover:text-[#9E4F1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/40 cursor-pointer",
+          "inline-flex h-8 w-8 items-center justify-center rounded-md text-xs font-normal text-[#20232B] dark:text-[#E6E8EE] transition-colors hover:bg-[#FBF2EC] hover:text-[#9E4F1E] dark:hover:bg-[#E29763]/18 dark:hover:text-[#F2B588] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/40 cursor-pointer",
           defaultClassNames.day_button
         ),
-        selected: cn(
-          "[&>button]:bg-[#B55E27] [&>button]:text-white [&>button]:font-semibold [&>button]:hover:bg-[#9E4F1E] [&>button]:hover:text-white",
-          defaultClassNames.selected
-        ),
         today: cn(
-          "[&>button]:bg-[#FBF2EC] [&>button]:text-[#9E4F1E] [&>button]:font-semibold",
+          "[&>button]:bg-[#FBF2EC] [&>button]:text-[#9E4F1E] [&>button]:font-semibold dark:[&>button]:bg-[#E29763]/20 dark:[&>button]:text-[#F2B588] dark:[&>button]:ring-1 dark:[&>button]:ring-[#E29763]/45",
           defaultClassNames.today
         ),
+        selected: cn(
+          "[&>button]:!bg-[#B55E27] [&>button]:!text-white [&>button]:font-semibold [&>button]:hover:!bg-[#9E4F1E] [&>button]:hover:!text-white dark:[&>button]:!bg-[#E29763] dark:[&>button]:!text-[#14110E] dark:[&>button]:hover:!bg-[#EBA77A] dark:[&>button]:hover:!text-[#14110E]",
+          defaultClassNames.selected
+        ),
         outside: cn(
-          "text-[#9CA3AF] opacity-50 [&>button]:text-[#9CA3AF]",
+          "text-[#9CA3AF] opacity-50 [&>button]:text-[#9CA3AF] dark:[&>button]:text-[#6B7280]",
           defaultClassNames.outside
         ),
         disabled: cn(
-          "text-[#CBD5E1] opacity-45 [&>button]:cursor-not-allowed [&>button]:hover:bg-transparent [&>button]:hover:text-[#CBD5E1]",
+          "text-[#CBD5E1] opacity-45 [&>button]:cursor-not-allowed [&>button]:hover:bg-transparent [&>button]:hover:text-[#CBD5E1] dark:text-[#555B68] dark:[&>button]:text-[#555B68]",
           defaultClassNames.disabled
         ),
         hidden: cn("invisible", defaultClassNames.hidden),
