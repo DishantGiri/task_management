@@ -1428,17 +1428,6 @@ const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Compose
           </button>
         </div>
         </div>
-        {!compact && (
-          <p className="mt-1.5 px-3 text-[11px] text-[#A3A9B5] dark:text-[#5D6370]">
-            <kbd className="font-sans font-medium">Enter</kbd> to send ·{" "}
-            <kbd className="font-sans font-medium">Shift + Enter</kbd> for a new line ·{" "}
-            <kbd className="font-sans font-medium">@</kbd> to mention ·{" "}
-            <kbd className="font-sans font-medium">*bold*</kbd>{" "}
-            <kbd className="font-sans font-medium">_italic_</kbd>{" "}
-            <kbd className="font-sans font-medium">`code`</kbd> ·{" "}
-            <kbd className="font-sans font-medium">↑</kbd> to edit your last message
-          </p>
-        )}
       </div>
     </div>
   );
