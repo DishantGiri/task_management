@@ -305,6 +305,7 @@ function playFallbackBuzz() {
     }
     pokeAudioEl.pause();
     pokeAudioEl.currentTime = 0;
+    pokeAudioEl.loop = true;
     pokeAudioEl.volume = 0.9;
     void pokeAudioEl.play().catch(() => {});
   } catch {
@@ -343,6 +344,7 @@ export async function playPokeSound(): Promise<void> {
     const gain = pokeCtx.createGain();
     gain.gain.value = 0.9;
     src.buffer = buffer;
+    src.loop = true;
     src.connect(gain).connect(pokeCtx.destination);
     src.start(0);
     pokeSource = src;

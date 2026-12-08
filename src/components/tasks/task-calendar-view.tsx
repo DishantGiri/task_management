@@ -97,14 +97,18 @@ const DayTile: React.FC<DayTileProps> = ({
         "relative flex items-center justify-center py-1 transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/40",
         day.isCurrentMonth
           ? hasTasks
-            ? "bg-[#FDF8F4] border-[#F2D8C4] hover:border-[#B55E27] hover:bg-[#FBF2EC] cursor-pointer"
+            ? day.allDone
+              ? "bg-emerald-50/80 border-emerald-200/90 hover:border-emerald-500 hover:bg-emerald-50 dark:bg-emerald-950/40 dark:border-emerald-500/35 dark:hover:border-emerald-400/65 dark:hover:bg-emerald-950/65 cursor-pointer"
+              : day.hasOverdue
+              ? "bg-red-50/65 border-red-200 hover:border-red-400 hover:bg-red-50 dark:bg-red-950/35 dark:border-red-500/35 dark:hover:border-red-400/60 dark:hover:bg-red-950/55 cursor-pointer"
+              : "bg-[#FDF8F4] border-[#F2D8C4] hover:border-[#B55E27] hover:bg-[#FBF2EC] dark:bg-[#231914] dark:border-[#E29763]/35 dark:hover:border-[#E29763]/60 dark:hover:bg-[#2D2018] cursor-pointer"
             : "bg-white border-[#EAECF0] hover:bg-[#F7F8FA] hover:border-[#D5D9E2]"
           : "bg-[#FAFBFC] border-[#F1F3F7] opacity-45 cursor-default",
         day.isTodayDate &&
           day.isCurrentMonth &&
-          "border-[#B55E27] bg-[#FBF2EC] ring-1 ring-[#B55E27]/25",
+          "border-[#B55E27] bg-[#FBF2EC] dark:bg-[#2A1E17] dark:border-[#E29763]/65 ring-1 ring-[#B55E27]/25 dark:ring-[#E29763]/30",
         isSelected &&
-          "border-[#B55E27] bg-[#F7E6D8] ring-2 ring-[#B55E27]/30"
+          "border-[#B55E27] bg-[#F7E6D8] dark:bg-[#332319] dark:border-[#E29763] ring-2 ring-[#B55E27]/30 dark:ring-[#E29763]/40"
       )}
       style={{ height: "4.25rem", borderRadius: 16 }}
       onMouseEnter={() => {
@@ -122,7 +126,11 @@ const DayTile: React.FC<DayTileProps> = ({
           <span
             className={cn(
               "text-sm font-semibold",
-              day.isTodayDate ? "text-[#9E4F1E]" : "text-[#20232B]"
+              day.isTodayDate
+                ? "text-[#9E4F1E] dark:text-[#E29763]"
+                : hasTasks && day.allDone
+                ? "text-emerald-800 dark:text-emerald-200"
+                : "text-[#20232B] dark:text-[#ECEEF2]"
             )}
           >
             {day.label}

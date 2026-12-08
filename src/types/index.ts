@@ -83,6 +83,11 @@ export interface TaskListItem {
   startDate: string | null;
   dueDate: string | null;
   completedAt: string | null;
+  completedBy?: {
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+  } | null;
   reminderAt?: string | null;
   qaBypassed?: boolean;
   qaBypassedAt?: string | null;

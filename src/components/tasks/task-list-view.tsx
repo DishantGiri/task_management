@@ -327,6 +327,14 @@ export function TaskListView({
                           <SelectItem value="DONE">Done</SelectItem>
                         </SelectContent>
                       </Select>
+                      {task.status === "DONE" && task.completedBy && (
+                        <p
+                          className="mt-1 text-[10.5px] font-medium text-emerald-700 dark:text-emerald-400 truncate max-w-[140px]"
+                          title={`Marked Done by ${task.completedBy.name}`}
+                        >
+                          Done by {task.completedBy.name}
+                        </p>
+                      )}
                     </td>
 
                     {/* Due Date */}

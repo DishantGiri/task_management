@@ -1286,6 +1286,14 @@ html[data-ui-theme="classic"] {
   --accent-foreground: 244 54% 53%; /* #5148C9 */
   --ring: 244 63% 61%;
   --radius: 0.5rem;
+  --brand-top-start: #818cf8;
+  --brand-top-end: #635bdb;
+  --brand-bot-start: #5148c9;
+  --brand-bot-end: #3730a3;
+  --brand-dark-top-start: #c7d2fe;
+  --brand-dark-top-end: #818cf8;
+  --brand-dark-bot-start: #635bdb;
+  --brand-dark-bot-end: #4338ca;
 }
 
 html[data-ui-theme="classic"].dark {

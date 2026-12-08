@@ -48,12 +48,12 @@ export function BrandLogo({
       >
         <defs>
           <linearGradient id={topLightId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#DD8347" />
-            <stop offset="100%" stopColor="#B55E27" />
+            <stop offset="0%" style={{ stopColor: "var(--brand-top-start, #DD8347)" }} />
+            <stop offset="100%" style={{ stopColor: "var(--brand-top-end, #B55E27)" }} />
           </linearGradient>
           <linearGradient id={botLightId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#964518" />
-            <stop offset="100%" stopColor="#6A2E0E" />
+            <stop offset="0%" style={{ stopColor: "var(--brand-bot-start, #964518)" }} />
+            <stop offset="100%" style={{ stopColor: "var(--brand-bot-end, #6A2E0E)" }} />
           </linearGradient>
         </defs>
         <path
@@ -75,12 +75,12 @@ export function BrandLogo({
       >
         <defs>
           <linearGradient id={topDarkId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#FADEC4" />
-            <stop offset="100%" stopColor="#D47A3E" />
+            <stop offset="0%" style={{ stopColor: "var(--brand-dark-top-start, #FADEC4)" }} />
+            <stop offset="100%" style={{ stopColor: "var(--brand-dark-top-end, #D47A3E)" }} />
           </linearGradient>
           <linearGradient id={botDarkId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#B8612A" />
-            <stop offset="100%" stopColor="#7E3711" />
+            <stop offset="0%" style={{ stopColor: "var(--brand-dark-bot-start, #B8612A)" }} />
+            <stop offset="100%" style={{ stopColor: "var(--brand-dark-bot-end, #7E3711)" }} />
           </linearGradient>
         </defs>
         <path

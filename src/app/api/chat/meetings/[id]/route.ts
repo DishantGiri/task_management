@@ -25,6 +25,7 @@ export async function PATCH(
     select: {
       id: true,
       title: true,
+      startsAt: true,
       createdById: true,
       messageId: true,
       conversationId: true,
@@ -47,6 +48,12 @@ export async function PATCH(
       return NextResponse.json(
         { error: "Only the organizer can cancel this meeting" },
         { status: 403 }
+      );
+    }
+    if (new Date() >= meeting.startsAt) {
+      return NextResponse.json(
+        { error: "This meeting has already started and cannot be cancelled" },
+        { status: 400 }
       );
     }
     if (!meeting.cancelledAt) {

@@ -4,9 +4,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Loader2,
-  UserCheck,
+  Lock,
 } from "@/components/icons";
-import { toast } from "sonner";
 import { googleLoginAction } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,7 +19,6 @@ import {
 function LoginCard() {
   const searchParams = useSearchParams();
   const [loading, setLoading] = useState(false);
-  const [mockLoading, setMockLoading] = useState(false);
   const popupRef = useRef<Window | null>(null);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const authError = searchParams.get("error");
@@ -111,24 +109,6 @@ function LoginCard() {
     }, 450);
   };
 
-  const handleMockEmployeeLogin = async () => {
-    setMockLoading(true);
-    try {
-      const res = await fetch("/api/mock-login", { method: "POST" });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || data?.error) {
-        toast.error(data?.error || "Mock employee login failed.");
-        setMockLoading(false);
-        return;
-      }
-      toast.success("Signed in as Test Employee");
-      window.location.href = data.redirectTo || "/dashboard";
-    } catch {
-      toast.error("Could not reach the server. Please try again.");
-      setMockLoading(false);
-    }
-  };
-
   return (
     <Card className="border-[#EAECF0] shadow-card">
       <CardHeader className="pb-4 text-center">
@@ -179,22 +159,24 @@ function LoginCard() {
           {loading ? "Waiting for Google sign-in..." : "Continue with Google"}
         </Button>
 
-        {/* Single Test Employee Mock Login */}
-        <div className="pt-3 border-t border-[#EAECF0]">
-          <Button
-            type="button"
-            variant="default"
-            className="w-full h-10 rounded-full gap-2 text-xs font-medium"
-            onClick={handleMockEmployeeLogin}
-            disabled={loading || mockLoading}
-          >
-            {mockLoading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <UserCheck className="h-3.5 w-3.5" />
-            )}
-            {mockLoading ? "Signing in..." : "Mock Login as Test Employee"}
-          </Button>
+        <div
+          data-kubai-trigger
+          className="dm-well rounded-xl border border-[#EAECF0] bg-[#F7F8FA] p-3.5 text-[11.5px] text-[#525866] space-y-1.5"
+        >
+          <div className="flex items-center gap-2 font-medium text-[#20232B]">
+            <LayeredShieldCheck size={20} className="h-5 w-5 text-[#B55E27] dark:text-[#E8A677]" />
+            Admin-Controlled Workspace Access
+          </div>
+          <p className="text-[#737987] leading-relaxed">
+            Employees listed in Taskgar HRMS are pre-approved automatically.
+            Other first-time Google sign-ins are placed on hold until an admin
+            approves access.
+          </p>
+        </div>
+
+        <div className="flex items-center justify-center gap-1.5 pt-1 text-[11px] text-[#9CA3AF]">
+          <Lock className="h-3 w-3" />
+          <span>Secured with Google OAuth 2.0</span>
         </div>
       </CardContent>
     </Card>

@@ -147,7 +147,12 @@ export function ReminderPicker({
           </button>
         </PopoverTrigger>
 
-        <PopoverContent align="end" className="w-[304px] p-4 space-y-3.5">
+        <PopoverContent
+          align="end"
+          sideOffset={6}
+          collisionPadding={16}
+          className="w-[304px] max-w-[calc(100vw-2rem)] max-h-[min(480px,var(--radix-popover-content-available-height))] overflow-y-auto p-3.5 space-y-2.5"
+        >
           <div>
             <p className="text-[13px] font-semibold text-[#20232B]">
               Schedule Reminder
@@ -249,7 +254,7 @@ export function ReminderPicker({
               <Button
                 type="button"
                 size="sm"
-                className="h-7 px-3 text-xs"
+                className="h-8 px-3.5 text-xs"
                 disabled={!datePart || !timePart}
                 onClick={applyCustom}
               >
