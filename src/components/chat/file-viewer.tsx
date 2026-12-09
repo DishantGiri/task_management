@@ -202,7 +202,8 @@ function Unsupported({ file, kind }: { file: ChatAttachmentDTO; kind: FileKind }
       <FileKindIcon kind={kind} size="lg" />
       <p className="mt-4 text-[15px] font-semibold">{file.fileName}</p>
       <p className="mt-1 text-[12.5px] text-white/60">
-        {kind.label} · {formatBytes(file.fileSize)}
+        {kind.label}
+        {file.fileSize > 0 ? ` · ${formatBytes(file.fileSize)}` : ""}
       </p>
       <p className="mt-3 text-[13px] text-white/70">
         This file type can&apos;t be previewed here yet. Download it to open on your device.
@@ -355,7 +356,8 @@ export function FileViewer({
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13.5px] font-medium">{file.fileName}</p>
           <p className="text-[11.5px] text-white/55">
-            {kind.label} · {formatBytes(file.fileSize)}
+            {kind.label}
+            {file.fileSize > 0 ? ` · ${formatBytes(file.fileSize)}` : ""}
             {files.length > 1 ? ` · ${index + 1} of ${files.length}` : ""}
           </p>
         </div>
