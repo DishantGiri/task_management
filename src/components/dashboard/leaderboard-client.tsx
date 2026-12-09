@@ -12,7 +12,6 @@ import {
   Search,
   Sparkles,
   Trophy,
-  Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type {
@@ -35,7 +34,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Button } from "@/components/ui/button";
 
 const PERIOD_OPTIONS: { value: LeaderboardPeriod; label: string }[] = [
   { value: "all", label: "All Time" },
@@ -128,17 +126,78 @@ export function LeaderboardClient({
       {/* Page Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <h1 className="text-[24px] font-semibold tracking-tight text-[#20232B] dark:text-[#F4F6FA]">
-              Employee Leaderboard
+              Leaderboard
             </h1>
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#FBF2EC] border border-[#F2D8C4] px-2.5 py-0.5 text-[11px] font-semibold text-[#9E4F1E] dark:bg-[#2A1E17] dark:border-[#E29763]/35 dark:text-[#E29763]">
-              <Zap className="h-3 w-3" />
-              XP Rankings
-            </span>
+            {/* How XP works */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="How XP works"
+                  title="How XP works"
+                  className="grid h-7 w-7 place-items-center rounded-full text-[#9CA3AF] transition-colors hover:bg-[#F3F4F6] hover:text-[#B55E27] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/40 dark:text-[#6B7280] dark:hover:bg-white/[0.06] dark:hover:text-[#E29763]"
+                >
+                  <Info className="h-4 w-4" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                className="w-[320px] rounded-2xl border-[#EAECF0] dark:border-white/[0.09] p-4 space-y-3"
+              >
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-[#B55E27] dark:text-[#E29763]" />
+                  <p className="text-xs font-semibold text-[#20232B] dark:text-[#F4F6FA]">
+                    XP Calculation Rules
+                  </p>
+                </div>
+                <div className="space-y-1.5 text-[11.5px] text-[#525866] dark:text-[#A8B0BE]">
+                  <div className="flex justify-between">
+                    <span>Mayday task completed</span>
+                    <strong className="text-red-600 dark:text-red-400">+100 XP</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Urgent task completed</span>
+                    <strong className="text-[#20232B] dark:text-[#F4F6FA]">+70 XP</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>High priority task completed</span>
+                    <strong className="text-[#20232B] dark:text-[#F4F6FA]">+50 XP</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Medium / Low task completed</span>
+                    <strong className="text-[#20232B] dark:text-[#F4F6FA]">+35 / +20 XP</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Subtask completed</span>
+                    <strong className="text-[#20232B] dark:text-[#F4F6FA]">+15 XP</strong>
+                  </div>
+                  <div className="flex justify-between border-t border-[#EAECF0] dark:border-white/[0.07] pt-1.5">
+                    <span>On-time delivery bonus</span>
+                    <strong className="text-[#16A34A]">+20 XP</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Collaborated task completed</span>
+                    <strong className="text-[#B55E27] dark:text-[#E29763]">+15 XP</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Daily work streak</span>
+                    <strong className="text-[#B55E27] dark:text-[#E29763]">+15 XP / day</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Comments &amp; updates (max 150 XP)</span>
+                    <strong className="text-[#20232B] dark:text-[#F4F6FA]">+5 XP each</strong>
+                  </div>
+                </div>
+                <p className="text-[10.5px] text-[#737987] dark:text-[#8B93A3] border-t border-[#EAECF0] dark:border-white/[0.07] pt-2">
+                  Every <strong>250 XP</strong> advances you to the next Level.
+                </p>
+              </PopoverContent>
+            </Popover>
           </div>
           <p className="text-[13px] text-[#737987] dark:text-[#9CA3AF] mt-0.5">
-            Recognising consistent delivery, on-time execution, teamwork, and daily streaks.
+            XP from finished tasks, on-time delivery and daily streaks.
           </p>
         </div>
 
@@ -176,73 +235,6 @@ export function LeaderboardClient({
               ))}
             </SelectContent>
           </Select>
-
-          {/* How XP Works Popover */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-8 rounded-full gap-1.5 text-xs"
-              >
-                <Info className="h-3.5 w-3.5 text-[#B55E27] dark:text-[#E29763]" />
-                How XP Works
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="end"
-              className="w-[320px] rounded-2xl border-[#EAECF0] dark:border-white/[0.09] p-4 space-y-3"
-            >
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#B55E27] dark:text-[#E29763]" />
-                <p className="text-xs font-semibold text-[#20232B] dark:text-[#F4F6FA]">
-                  XP Calculation Rules
-                </p>
-              </div>
-              <div className="space-y-1.5 text-[11.5px] text-[#525866] dark:text-[#A8B0BE]">
-                <div className="flex justify-between">
-                  <span>Mayday task completed</span>
-                  <strong className="text-red-600 dark:text-red-400">+100 XP</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span>Urgent task completed</span>
-                  <strong className="text-[#20232B] dark:text-[#F4F6FA]">+70 XP</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span>High priority task completed</span>
-                  <strong className="text-[#20232B] dark:text-[#F4F6FA]">+50 XP</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span>Medium / Low task completed</span>
-                  <strong className="text-[#20232B] dark:text-[#F4F6FA]">+35 / +20 XP</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span>Subtask completed</span>
-                  <strong className="text-[#20232B] dark:text-[#F4F6FA]">+15 XP</strong>
-                </div>
-                <div className="flex justify-between border-t border-[#EAECF0] dark:border-white/[0.07] pt-1.5">
-                  <span>On-time delivery bonus</span>
-                  <strong className="text-[#16A34A]">+20 XP</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span>Collaborated task completed</span>
-                  <strong className="text-[#B55E27] dark:text-[#E29763]">+15 XP</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span>Daily work streak</span>
-                  <strong className="text-[#B55E27] dark:text-[#E29763]">+15 XP / day</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span>Comments &amp; updates (max 150 XP)</span>
-                  <strong className="text-[#20232B] dark:text-[#F4F6FA]">+5 XP each</strong>
-                </div>
-              </div>
-              <p className="text-[10.5px] text-[#737987] dark:text-[#8B93A3] border-t border-[#EAECF0] dark:border-white/[0.07] pt-2">
-                Every <strong>250 XP</strong> advances you to the next Level.
-              </p>
-            </PopoverContent>
-          </Popover>
         </div>
       </div>
 
