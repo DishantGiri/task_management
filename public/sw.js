@@ -33,8 +33,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: "/logo-icon.svg",
-      badge: "/logo-icon.svg",
+      icon: "/brand-logo.png",
+      badge: "/favicon.png",
       tag: `taskquay-${payload.id}`,
       renotify: true,
       data: { link: payload.link, id: payload.id },

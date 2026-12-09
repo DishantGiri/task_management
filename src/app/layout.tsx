@@ -19,7 +19,7 @@ const JSON_LD = {
   url: SITE_URL,
   description:
     "Taskquay is a company work management platform to plan projects, organize Agile tasks, track Gantt milestones, manage personal to-dos, and collaborate on rich notes.",
-  logo: `${SITE_URL}/logo-icon.svg`,
+  logo: `${SITE_URL}/brand-logo.png`,
 };
 
 export const viewport: Viewport = {
@@ -76,7 +76,7 @@ export const metadata: Metadata = {
       "Modern company work management platform for projects, Agile tasks, Gantt timelines, personal to-dos, rich notes, and team delivery insights.",
     images: [
       {
-        url: "/logo-icon.svg",
+        url: "/brand-logo.png",
         width: 512,
         height: 512,
         alt: "Taskquay",
@@ -88,12 +88,12 @@ export const metadata: Metadata = {
     title: "Taskquay",
     description:
       "Modern company work management platform for projects, Agile tasks, Gantt timelines, notes, and team delivery insights.",
-    images: ["/logo-icon.svg"],
+    images: ["/brand-logo.png"],
   },
   icons: {
-    icon: "/favicon.svg?v=2",
-    shortcut: "/favicon.svg?v=2",
-    apple: "/logo-icon.svg",
+    icon: "/favicon.png?v=3",
+    shortcut: "/favicon.png?v=3",
+    apple: "/brand-logo.png",
   },
 };
 
