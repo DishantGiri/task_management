@@ -15,6 +15,9 @@ interface AttendancePayload {
   hoursWorked: number;
   isHalfDay: boolean;
   isRemote: boolean;
+  employmentType?: "intern" | "fulltime";
+  shiftTargetHours?: number;
+  shiftCompletedPercent?: number;
   fetchedAt?: number;
 }
 
@@ -146,11 +149,14 @@ export function HrmsAttendanceCard({ className }: { className?: string }) {
   })();
 
   const liveHoursWorked = liveSecondsWorked / 3600;
-  const shiftTargetHours = data?.isHalfDay ? 4 : 8;
-  const shiftProgress = Math.min(
-    100,
-    Math.round((liveHoursWorked / shiftTargetHours) * 100)
-  );
+  const isIntern = data?.employmentType === "intern";
+  const shiftTargetHours =
+    data?.shiftTargetHours ??
+    (isIntern ? (data?.isHalfDay ? 3.5 : 7) : data?.isHalfDay ? 4 : 8);
+  const shiftProgress =
+    shiftTargetHours > 0
+      ? Math.min(100, Math.round((liveHoursWorked / shiftTargetHours) * 100))
+      : 0;
 
   return (
     <div
@@ -235,8 +241,10 @@ export function HrmsAttendanceCard({ className }: { className?: string }) {
               </p>
               <p className="text-[10.5px] tabular-nums text-[#737987]">
                 {data?.clockInTime
-                  ? `${shiftProgress}% of ${shiftTargetHours}h shift`
-                  : "Waiting for clock-in"}
+                  ? `${shiftProgress}% of ${shiftTargetHours}h${
+                      isIntern ? " intern" : ""
+                    } shift`
+                  : `Waiting for clock-in (${shiftTargetHours}h shift)`}
               </p>
             </div>
           </div>

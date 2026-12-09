@@ -10,6 +10,8 @@ export const dynamic = "force-dynamic";
 interface HrmsEmployeeRecord {
   email?: string | null;
   name?: string | null;
+  role?: string | null;
+  employmentType?: string | null;
   clockInTime?: string | null;
   clockOutTime?: string | null;
   attendanceStatus?: string | null;
@@ -70,6 +72,9 @@ export async function GET() {
         hoursWorked: 0,
         isHalfDay: false,
         isRemote: false,
+        employmentType: "fulltime",
+        shiftTargetHours: 8,
+        shiftCompletedPercent: 0,
       });
     }
 
@@ -81,6 +86,18 @@ export async function GET() {
     const hoursWorked =
       typeof rawHours === "number" && Number.isFinite(rawHours) ? rawHours : 0;
 
+    const rawType = (match.employmentType || match.role || "")
+      .trim()
+      .toLowerCase();
+    const isIntern = rawType.includes("intern");
+    const isHalfDay = Boolean(att?.isHalfDay);
+    const fullShiftHours = isIntern ? 7 : 8;
+    const shiftTargetHours = isHalfDay ? fullShiftHours / 2 : fullShiftHours;
+    const shiftCompletedPercent =
+      shiftTargetHours > 0
+        ? Math.min(100, Math.round((hoursWorked / shiftTargetHours) * 100))
+        : 0;
+
     return NextResponse.json({
       found: true,
       date: att?.date ?? json.date ?? null,
@@ -88,8 +105,11 @@ export async function GET() {
       clockOutTime,
       attendanceStatus,
       hoursWorked,
-      isHalfDay: Boolean(att?.isHalfDay),
+      isHalfDay,
       isRemote: Boolean(att?.isRemote),
+      employmentType: isIntern ? "intern" : "fulltime",
+      shiftTargetHours,
+      shiftCompletedPercent,
       fetchedAt: Date.now(),
     });
   } catch {
