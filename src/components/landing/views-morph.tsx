@@ -9,7 +9,11 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion";
-import { Avatar, SectionHeading, useCalm, type PersonKey } from "./shared";
+import type { Priority } from "@prisma/client";
+import { Calendar, CheckCircle2, ChevronDown, Clock, ListTodo, MessageSquare } from "@/components/icons";
+import { PriorityBadge } from "@/components/shared/badges";
+import { UserAvatar } from "@/components/ui/avatar";
+import { PEOPLE, SectionHeading, useCalm, type PersonKey } from "./shared";
 
 type ViewKey = "kanban" | "list" | "calendar" | "timeline";
 type Rect = { x: number; y: number; w: number; h: number };
@@ -38,18 +42,43 @@ const VIEWS: { key: ViewKey; name: string; body: string }[] = [
   },
 ];
 
-// Same stage palette and surfaces as the app's kanban board.
-const STATUS: Record<Status, { label: string; color: string; stage: string }> = {
-  todo: { label: "To Do", color: "#94A3B8", stage: "dm-stage-todo" },
-  doing: { label: "In Progress", color: "#3B82F6", stage: "dm-stage-in-progress" },
-  done: { label: "Done", color: "#10B981", stage: "dm-stage-done" },
+// Same stage palette, icons and surfaces as the app's kanban board.
+const STATUS: Record<
+  Status,
+  { label: string; color: string; stage: string; icon: typeof ListTodo; iconClass: string }
+> = {
+  todo: {
+    label: "To Do",
+    color: "#94A3B8",
+    stage: "dm-stage-todo",
+    icon: ListTodo,
+    iconClass: "bg-slate-500/10 text-slate-500 dark:bg-slate-400/12 dark:text-slate-300",
+  },
+  doing: {
+    label: "In Progress",
+    color: "#3B82F6",
+    stage: "dm-stage-in-progress",
+    icon: Clock,
+    iconClass: "bg-blue-500/10 text-blue-600 dark:bg-blue-400/14 dark:text-blue-400",
+  },
+  done: {
+    label: "Done",
+    color: "#10B981",
+    stage: "dm-stage-done",
+    icon: CheckCircle2,
+    iconClass: "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-400/14 dark:text-emerald-400",
+  },
 };
 
 type Task = {
   id: string;
+  key: string;
   title: string;
   who: PersonKey;
   status: Status;
+  priority: Priority;
+  progress: number;
+  comments: number;
   due: string;
   slot: number; // position inside its kanban column
   cal: [number, number]; // [col, row]
@@ -57,12 +86,12 @@ type Task = {
 };
 
 const TASKS: Task[] = [
-  { id: "t1", title: "Homepage copy", who: "meera", status: "todo", due: "Dec 9", slot: 0, cal: [1, 1], span: [0, 4] },
-  { id: "t2", title: "API rate limits", who: "dev", status: "todo", due: "Dec 12", slot: 1, cal: [4, 1], span: [3, 6] },
-  { id: "t3", title: "Billing page QA", who: "sara", status: "doing", due: "Dec 10", slot: 0, cal: [2, 0], span: [1, 5] },
-  { id: "t4", title: "Launch email", who: "ananya", status: "doing", due: "Dec 15", slot: 1, cal: [0, 2], span: [6, 4] },
-  { id: "t5", title: "Brand refresh", who: "rohan", status: "done", due: "Dec 4", slot: 0, cal: [3, 0], span: [0, 3] },
-  { id: "t6", title: "Google sign-in", who: "dev", status: "done", due: "Dec 18", slot: 1, cal: [3, 2], span: [8, 5] },
+  { id: "t1", key: "WEB-101", title: "Homepage copy", who: "meera", status: "todo", priority: "MEDIUM", progress: 0, comments: 3, due: "Dec 9", slot: 0, cal: [1, 1], span: [0, 4] },
+  { id: "t2", key: "WEB-102", title: "API rate limits", who: "dev", status: "todo", priority: "HIGH", progress: 10, comments: 0, due: "Dec 12", slot: 1, cal: [4, 1], span: [3, 6] },
+  { id: "t3", key: "WEB-103", title: "Billing page QA", who: "sara", status: "doing", priority: "URGENT", progress: 55, comments: 6, due: "Dec 10", slot: 0, cal: [2, 0], span: [1, 5] },
+  { id: "t4", key: "WEB-104", title: "Launch email", who: "ananya", status: "doing", priority: "MEDIUM", progress: 35, comments: 2, due: "Dec 15", slot: 1, cal: [0, 2], span: [6, 4] },
+  { id: "t5", key: "WEB-105", title: "Brand refresh", who: "rohan", status: "done", priority: "LOW", progress: 100, comments: 4, due: "Dec 4", slot: 0, cal: [3, 0], span: [0, 3] },
+  { id: "t6", key: "WEB-106", title: "Google sign-in", who: "dev", status: "done", priority: "HIGH", progress: 100, comments: 1, due: "Dec 18", slot: 1, cal: [3, 2], span: [8, 5] },
 ];
 
 const COL_X: Record<Status, number> = { todo: 2, doing: 35, done: 68 };
@@ -72,63 +101,144 @@ const DAY_W = 96 / 14;
 function rectFor(view: ViewKey, t: Task, i: number): Rect {
   switch (view) {
     case "kanban":
-      return { x: COL_X[t.status], y: 16 + t.slot * 21, w: 30, h: 18 };
+      return { x: COL_X[t.status], y: 13 + t.slot * 30, w: 30, h: 27 };
     case "list":
-      return { x: 2, y: 12 + i * 14.4, w: 96, h: 11.5 };
+      return { x: 2, y: 11 + i * 13.5, w: 96, h: 12.5 };
     case "calendar":
       return { x: 2 + t.cal[0] * CAL_W + 0.6, y: 12 + t.cal[1] * 22 + 9.5, w: CAL_W - 1.2, h: 10.5 };
     case "timeline":
-      return { x: 2 + t.span[0] * DAY_W, y: 14 + i * 14, w: t.span[1] * DAY_W - 0.6, h: 9.5 };
+      return { x: 2 + t.span[0] * DAY_W, y: 14 + i * 13.5, w: t.span[1] * DAY_W - 0.6, h: 8 };
   }
 }
 
+function Who({ who, size = "sm" }: { who: PersonKey; size?: "xs" | "sm" }) {
+  return (
+    <UserAvatar
+      name={PEOPLE[who].name}
+      seed={`landing-${who}`}
+      size={size}
+      className={size === "xs" ? "h-5 w-5" : "h-6 w-6"}
+    />
+  );
+}
+
+function ProgressBar({ value, color }: { value: number; color: string }) {
+  return (
+    <span className="relative block h-1 w-full overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]">
+      <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${value}%`, background: color }} />
+    </span>
+  );
+}
+
+/** One task, drawn the way the app draws it in each view. */
 function TaskChip({ task, view, rect, calm }: { task: Task; view: ViewKey; rect: Rect; calm: boolean }) {
   const s = STATUS[task.status];
-  const compact = view === "calendar" || view === "timeline";
+  const done = task.status === "done";
   return (
     <motion.div
-      className={`${view === "timeline" ? "" : s.stage} absolute flex items-center gap-2 overflow-hidden border px-2 shadow-subtle sm:px-3`}
+      className={`${view === "timeline" ? "bg-white dark:bg-[#1A1C22]" : s.stage} absolute overflow-hidden border shadow-subtle`}
       initial={false}
       animate={{
         left: `${rect.x}%`,
         top: `${rect.y}%`,
         width: `${rect.w}%`,
         height: `${rect.h}%`,
-        borderRadius: view === "timeline" ? 999 : view === "kanban" ? 22 : 14,
+        borderRadius: view === "timeline" ? 999 : view === "kanban" ? 16 : view === "list" ? 12 : 10,
       }}
       transition={calm ? { duration: 0 } : { type: "spring", stiffness: 170, damping: 24, mass: 0.9 }}
-      style={
-        view === "timeline"
-          ? { background: s.color, borderColor: "transparent" }
-          : undefined
-      }
+      style={view === "timeline" ? { borderColor: s.color } : undefined}
     >
-      {view !== "timeline" ? (
-        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color }} />
-      ) : null}
-      <span
-        className="min-w-0 flex-1 truncate font-semibold leading-tight"
-        style={{
-          fontSize: compact ? "0.68rem" : "0.8rem",
-          color: view === "timeline" ? "#fff" : "var(--l-ink)",
-        }}
-      >
-        {task.title}
-      </span>
-      {view === "list" ? (
-        <>
-          <span
-            className="hidden shrink-0 rounded-full px-2 py-0.5 text-[0.68rem] font-semibold sm:inline"
-            style={{ background: "var(--l-copper-soft)", color: "var(--l-copper-ink)" }}
-          >
-            {s.label}
+      {view === "kanban" && (
+        // Same layout as the app's kanban card: key + priority, title, then due, comments and owner.
+        <div className="flex h-full flex-col px-3 pb-2 pt-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: "#B55E27" }} />
+              <span className="truncate font-mono text-[10.5px] font-medium text-[#737987]">{task.key}</span>
+            </span>
+            <span className="hidden shrink-0 sm:inline-flex">
+              <PriorityBadge priority={task.priority} showLabel={false} />
+            </span>
+          </div>
+          <p className="mt-1.5 truncate text-[12.5px] font-medium leading-snug" style={{ color: "var(--l-ink)" }}>
+            {task.title}
+          </p>
+          <div className="mt-auto flex items-center justify-between gap-2 border-t border-black/[0.05] pt-1.5 dark:border-white/[0.06]">
+            <span className="flex min-w-0 items-center gap-2 text-[10.5px] text-[#737987]">
+              <span className="inline-flex items-center gap-1">
+                <Calendar className="h-3 w-3" /> {task.due}
+              </span>
+              {task.comments > 0 && (
+                <span className="hidden items-center gap-0.5 sm:inline-flex">
+                  <MessageSquare className="h-3 w-3" /> {task.comments}
+                </span>
+              )}
+            </span>
+            <Who who={task.who} size="xs" />
+          </div>
+        </div>
+      )}
+
+      {view === "list" && (
+        // Same columns as the app's list view: task, owner, priority, status, due, progress.
+        <div className="flex h-full items-center gap-3 px-3 text-[11.5px]">
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="hidden shrink-0 font-mono text-[10.5px] text-[#737987] xl:inline">{task.key}</span>
+            <span
+              className={`truncate font-medium ${done ? "line-through decoration-[#737987]/70" : ""}`}
+              style={{ color: done ? "var(--l-muted)" : "var(--l-ink)" }}
+            >
+              {task.title}
+            </span>
           </span>
-          <span className="tg-mono hidden w-14 shrink-0 text-right !text-[0.68rem] sm:inline" style={{ color: "var(--l-muted)" }}>
+          <span className="hidden w-[6.6rem] shrink-0 items-center gap-1.5 md:flex">
+            <Who who={task.who} size="xs" />
+            <span className="truncate text-[11px]" style={{ color: "var(--l-ink-2)" }}>
+              {PEOPLE[task.who].name}
+            </span>
+          </span>
+          <span className="hidden w-[4.6rem] shrink-0 sm:block">
+            <PriorityBadge priority={task.priority} />
+          </span>
+          <span className="flex w-[6.2rem] shrink-0 items-center justify-between rounded-md border border-black/[0.08] px-2 py-0.5 text-[11px] dark:border-white/[0.1]" style={{ color: "var(--l-ink-2)" }}>
+            {s.label}
+            <ChevronDown className="h-3 w-3 opacity-60" />
+          </span>
+          <span className="hidden w-12 shrink-0 text-[11px] lg:block" style={{ color: "var(--l-muted)" }}>
             {task.due}
           </span>
+          <span className="hidden w-12 shrink-0 items-center gap-1.5 lg:flex">
+            <ProgressBar value={task.progress} color="#B55E27" />
+          </span>
+        </div>
+      )}
+
+      {view === "calendar" && (
+        <div className="flex h-full items-center gap-1.5 px-1.5">
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: s.color }} />
+          <span className="truncate text-[10.5px] font-medium" style={{ color: "var(--l-ink)" }}>
+            {task.title}
+          </span>
+        </div>
+      )}
+
+      {view === "timeline" && (
+        // The app's timeline bar: status-coloured outline, progress fill, title and %.
+        <>
+          <span
+            className="absolute inset-y-0 left-0 opacity-20"
+            style={{ width: `${Math.max(12, task.progress)}%`, background: s.color }}
+          />
+          <span className="relative flex h-full items-center justify-between gap-1.5 px-2.5">
+            <span className="truncate text-[11px] font-medium" style={{ color: "var(--l-ink)" }}>
+              {task.title}
+            </span>
+            <span className="shrink-0 text-[10px] font-semibold" style={{ color: "var(--l-muted)" }}>
+              {task.progress}%
+            </span>
+          </span>
         </>
-      ) : null}
-      {!compact ? <Avatar who={task.who} size={20} /> : null}
+      )}
     </motion.div>
   );
 }
@@ -140,14 +250,21 @@ function Chrome({ view }: { view: ViewKey }) {
       <>
         {(Object.keys(COL_X) as Status[]).map((st) => (
           <div key={st} className="absolute" style={{ left: `${COL_X[st]}%`, width: "30%", top: "3%" }}>
-            <div className={`${STATUS[st].stage} flex items-center gap-2 rounded-full border px-2.5 py-1.5 shadow-subtle`}>
-              <span className="h-2 w-2 rounded-full" style={{ background: STATUS[st].color }} />
-              <span className="truncate text-[0.78rem] font-semibold">{STATUS[st].label}</span>
+            <div className="flex items-center gap-2 px-1 py-1">
+              {(() => {
+                const Icon = STATUS[st].icon;
+                return (
+                  <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg ${STATUS[st].iconClass}`}>
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                );
+              })()}
+              <span className="truncate text-[0.8rem] font-semibold">{STATUS[st].label}</span>
               <span className="rounded-full bg-black/[0.05] px-1.5 text-[0.68rem] font-medium tabular-nums dark:bg-white/[0.06]" style={muted}>
                 2
               </span>
             </div>
-            <div className="mx-3 mt-2 h-[2px] rounded-full" style={{ background: STATUS[st].color, opacity: 0.6, width: "33%" }} />
+            <div className="mx-1 mt-1.5 h-[2px] rounded-full" style={{ background: STATUS[st].color, opacity: 0.7 }} />
           </div>
         ))}
       </>
@@ -156,9 +273,16 @@ function Chrome({ view }: { view: ViewKey }) {
   if (view === "list") {
     return (
       <>
-        <div className="tg-mono absolute inset-x-[3%] top-[3.5%] flex justify-between !text-[0.68rem] uppercase" style={muted}>
-          <span>Task</span>
-          <span className="hidden sm:inline">Status · Due · Owner</span>
+        <div
+          className="absolute inset-x-[2%] top-[3.5%] flex items-center gap-3 px-3 text-[0.62rem] font-semibold uppercase tracking-[0.06em]"
+          style={muted}
+        >
+          <span className="flex-1">Task</span>
+          <span className="hidden w-[6.6rem] md:block">Assignee</span>
+          <span className="hidden w-[4.6rem] sm:block">Priority</span>
+          <span className="w-[6.2rem]">Status</span>
+          <span className="hidden w-12 lg:block">Due</span>
+          <span className="hidden w-12 lg:block">Progress</span>
         </div>
         <div className="absolute inset-x-[2%] top-[9.5%] h-px" style={{ background: "var(--l-line)" }} />
       </>
