@@ -324,12 +324,26 @@ export function SettingsClient({
   };
 
   const handleUpdateDept = async (id: string) => {
-    if (!editDeptName.trim()) return;
+    const nextName = editDeptName.trim();
+    const nextDesc = editDeptDesc.trim() || null;
+    if (!nextName) return;
+
+    const existing = departments.find((dept) => dept.id === id);
+    if (
+      existing &&
+      existing.name.trim() === nextName &&
+      (existing.description?.trim() || null) === nextDesc
+    ) {
+      toast.info("No changes to save");
+      setEditingDeptId(null);
+      return;
+    }
+
     setSavingDept(true);
     const res = await updateDepartmentAction({
       id,
-      name: editDeptName.trim(),
-      description: editDeptDesc.trim() || null,
+      name: nextName,
+      description: nextDesc,
     });
     setSavingDept(false);
     if (res.error) {
@@ -1096,7 +1110,13 @@ export function SettingsClient({
                                 type="button"
                                 size="sm"
                                 className="h-8 px-2.5"
-                                disabled={savingDept}
+                                disabled={
+                                  savingDept ||
+                                  !editDeptName.trim() ||
+                                  (editDeptName.trim() === d.name.trim() &&
+                                    (editDeptDesc.trim() || null) ===
+                                      (d.description?.trim() || null))
+                                }
                                 onClick={() => handleUpdateDept(d.id)}
                               >
                                 <Check className="h-3.5 w-3.5" />

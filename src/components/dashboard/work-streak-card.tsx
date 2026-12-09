@@ -59,7 +59,7 @@ export function WorkStreakCard({
     <div
       data-kubai-trigger
       className={cn(
-        "dm-card relative flex flex-col justify-between overflow-hidden rounded-[24px] border border-[#EAECF0] bg-white p-6 dark:border-white/[0.08] dark:bg-[#13151A]",
+        "dm-card relative flex flex-col overflow-hidden rounded-[24px] border border-[#EAECF0] bg-white p-6 dark:border-white/[0.08] dark:bg-[#13151A]",
         className
       )}
     >
@@ -171,7 +171,7 @@ export function WorkStreakCard({
       )}
 
       {/* Bottom: Borderless 7-Day Vertical Momentum Bars */}
-      <div className="relative mt-4 pt-4 border-t border-[#EAECF0] dark:border-white/[0.07]">
+      <div className="relative mt-5 flex flex-1 flex-col pt-4 border-t border-[#EAECF0] dark:border-white/[0.07]">
         <div className="mb-3 flex items-center justify-between text-[11.5px]">
           <span className="font-medium text-[#737987] dark:text-[#8E95A4]">
             {activeProject
@@ -183,24 +183,24 @@ export function WorkStreakCard({
           </span>
         </div>
 
-        <div className="grid grid-cols-7 gap-2.5 items-end">
+        <div className="grid flex-1 grid-cols-7 gap-2.5 items-stretch">
           {last7Days.map((day) => (
             <div
               key={day.date}
               title={`${day.date}${
                 day.active ? " — Completed activity" : " — No completed activity"
               }`}
-              className="flex flex-col items-center gap-2"
+              className="flex flex-col items-center gap-2.5"
             >
-              <div className="flex h-11 w-full items-end justify-center">
+              <div className="flex flex-1 min-h-[96px] w-full items-end justify-center">
                 <div
                   className={cn(
-                    "w-full max-w-[26px] rounded-full transition-all duration-300",
+                    "w-full max-w-[28px] rounded-full transition-all duration-300",
                     day.active
-                      ? "h-11 bg-gradient-to-t from-[#B55E27] to-[#E29763] shadow-[0_6px_16px_-6px_rgba(226,151,99,0.55)]"
+                      ? "h-full bg-gradient-to-t from-[#B55E27] to-[#E29763] shadow-[0_8px_20px_-6px_rgba(226,151,99,0.55)]"
                       : day.isToday
-                      ? "h-5 bg-[#B55E27]/25 dark:bg-[#E29763]/25"
-                      : "h-2.5 bg-[#E2E8F0] dark:bg-white/[0.08]"
+                      ? "h-8 bg-[#B55E27]/25 dark:bg-[#E29763]/25"
+                      : "h-3 bg-[#E2E8F0] dark:bg-white/[0.08]"
                   )}
                 />
               </div>
