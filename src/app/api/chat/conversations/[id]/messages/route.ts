@@ -8,6 +8,25 @@ import {
   serializeMessage,
 } from "@/lib/chat/server";
 import { encryptChatContent } from "@/lib/chat/crypto";
+import { getChatOnlineUserIds } from "@/lib/notifications/emitter";
+import { sendWebPushToUser } from "@/lib/notifications/web-push";
+
+/** Short, plain-text line for a push notification about a chat message. */
+function pushPreview(content: string, attachmentCount: number, imageCount: number): string {
+  if (/^\[post:[^\]]+\]/.test(content) || / shared a post by /.test(content)) {
+    return "Shared a post";
+  }
+  const text = content
+    .replace(/\[(gif|sticker):[^\]]+\]/g, (_m, kind: string) => (kind === "gif" ? "GIF" : "Sticker"))
+    .replace(/```[\s\S]*?```/g, "[code]")
+    .replace(/[*_~`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (text) return text.length > 140 ? `${text.slice(0, 137)}…` : text;
+  if (attachmentCount === 0) return "New message";
+  if (imageCount === attachmentCount) return imageCount === 1 ? "📷 Photo" : `📷 ${imageCount} photos`;
+  return attachmentCount === 1 ? "📎 File" : `📎 ${attachmentCount} files`;
+}
 
 export const dynamic = "force-dynamic";
 
@@ -137,7 +156,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   const message = serializeMessage(row);
   const members = await prisma.chatMember.findMany({
     where: { conversationId: id },
-    select: { userId: true },
+    select: { userId: true, isMuted: true },
   });
   emitToMembers(
     members.map((m) => m.userId),
@@ -152,11 +171,11 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   const mentioned = Array.from(new Set(requested)).filter(
     (uid) => uid !== user.id && memberIds.has(uid)
   );
+  const conv = await prisma.chatConversation.findUnique({
+    where: { id },
+    select: { type: true, name: true },
+  });
   if (mentioned.length) {
-    const conv = await prisma.chatConversation.findUnique({
-      where: { id },
-      select: { type: true, name: true },
-    });
     const where = conv?.type === "GROUP" ? ` in ${conv.name ?? "a group"}` : "";
     const stripped = parsed.data.content
       .replace(/\[(gif|sticker):[^\]]+\]/g, (_m, kind: string) =>
@@ -173,6 +192,40 @@ export async function POST(request: NextRequest, { params }: Ctx) {
           type: "MENTION",
           title: `${user.name} mentioned you${where}`,
           message: preview,
+          link: `/chat?c=${id}`,
+        }).catch(() => null)
+      )
+    );
+  }
+
+  // Everyone else gets a browser push, so the message reaches them even with
+  // no Taskquay tab open. Skipped for people with the app open (it alerts them
+  // itself), for muted chats, and for anyone mentioned (they got one above).
+  const online = new Set(getChatOnlineUserIds());
+  const mentionedSet = new Set(mentioned);
+  const pushTargets = members.filter(
+    (m) =>
+      m.userId !== user.id &&
+      !m.isMuted &&
+      !online.has(m.userId) &&
+      !mentionedSet.has(m.userId)
+  );
+  if (pushTargets.length) {
+    const isGroup = conv?.type === "GROUP";
+    const title = isGroup ? `${user.name} in ${conv?.name ?? "a group"}` : user.name;
+    const body = pushPreview(
+      parsed.data.content,
+      message.attachments.length,
+      message.attachments.filter((a) => a.mimeType.startsWith("image/")).length
+    );
+    void Promise.all(
+      pushTargets.map((m) =>
+        sendWebPushToUser({
+          userId: m.userId,
+          // One notification per chat: a newer message replaces the older one.
+          id: `chat-${id}`,
+          title,
+          body,
           link: `/chat?c=${id}`,
         }).catch(() => null)
       )
