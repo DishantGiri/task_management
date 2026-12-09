@@ -52,7 +52,7 @@ function renderCleanReminderEmail(params: {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#FFFFFF;">
       <tr>
         <td align="left" style="padding:36px 24px 40px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;margin:0 auto;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;margin:0;">
             <tr>
               <td style="padding-bottom:24px;">
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
