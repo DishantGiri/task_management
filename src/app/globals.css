@@ -1606,6 +1606,17 @@ html[data-ui-theme="classic"].dark .meridian-editor .ProseMirror a {
   color: #818cf8 !important;
 }
 
+/* Theme-adaptive BrandLogo (Copper Obsidian vs Classic Blue/Indigo) */
+.brand-logo-classic {
+  display: none;
+}
+html[data-ui-theme="classic"] .brand-logo-copper {
+  display: none;
+}
+html[data-ui-theme="classic"] .brand-logo-classic {
+  display: block;
+}
+
 /* Poke: hand wiggle (button) and launcher nudge (recipient) */
 @keyframes poke-wiggle {
   0%, 100% { transform: rotate(0deg); }

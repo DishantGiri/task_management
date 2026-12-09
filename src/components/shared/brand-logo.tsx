@@ -38,7 +38,15 @@ export function BrandLogo({
         alt="Taskquay"
         width={40}
         height={40}
-        className={cn(iconDim, "shrink-0 object-contain")}
+        className={cn("brand-logo-copper", iconDim, "shrink-0 object-contain")}
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/brand-logo-classic.png"
+        alt="Taskquay"
+        width={40}
+        height={40}
+        className={cn("brand-logo-classic", iconDim, "shrink-0 object-contain")}
       />
 
       {variant !== "icon" && (
