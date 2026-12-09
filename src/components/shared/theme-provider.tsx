@@ -61,6 +61,36 @@ function applyResolvedTheme(resolved: "light" | "dark") {
   }
 }
 
+function applyThemeFavicon(uiTheme: UiTheme) {
+  if (typeof document === "undefined") return;
+  const href =
+    uiTheme === "classic"
+      ? "/favicon-classic.png?v=1"
+      : "/favicon.png?v=3";
+  const iconLinks = document.querySelectorAll<HTMLLinkElement>(
+    'link[rel="icon"], link[rel="shortcut icon"]'
+  );
+  if (iconLinks.length > 0) {
+    iconLinks.forEach((link) => {
+      link.type = "image/png";
+      link.href = href;
+    });
+  } else {
+    const link = document.createElement("link");
+    link.rel = "icon";
+    link.type = "image/png";
+    link.href = href;
+    document.head.appendChild(link);
+  }
+  const appleHref =
+    uiTheme === "classic" ? "/brand-logo-classic.png" : "/brand-logo.png";
+  document
+    .querySelectorAll<HTMLLinkElement>('link[rel="apple-touch-icon"]')
+    .forEach((link) => {
+      link.href = appleHref;
+    });
+}
+
 function applyUiTheme(uiTheme: UiTheme) {
   const root = document.documentElement;
   if (uiTheme === "classic") {
@@ -68,6 +98,7 @@ function applyUiTheme(uiTheme: UiTheme) {
   } else {
     delete root.dataset.uiTheme;
   }
+  applyThemeFavicon(uiTheme);
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
