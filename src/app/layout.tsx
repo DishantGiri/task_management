@@ -91,8 +91,8 @@ export const metadata: Metadata = {
     images: ["/logo-icon.svg"],
   },
   icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
+    icon: "/favicon.svg?v=2",
+    shortcut: "/favicon.svg?v=2",
     apple: "/logo-icon.svg",
   },
 };
