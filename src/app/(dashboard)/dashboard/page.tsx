@@ -229,86 +229,88 @@ export default async function DashboardPage() {
         }}
       />
 
-      {/* Row 1: Hero Telemetry Bento — Open-Air Workspace Pulse + Work Streak */}
+      {/* Row 1: Hero Telemetry Bento — Workspace Pulse + HRMS Attendance | Work Streak */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-        {/* Workspace Pulse: one row of numbers + a single progress line */}
-        <div className="dm-card xl:col-span-7 flex flex-col rounded-[24px] border border-[#EAECF0] bg-white p-6 dark:border-white/[0.08] dark:bg-[#13151A]">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-[15px] font-semibold tracking-tight text-[#20232B] dark:text-[#F4F6FA]">
-              Workspace Pulse
-            </h2>
-            <Link
-              href={isEmployee ? "/tasks?scope=mine" : "/tasks"}
-              className="inline-flex items-center gap-1 text-[12px] font-medium text-[#737987] transition-colors hover:text-[#B55E27] dark:text-[#8E95A4] dark:hover:text-[#E8A677]"
-            >
-              View tasks
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <div
-            className={cn(
-              "mt-6 grid grid-cols-2 gap-y-5 sm:divide-x sm:divide-[#EAECF0] dark:sm:divide-white/[0.07]",
-              pulseStats.length >= 5 ? "sm:grid-cols-5" : "sm:grid-cols-4"
-            )}
-          >
-            {pulseStats.map((kpi, idx) => (
+        {/* Left Hero Column: Workspace Pulse + HRMS Attendance */}
+        <div className="xl:col-span-7 flex flex-col gap-5">
+          {/* Workspace Pulse: one row of numbers + a single progress line */}
+          <div className="dm-card flex flex-col rounded-[24px] border border-[#EAECF0] bg-white p-6 dark:border-white/[0.08] dark:bg-[#13151A]">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[15px] font-semibold tracking-tight text-[#20232B] dark:text-[#F4F6FA]">
+                Workspace Pulse
+              </h2>
               <Link
-                key={kpi.label}
-                href={kpi.href}
-                className={cn("group min-w-0", idx > 0 && "sm:pl-5")}
+                href={isEmployee ? "/tasks?scope=mine" : "/tasks"}
+                className="inline-flex items-center gap-1 text-[12px] font-medium text-[#737987] transition-colors hover:text-[#B55E27] dark:text-[#8E95A4] dark:hover:text-[#E8A677]"
               >
-                <div
-                  className={cn(
-                    "text-[28px] font-semibold leading-none tracking-tight tabular-nums transition-colors",
-                    kpi.label === "Overdue" && kpi.value > 0
-                      ? "text-[#DC2626] dark:text-[#F87171]"
-                      : "text-[#20232B] group-hover:text-[#B55E27] dark:text-[#F4F6FA] dark:group-hover:text-[#E8A677]"
-                  )}
-                >
-                  {kpi.value}
-                </div>
-                <div className="mt-2 truncate text-[12px] text-[#737987] dark:text-[#8E95A4]">
-                  {kpi.label}
-                </div>
+                View tasks
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
-            ))}
-          </div>
+            </div>
 
-          <div className="mt-auto pt-6">
-            {totalTasks > 0 ? (
-              <>
-                <div className="mb-2 flex items-baseline justify-between text-[12px]">
-                  <span className="text-[#737987] dark:text-[#8E95A4]">
-                    <span className="font-semibold tabular-nums text-[#20232B] dark:text-[#F4F6FA]">
-                      {data.stats.completedTasks}
-                    </span>{" "}
-                    of {totalTasks} done · {data.stats.pendingTasks} in progress
-                  </span>
-                  <span className="font-semibold tabular-nums text-[#B55E27] dark:text-[#E8A677]">
-                    {completionRate}%
-                  </span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEF0F4] dark:bg-white/[0.06]">
+            <div
+              className={cn(
+                "mt-5 grid grid-cols-2 gap-y-5 sm:divide-x sm:divide-[#EAECF0] dark:sm:divide-white/[0.07]",
+                pulseStats.length >= 5 ? "sm:grid-cols-5" : "sm:grid-cols-4"
+              )}
+            >
+              {pulseStats.map((kpi, idx) => (
+                <Link
+                  key={kpi.label}
+                  href={kpi.href}
+                  className={cn("group min-w-0", idx > 0 && "sm:pl-5")}
+                >
                   <div
-                    className="h-full rounded-full bg-[#B55E27] transition-all duration-500 dark:bg-[#E29763]"
-                    style={{ width: `${Math.min(100, Math.max(0, completionRate))}%` }}
-                  />
-                </div>
-              </>
-            ) : (
-              <p className="text-[12.5px] text-[#737987] dark:text-[#8E95A4]">
-                No tasks yet. Progress shows up here once work is assigned.
-              </p>
-            )}
+                    className={cn(
+                      "text-[28px] font-semibold leading-none tracking-tight tabular-nums transition-colors",
+                      kpi.label === "Overdue" && kpi.value > 0
+                        ? "text-[#DC2626] dark:text-[#F87171]"
+                        : "text-[#20232B] group-hover:text-[#B55E27] dark:text-[#F4F6FA] dark:group-hover:text-[#E8A677]"
+                    )}
+                  >
+                    {kpi.value}
+                  </div>
+                  <div className="mt-2 truncate text-[12px] text-[#737987] dark:text-[#8E95A4]">
+                    {kpi.label}
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            <div className="mt-5 pt-4 border-t border-[#EAECF0] dark:border-white/[0.06]">
+              {totalTasks > 0 ? (
+                <>
+                  <div className="mb-2 flex items-baseline justify-between text-[12px]">
+                    <span className="text-[#737987] dark:text-[#8E95A4]">
+                      <span className="font-semibold tabular-nums text-[#20232B] dark:text-[#F4F6FA]">
+                        {data.stats.completedTasks}
+                      </span>{" "}
+                      of {totalTasks} done · {data.stats.pendingTasks} in progress
+                    </span>
+                    <span className="font-semibold tabular-nums text-[#B55E27] dark:text-[#E8A677]">
+                      {completionRate}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEF0F4] dark:bg-white/[0.06]">
+                    <div
+                      className="h-full rounded-full bg-[#B55E27] transition-all duration-500 dark:bg-[#E29763]"
+                      style={{ width: `${Math.min(100, Math.max(0, completionRate))}%` }}
+                    />
+                  </div>
+                </>
+              ) : (
+                <p className="text-[12.5px] text-[#737987] dark:text-[#8E95A4]">
+                  No tasks yet. Progress shows up here once work is assigned.
+                </p>
+              )}
+            </div>
           </div>
+
+          <HrmsAttendanceCard />
         </div>
 
-        {/* Right Hero Column: HRMS Attendance + Daily Work Streak */}
-        <div className="xl:col-span-5 flex flex-col gap-5">
-          <HrmsAttendanceCard />
-          <WorkStreakCard streak={workStreak} className="flex-1" />
-        </div>
+        {/* Right Hero Column: Daily Work Streak */}
+        <WorkStreakCard streak={workStreak} className="xl:col-span-5 h-full" />
       </div>
 
       {/* Row 2: Primary Interactive Graphs */}
