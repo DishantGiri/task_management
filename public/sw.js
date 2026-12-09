@@ -1,4 +1,4 @@
-/* Taskgar Service Worker — Native Web Push Popout Notifications */
+/* Taskquay Service Worker — Native Web Push Popout Notifications */
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -12,8 +12,8 @@ self.addEventListener("push", (event) => {
   if (!event.data) return;
 
   let payload = {
-    id: "taskgar-notif",
-    title: "Taskgar Notification",
+    id: "taskquay-notif",
+    title: "Taskquay Notification",
     body: "You have a new update.",
     link: "/inbox",
   };
@@ -35,7 +35,7 @@ self.addEventListener("push", (event) => {
       body: payload.body,
       icon: "/logo-icon.svg",
       badge: "/logo-icon.svg",
-      tag: `taskgar-${payload.id}`,
+      tag: `taskquay-${payload.id}`,
       renotify: true,
       data: { link: payload.link, id: payload.id },
     })

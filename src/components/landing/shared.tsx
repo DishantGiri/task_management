@@ -4,7 +4,7 @@ import { useReducedMotion } from "framer-motion";
 
 export const LOGIN_HREF = "/login";
 
-/** Two halves of the Taskgar interlock mark, exported separately so they can move apart. */
+/** Two halves of the Taskquay interlock mark, exported separately so they can move apart. */
 export const MARK_TOP =
   "M9 17C9 11.48 13.48 7 19 7H30C32.21 7 34 8.79 34 11V14C34 16.21 32.21 18 30 18H20V28C20 30.21 18.21 32 16 32H13C10.79 32 9 30.21 9 28V17Z";
 export const MARK_BOTTOM =

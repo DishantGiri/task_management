@@ -152,7 +152,7 @@ function downloadIcs(m: ChatMeetingDTO) {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Taskgar//Chat Meeting//EN",
+    "PRODID:-//Taskquay//Chat Meeting//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 36 36" fill="none">
+  <!-- Taskquay mark alone, cropped tight so it fills the browser tab. No background tile. -->
+  <defs>
+    <linearGradient id="tqFavTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F0A672" />
+      <stop offset="100%" stop-color="#C2672D" />
+    </linearGradient>
+    <linearGradient id="tqFavBot" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#B8612A" />
+      <stop offset="100%" stop-color="#83391A" />
+    </linearGradient>
+  </defs>
+  <path d="M9 17C9 11.48 13.48 7 19 7H30C32.21 7 34 8.79 34 11V14C34 16.21 32.21 18 30 18H20V28C20 30.21 18.21 32 16 32H13C10.79 32 9 30.21 9 28V17Z" fill="url(#tqFavTop)" />
+  <path d="M39 31C39 36.52 34.52 41 29 41H18C15.79 41 14 39.21 14 37V34C14 31.79 15.79 30 18 30H28V20C28 17.79 29.79 16 32 16H35C37.21 16 39 17.79 39 20V31Z" fill="url(#tqFavBot)" />
+</svg>

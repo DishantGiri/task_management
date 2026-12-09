@@ -25,7 +25,7 @@ export function getDiceBearAvatarUrl(
   seed: string,
   style: DiceBearStyle = DEFAULT_DICEBEAR_STYLE
 ): string {
-  const normalizedSeed = seed.trim() || "Taskgar";
+  const normalizedSeed = seed.trim() || "Taskquay";
   return `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(
     normalizedSeed
   )}&backgroundColor=${DICEBEAR_BACKGROUNDS}&radius=50`;

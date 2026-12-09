@@ -4,9 +4,9 @@ import { getAuthenticatedUser } from "@/lib/permissions";
 import { LandingPage } from "@/components/landing/landing-page";
 
 export const metadata: Metadata = {
-  title: { absolute: "Taskgar: projects, tasks and team chat in one workspace" },
+  title: { absolute: "Taskquay: projects, tasks and team chat in one workspace" },
   description:
-    "Taskgar brings your company's projects, tasks and team chat together. Kanban, list, calendar and timeline views, direct messages and groups, meetings with reminders, notes, leaderboards and reports.",
+    "Taskquay brings your company's projects, tasks and team chat together. Kanban, list, calendar and timeline views, direct messages and groups, meetings with reminders, notes, leaderboards and reports.",
   alternates: { canonical: "/" },
 };
 

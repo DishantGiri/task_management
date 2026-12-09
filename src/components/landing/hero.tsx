@@ -67,12 +67,12 @@ function HeroCopy({ lock }: { lock: MotionValue<number> }) {
         </motion.span>
       </h1>
       <p className="tg-lede mt-7">
-        Taskgar keeps your company&apos;s projects, tasks and team conversations in one
+        Taskquay keeps your company&apos;s projects, tasks and team conversations in one
         workspace, so the reason behind every task sits right next to it.
       </p>
       <div className="mt-8 flex flex-wrap items-center gap-3">
         <Link href={LOGIN_HREF} className="tg-btn tg-btn-primary">
-          Sign in to Taskgar
+          Sign in to Taskquay
           <ArrowRight className="h-4 w-4" />
         </Link>
         <a href="#views" className="tg-btn tg-btn-ghost">

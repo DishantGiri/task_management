@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Loader2 } from "@/components/icons";
 import { BrandLogo } from "@/components/shared/brand-logo";
@@ -102,7 +103,13 @@ function LoginCard() {
   return (
     <div className="w-full max-w-[360px]">
       <div className="mb-10 lg:hidden">
-        <BrandLogo variant="full" size="md" />
+        <Link
+          href="/"
+          aria-label="Taskquay home"
+          className="inline-flex rounded-lg transition-opacity hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/50"
+        >
+          <BrandLogo variant="full" size="md" />
+        </Link>
       </div>
 
       <h1 className=" text-[30px] font-semibold leading-[1.15] tracking-[-0.02em] text-[#20232B] dark:text-[#F4F6FA]">
@@ -176,7 +183,13 @@ function SidePanel() {
   return (
     // `dark` here so the logo and anything themed uses its dark styling on this panel.
     <div className="dark relative hidden flex-col justify-between bg-[#111216] px-12 py-10 text-[#F4F6FA] lg:flex xl:px-16">
-      <BrandLogo variant="full" size="md" />
+      <Link
+        href="/"
+        aria-label="Taskquay home"
+        className="inline-flex w-fit rounded-lg transition-opacity hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E29763]/50"
+      >
+        <BrandLogo variant="full" size="md" />
+      </Link>
 
       <div>
         <p className="text-[13px] font-medium text-[#8B919E]">

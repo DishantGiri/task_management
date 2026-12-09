@@ -100,7 +100,7 @@ export function BrandLogo({
             wordmarkClass
           )}
         >
-          Taskgar
+          Taskquay
         </span>
       )}
     </span>

@@ -13,12 +13,12 @@ const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem("meridian-
 const JSON_LD = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  name: "Taskgar",
+  name: "Taskquay",
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
   url: SITE_URL,
   description:
-    "Taskgar is a company work management platform to plan projects, organize Agile tasks, track Gantt milestones, manage personal to-dos, and collaborate on rich notes.",
+    "Taskquay is a company work management platform to plan projects, organize Agile tasks, track Gantt milestones, manage personal to-dos, and collaborate on rich notes.",
   logo: `${SITE_URL}/logo-icon.svg`,
 };
 
@@ -33,15 +33,15 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  applicationName: "Taskgar",
+  applicationName: "Taskquay",
   title: {
-    default: "Taskgar",
-    template: "%s | Taskgar",
+    default: "Taskquay",
+    template: "%s | Taskquay",
   },
   description:
     "Modern company work management platform for projects, Agile tasks, Gantt timelines, personal to-dos, rich notes, teams, and delivery insights.",
   keywords: [
-    "Taskgar",
+    "Taskquay",
     "work management",
     "project management",
     "task tracking",
@@ -50,9 +50,9 @@ export const metadata: Metadata = {
     "team collaboration",
     "notes workspace",
   ],
-  authors: [{ name: "Taskgar" }],
-  creator: "Taskgar",
-  publisher: "Taskgar",
+  authors: [{ name: "Taskquay" }],
+  creator: "Taskquay",
+  publisher: "Taskquay",
   alternates: {
     canonical: "/",
   },
@@ -70,8 +70,8 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: SITE_URL,
-    siteName: "Taskgar",
-    title: "Taskgar",
+    siteName: "Taskquay",
+    title: "Taskquay",
     description:
       "Modern company work management platform for projects, Agile tasks, Gantt timelines, personal to-dos, rich notes, and team delivery insights.",
     images: [
@@ -79,20 +79,20 @@ export const metadata: Metadata = {
         url: "/logo-icon.svg",
         width: 512,
         height: 512,
-        alt: "Taskgar",
+        alt: "Taskquay",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Taskgar",
+    title: "Taskquay",
     description:
       "Modern company work management platform for projects, Agile tasks, Gantt timelines, notes, and team delivery insights.",
     images: ["/logo-icon.svg"],
   },
   icons: {
-    icon: "/logo-icon.svg",
-    shortcut: "/logo-icon.svg",
+    icon: "/favicon.svg",
+    shortcut: "/favicon.svg",
     apple: "/logo-icon.svg",
   },
 };

@@ -312,7 +312,7 @@ function Intro() {
         the work is.
       </h2>
       <p className="tg-lede mt-5">
-        Chat lives inside Taskgar, a click away from every task. Open the full chat page or the
+        Chat lives inside Taskquay, a click away from every task. Open the full chat page or the
         floating bubble from anywhere.
       </p>
     </div>

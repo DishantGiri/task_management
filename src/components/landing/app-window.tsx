@@ -283,7 +283,7 @@ const VIEW_TABS = [
 ];
 
 /**
- * A miniature of the real Taskgar project board, built from the app's own classes.
+ * A miniature of the real Taskquay project board, built from the app's own classes.
  * `progress` (0..1) scrubs WEB-136 from "In Review / QA" to "Done".
  */
 export function AppWindow({ progress }: { progress: MotionValue<number> }) {
@@ -322,7 +322,7 @@ export function AppWindow({ progress }: { progress: MotionValue<number> }) {
     <div
       className="flex h-full w-full overflow-hidden rounded-[1.4rem] border border-[#D5DCE6] bg-[#ECEFF4] text-left shadow-[0_40px_90px_-40px_rgba(15,23,42,0.45)] dark:border-white/[0.08] dark:bg-[#0A0B0E] dark:shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)]"
       role="img"
-      aria-label="Taskgar project board: the task Release notes v2.4 moves from In Review to Done."
+      aria-label="Taskquay project board: the task Release notes v2.4 moves from In Review to Done."
     >
       <Sidebar />
 

@@ -131,7 +131,7 @@ export function Finale() {
           <span className="tg-copper"> into one room.</span>
         </h2>
         <Link href={LOGIN_HREF} className="tg-btn tg-btn-primary !h-14 !px-7 !text-[1.05rem]">
-          Sign in to Taskgar
+          Sign in to Taskquay
           <ArrowRight className="h-5 w-5" />
         </Link>
       </div>
@@ -141,7 +141,7 @@ export function Finale() {
         className="tg-wordmark mt-16 select-none pb-[0.14em] text-center md:mt-24"
         style={calm ? { backgroundPosition: "0% 0%" } : { backgroundPosition: pos, y }}
       >
-        Taskgar
+        Taskquay
       </motion.p>
 
       <footer className="border-t" style={{ borderColor: "var(--l-line)" }}>
@@ -152,7 +152,7 @@ export function Finale() {
             <Link href={LOGIN_HREF} className="tg-link">
               Sign in
             </Link>
-            <span>© {new Date().getFullYear()} Taskgar</span>
+            <span>© {new Date().getFullYear()} Taskquay</span>
           </div>
         </div>
       </footer>

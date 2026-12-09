@@ -50,7 +50,7 @@ export function LandingNav() {
           aria-label="Primary"
           className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-4 px-5 md:px-8"
         >
-          <Link href="/" aria-label="Taskgar home" className="tg-link rounded-lg">
+          <Link href="/" aria-label="Taskquay home" className="tg-link rounded-lg">
             <BrandLogo size="sm" />
           </Link>
   
