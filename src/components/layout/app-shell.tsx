@@ -293,14 +293,31 @@ export function AppShell({
 
   // Smoothly auto-shrink the sidebar when entering full-screen /chat (not popup chat),
   // and restore the user's previous sidebar state when navigating away.
+  // Defer by 2 animation frames so the incoming route finishes its initial mount
+  // before the CSS width transition runs — preventing mid-animation pauses/jank.
   useEffect(() => {
+    let raf1 = 0;
+    let raf2 = 0;
     if (isChatRoute && !wasChatRouteRef.current) {
       preChatCollapsedRef.current = collapsedRef.current;
-      setCollapsed(true);
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          setCollapsed(true);
+        });
+      });
     } else if (!isChatRoute && wasChatRouteRef.current) {
-      setCollapsed(preChatCollapsedRef.current);
+      const target = preChatCollapsedRef.current;
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          setCollapsed(target);
+        });
+      });
     }
     wasChatRouteRef.current = isChatRoute;
+    return () => {
+      if (raf1) cancelAnimationFrame(raf1);
+      if (raf2) cancelAnimationFrame(raf2);
+    };
   }, [isChatRoute]);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
@@ -860,11 +877,13 @@ export function AppShell({
                     data-kubai-trigger={!isClassicTheme ? true : undefined}
                     onClick={() => isMobile && setMobileOpen(false)}
                     className={cn(
-                      "group flex items-center gap-2.5 text-[13px] font-medium transition-all duration-150",
+                      "group flex items-center text-[13px] font-medium transition-[background-color,color,border-color,padding,gap] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
                       isClassicTheme
                         ? "rounded-md px-2.5 py-2"
                         : "rounded-full px-3.5 py-2",
-                      collapsed && !isMobile ? "justify-center px-2" : "",
+                      collapsed && !isMobile
+                        ? "justify-center gap-0 px-2"
+                        : "gap-2.5",
                       isClassicTheme
                         ? isActive
                           ? "bg-[#F0EFFF] text-[#635BDB] dark:bg-[#635BDB]/20 dark:text-[#A5B4FC]"
@@ -897,23 +916,28 @@ export function AppShell({
                         )}
                       />
                     )}
-                    {(!collapsed || isMobile) && (
-                      <>
-                        <span className="flex-1 truncate">{item.label}</span>
-                        {badgeCount > 0 && (
-                          <span
-                            className={cn(
-                              "flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold tabular-nums",
-                              isClassicTheme
-                                ? "bg-[#635BDB] text-white"
-                                : "bg-[#B55E27] dark:bg-[#E29763]/20 dark:border dark:border-[#E29763]/35 dark:text-[#F0B489] text-white",
-                            )}
-                          >
-                            {badgeCount > 99 ? "99+" : badgeCount}
-                          </span>
-                        )}
-                      </>
-                    )}
+                    <span
+                      className={cn(
+                        "flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                        collapsed && !isMobile
+                          ? "max-w-0 opacity-0"
+                          : "flex-1 max-w-[190px] opacity-100",
+                      )}
+                    >
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {badgeCount > 0 && (
+                        <span
+                          className={cn(
+                            "flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold tabular-nums",
+                            isClassicTheme
+                              ? "bg-[#635BDB] text-white"
+                              : "bg-[#B55E27] dark:bg-[#E29763]/20 dark:border dark:border-[#E29763]/35 dark:text-[#F0B489] text-white",
+                          )}
+                        >
+                          {badgeCount > 99 ? "99+" : badgeCount}
+                        </span>
+                      )}
+                    </span>
                   </Link>
                 );
 
@@ -1216,7 +1240,7 @@ export function AppShell({
       {/* Desktop Sticky / Fixed-Viewport Sidebar */}
       <aside
         className={cn(
-          "hidden lg:flex h-screen shrink-0 flex-col border-r border-[#D5DCE6] bg-white shadow-[1px_0_14px_-8px_rgba(15,23,42,0.12)] dark:shadow-none dark:bg-[#0D0E11] dark:border-white/[0.07] transition-[width] duration-300 ease-in-out overflow-hidden z-30",
+          "hidden lg:flex h-screen shrink-0 flex-col border-r border-[#D5DCE6] bg-white shadow-[1px_0_14px_-8px_rgba(15,23,42,0.12)] dark:shadow-none dark:bg-[#0D0E11] dark:border-white/[0.07] transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width] overflow-hidden z-30",
           collapsed ? "w-[68px]" : "w-[264px]",
         )}
       >
