@@ -32,6 +32,7 @@ import {
   Megaphone as LMegaphone,
   Presentation as LPresentation,
   MessagesSquare as LMessagesSquare,
+  Newspaper as LNewspaper,
   NotebookPen as LNotebookPen,
   Search as LSearch,
   Settings as LSettings,
@@ -107,6 +108,10 @@ export const LayeredLock = createLayeredIcon(LLock, "LayeredLock");
 export const LayeredMegaphone = createLayeredIcon(
   LMegaphone,
   "LayeredMegaphone"
+);
+export const LayeredNewspaper = createLayeredIcon(
+  LNewspaper,
+  "LayeredNewspaper"
 );
 export const LayeredNotebookPen = createLayeredIcon(
   LNotebookPen,
