@@ -284,9 +284,24 @@ export function AppShell({
   const router = useRouter();
   const { uiTheme } = useTheme();
   const isClassicTheme = uiTheme === "classic";
-  const [collapsed, setCollapsed] = useState(false);
+  const isChatRoute = pathname === "/chat" || pathname.startsWith("/chat/");
+  const [collapsed, setCollapsed] = useState(isChatRoute);
   const collapsedRef = useRef(collapsed);
   collapsedRef.current = collapsed;
+  const preChatCollapsedRef = useRef(false);
+  const wasChatRouteRef = useRef(isChatRoute);
+
+  // Smoothly auto-shrink the sidebar when entering full-screen /chat (not popup chat),
+  // and restore the user's previous sidebar state when navigating away.
+  useEffect(() => {
+    if (isChatRoute && !wasChatRouteRef.current) {
+      preChatCollapsedRef.current = collapsedRef.current;
+      setCollapsed(true);
+    } else if (!isChatRoute && wasChatRouteRef.current) {
+      setCollapsed(preChatCollapsedRef.current);
+    }
+    wasChatRouteRef.current = isChatRoute;
+  }, [isChatRoute]);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
   const [livePinnedNotes, setLivePinnedNotes] = useState(pinnedNotes);
@@ -584,7 +599,6 @@ export function AppShell({
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const isChatRoute = pathname === "/chat" || pathname.startsWith("/chat/");
   const canCreateTasks = user.role === "ADMIN" || user.role === "MANAGER";
 
   const renderSidebarNav = (isMobile = false) => (
@@ -1202,7 +1216,7 @@ export function AppShell({
       {/* Desktop Sticky / Fixed-Viewport Sidebar */}
       <aside
         className={cn(
-          "hidden lg:flex h-screen shrink-0 flex-col border-r border-[#D5DCE6] bg-white shadow-[1px_0_14px_-8px_rgba(15,23,42,0.12)] dark:shadow-none dark:bg-[#0D0E11] dark:border-white/[0.07] transition-[width] duration-200 z-30",
+          "hidden lg:flex h-screen shrink-0 flex-col border-r border-[#D5DCE6] bg-white shadow-[1px_0_14px_-8px_rgba(15,23,42,0.12)] dark:shadow-none dark:bg-[#0D0E11] dark:border-white/[0.07] transition-[width] duration-300 ease-in-out overflow-hidden z-30",
           collapsed ? "w-[68px]" : "w-[264px]",
         )}
       >
