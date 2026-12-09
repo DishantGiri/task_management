@@ -25,6 +25,7 @@ import {
   LayeredNotebookPen,
   LayeredSettings,
   LayeredStickyNote,
+  LayeredTrophy,
   LayeredUsers,
   Layers,
   LayoutDashboard,
@@ -37,7 +38,6 @@ import {
   Search,
   Settings,
   StickyNote,
-  Trophy,
   Users,
 } from "@/components/icons";
 import { cn } from "@/lib/utils";
@@ -242,7 +242,7 @@ const NAV_SECTIONS: NavSection[] = [
       {
         label: "Leaderboard",
         href: "/leaderboard",
-        icon: Trophy,
+        icon: LayeredTrophy,
         classicIcon: LucideTrophy,
         iconColor: "text-[#C27D1A] dark:text-[#E5A93B]",
       },

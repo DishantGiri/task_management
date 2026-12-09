@@ -41,6 +41,7 @@ import {
   StickyNote as LStickyNote,
   Tag as LTag,
   TriangleAlert as LTriangleAlert,
+  Trophy as LTrophy,
   UserCheck as LUserCheck,
   Users as LUsers,
   WifiOff as LWifiOff,
@@ -123,6 +124,7 @@ export const LayeredShieldAlert = createLayeredIcon(
   LShieldAlert,
   "LayeredShieldAlert"
 );
+export const LayeredTrophy = createLayeredIcon(LTrophy, "LayeredTrophy");
 export const LayeredShieldCheck = createLayeredIcon(
   LShieldCheck,
   "LayeredShieldCheck"
