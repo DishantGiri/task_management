@@ -188,7 +188,7 @@ export function Corner() {
                 <span style={{ color: "var(--l-muted)" }}>inside the team&apos;s.</span>
               </>
             }
-            lede="Not everything belongs on the project board. Taskgar gives each person a private space for the reminders, scribbles and drafts that keep a day moving."
+            lede="Not everything belongs on the project board. Taskquay gives each person a private space for the reminders, scribbles and drafts that keep a day moving."
           />
           <ul className="mt-12 border-t" style={{ borderColor: "var(--l-line)" }}>
             {ITEMS.map(({ icon: Icon, title, body }, i) => (

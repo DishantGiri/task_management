@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Taskgar",
-    short_name: "Taskgar",
+    name: "Taskquay",
+    short_name: "Taskquay",
     description:
       "Company work management platform for projects, Agile tasks, Gantt timelines, personal to-dos, and notes.",
     start_url: "/",

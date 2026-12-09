@@ -371,7 +371,7 @@ export function AppShell({
     if (typeof document === "undefined") return;
     const cleanCurrent = document.title.replace(/^\(\d+\)\s*/, "");
     if (!baseTitleRef.current || cleanCurrent !== baseTitleRef.current) {
-      baseTitleRef.current = cleanCurrent || "Taskgar";
+      baseTitleRef.current = cleanCurrent || "Taskquay";
     }
     document.title =
       unreadCount > 0
