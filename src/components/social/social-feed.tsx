@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/ui/avatar";
 import { postShareContent } from "@/components/chat/chat-utils";
 import { useChat } from "@/components/chat/chat-provider";
+import { FileViewer } from "@/components/chat/file-viewer";
 import {
   Dialog,
   DialogContent,
@@ -671,6 +672,8 @@ function PostCard({
   onDelete: () => void;
 }) {
   const [commentsOpen, setCommentsOpen] = useState(false);
+  // Index of the photo open in the in-app viewer, or null when closed.
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(post.content);
@@ -801,13 +804,13 @@ function PostCard({
             post.uploads.length > 1 && "grid-cols-2",
           )}
         >
-          {post.uploads.map((upload) => (
-            <a
+          {post.uploads.map((upload, index) => (
+            <button
               key={upload.id}
-              href={`/api/social/uploads/${upload.id}`}
-              target="_blank"
-              rel="noopener noreferrer"
+              type="button"
+              onClick={() => setViewerIndex(index)}
               aria-label={`Open ${upload.fileName}`}
+              className="block cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
             >
               <img
                 src={`/api/social/uploads/${upload.id}`}
@@ -818,9 +821,23 @@ function PostCard({
                   post.uploads.length === 1 ? "max-h-[560px]" : "h-52 sm:h-72",
                 )}
               />
-            </a>
+            </button>
           ))}
         </div>
+      )}
+      {viewerIndex !== null && (
+        <FileViewer
+          files={post.uploads.map((upload) => ({
+            id: upload.id,
+            fileName: upload.fileName,
+            mimeType: upload.mimeType,
+            fileSize: 0,
+            url: `/api/social/uploads/${upload.id}`,
+          }))}
+          index={viewerIndex}
+          onIndex={setViewerIndex}
+          onClose={() => setViewerIndex(null)}
+        />
       )}
       <div className="px-4 py-3 md:px-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
