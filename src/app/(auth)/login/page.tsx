@@ -249,7 +249,7 @@ export default function LoginPage() {
             </a>
             <span className="mx-2 text-[#C4C8D0] dark:text-[#3A3E47]">·</span>
           </span>
-          Built by{" "}
+          Built &amp; designed with love by{" "}
           <a
             href="https://dishantgiri.com.np"
             target="_blank"

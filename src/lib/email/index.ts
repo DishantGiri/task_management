@@ -22,6 +22,88 @@ const EMAIL_FROM =
 const RESEND_API_KEY = process.env.RESEND_API_KEY || "";
 const EMAIL_WEBHOOK_URL = process.env.EMAIL_WEBHOOK_URL || "";
 const EMAIL_WEBHOOK_SECRET = process.env.EMAIL_WEBHOOK_SECRET || "";
+const APP_BASE_URL = (
+  process.env.NEXT_PUBLIC_APP_URL ||
+  process.env.AUTH_URL ||
+  "https://lakshya.dailyworkreport.com"
+).replace(/\/+$/, "");
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function renderCleanReminderEmail(params: {
+  heading: string;
+  bodyHtml: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  noteHtml: string;
+  footerReason: string;
+}): string {
+  const logoUrl = `${APP_BASE_URL}/brand-logo.png`;
+  return `<!DOCTYPE html>
+<html>
+  <body style="margin:0;padding:0;background:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;-webkit-font-smoothing:antialiased;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#FFFFFF;">
+      <tr>
+        <td align="left" style="padding:36px 24px 40px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;margin:0 auto;">
+            <tr>
+              <td style="padding-bottom:24px;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="vertical-align:middle;padding-right:10px;">
+                      <img src="${logoUrl}" width="32" height="32" alt="Taskquay" style="display:block;width:32px;height:32px;border:0;outline:none;" />
+                    </td>
+                    <td style="vertical-align:middle;font-size:16px;font-weight:700;color:#111827;letter-spacing:-0.01em;">
+                      Taskquay
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-bottom:14px;">
+                <h1 style="margin:0;font-size:22px;line-height:1.3;font-weight:700;color:#111827;letter-spacing:-0.02em;">
+                  ${params.heading}
+                </h1>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-bottom:24px;font-size:15px;line-height:1.6;color:#374151;">
+                ${params.bodyHtml}
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-bottom:28px;">
+                <a href="${escapeHtml(params.ctaUrl)}" style="display:inline-block;background:#C96A34;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600;padding:12px 24px;border-radius:8px;">
+                  ${escapeHtml(params.ctaLabel)}
+                </a>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-bottom:28px;font-size:13.5px;line-height:1.6;color:#4B5563;">
+                ${params.noteHtml}
+              </td>
+            </tr>
+            <tr>
+              <td style="border-top:1px solid #EAECEF;padding-top:16px;font-size:12px;line-height:1.6;color:#9CA3AF;">
+                <div>Taskquay &bull; Company Work Management</div>
+                <div>${escapeHtml(params.footerReason)}</div>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+}
 
 let cachedTransporter: nodemailer.Transporter | null = null;
 
@@ -159,47 +241,26 @@ export async function sendDeadlineReminderEmail(params: {
   dueDateLabel: string;
   taskUrl: string;
 }): Promise<EmailSendResult> {
+  const firstName = params.assigneeName.trim().split(/\s+/)[0] || params.assigneeName;
   const subject = `Reminder: ${params.taskKey} is due tomorrow (${params.dueDateLabel})`;
   const text = [
     `Hi ${params.assigneeName},`,
     "",
-    `This is a reminder that your assigned task in ${params.projectName} is due tomorrow:`,
+    `Your assigned task "${params.taskKey} — ${params.taskTitle}" in ${params.projectName} is due on ${params.dueDateLabel}.`,
     "",
-    `Task: ${params.taskKey} — ${params.taskTitle}`,
-    `Due Date: ${params.dueDateLabel}`,
     `Open Task: ${params.taskUrl}`,
     "",
-    "— Taskquay Work Management",
+    "Taskquay · Company Work Management",
   ].join("\n");
 
-  const html = `
-<!DOCTYPE html>
-<html>
-  <body style="margin:0;padding:24px;background:#F7F8FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#20232B;">
-    <div style="max-width:540px;margin:0 auto;background:#FFFFFF;border:1px solid #EAECF0;border-radius:12px;overflow:hidden;">
-      <div style="background:#B55E27;padding:18px 24px;color:#FFFFFF;">
-        <div style="font-size:15px;font-weight:700;letter-spacing:0.2px;">Taskquay · Deadline Reminder</div>
-      </div>
-      <div style="padding:24px;">
-        <p style="margin:0 0 12px;font-size:14px;">Hi <strong>${params.assigneeName}</strong>,</p>
-        <p style="margin:0 0 18px;font-size:14px;color:#525866;line-height:1.5;">
-          Your assigned task in <strong>${params.projectName}</strong> is due in less than 24 hours:
-        </p>
-        <div style="background:#F7F8FA;border:1px solid #EAECF0;border-radius:8px;padding:14px 16px;margin-bottom:20px;">
-          <div style="font-size:11px;font-family:monospace;color:#B55E27;font-weight:700;">${params.taskKey}</div>
-          <div style="font-size:15px;font-weight:600;color:#20232B;margin-top:4px;">${params.taskTitle}</div>
-          <div style="font-size:12px;color:#DC2626;font-weight:600;margin-top:8px;">Due: ${params.dueDateLabel}</div>
-        </div>
-        <a href="${params.taskUrl}" style="display:inline-block;background:#B55E27;color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:600;padding:10px 18px;border-radius:8px;">
-          Open Task in Taskquay
-        </a>
-      </div>
-      <div style="border-top:1px solid #EAECF0;padding:12px 24px;font-size:11px;color:#9CA3AF;">
-        Sent automatically 1 day before the task due date · Taskquay
-      </div>
-    </div>
-  </body>
-</html>`.trim();
+  const html = renderCleanReminderEmail({
+    heading: `Heads up, ${escapeHtml(firstName)}`,
+    bodyHtml: `Your task <strong>${escapeHtml(params.taskKey)} — ${escapeHtml(params.taskTitle)}</strong> in <strong>${escapeHtml(params.projectName)}</strong> is due on <strong>${escapeHtml(params.dueDateLabel)}</strong>.`,
+    ctaLabel: "Open Task",
+    ctaUrl: params.taskUrl,
+    noteHtml: `Review your progress or update its status in Taskquay before the deadline.`,
+    footerReason: "You received this email because this task is due within 24 hours in Taskquay.",
+  });
 
   return sendEmail({ to: params.to, subject, html, text });
 }
@@ -213,52 +274,27 @@ export async function sendCustomReminderEmail(params: {
   reminderTimeLabel: string;
   itemUrl: string;
 }): Promise<EmailSendResult> {
+  const firstName = params.recipientName.trim().split(/\s+/)[0] || params.recipientName;
   const prefix = params.itemKey ? `${params.itemKey}: ` : "";
   const subject = `Reminder: ${prefix}${params.itemTitle}`;
   const text = [
     `Hi ${params.recipientName},`,
     "",
-    `Here is your scheduled reminder from Taskquay (${params.contextLabel}):`,
+    `Quick reminder for "${prefix}${params.itemTitle}" (${params.contextLabel}), scheduled for ${params.reminderTimeLabel}.`,
     "",
-    `${prefix}${params.itemTitle}`,
-    `Scheduled for: ${params.reminderTimeLabel}`,
     `Open in Taskquay: ${params.itemUrl}`,
     "",
-    "— Taskquay Work Management",
+    "Taskquay · Company Work Management",
   ].join("\n");
 
-  const html = `
-<!DOCTYPE html>
-<html>
-  <body style="margin:0;padding:24px;background:#F7F8FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#20232B;">
-    <div style="max-width:540px;margin:0 auto;background:#FFFFFF;border:1px solid #EAECF0;border-radius:12px;overflow:hidden;">
-      <div style="background:#B55E27;padding:18px 24px;color:#FFFFFF;">
-        <div style="font-size:15px;font-weight:700;letter-spacing:0.2px;">Taskquay · Scheduled Reminder</div>
-      </div>
-      <div style="padding:24px;">
-        <p style="margin:0 0 12px;font-size:14px;">Hi <strong>${params.recipientName}</strong>,</p>
-        <p style="margin:0 0 18px;font-size:14px;color:#525866;line-height:1.5;">
-          Here is your scheduled reminder for <strong>${params.contextLabel}</strong>:
-        </p>
-        <div style="background:#F7F8FA;border:1px solid #EAECF0;border-radius:8px;padding:14px 16px;margin-bottom:20px;">
-          ${
-            params.itemKey
-              ? `<div style="font-size:11px;font-family:monospace;color:#B55E27;font-weight:700;">${params.itemKey}</div>`
-              : ""
-          }
-          <div style="font-size:15px;font-weight:600;color:#20232B;margin-top:4px;">${params.itemTitle}</div>
-          <div style="font-size:12px;color:#B55E27;font-weight:600;margin-top:8px;">Reminder: ${params.reminderTimeLabel}</div>
-        </div>
-        <a href="${params.itemUrl}" style="display:inline-block;background:#B55E27;color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:600;padding:10px 18px;border-radius:8px;">
-          Open in Taskquay
-        </a>
-      </div>
-      <div style="border-top:1px solid #EAECF0;padding:12px 24px;font-size:11px;color:#9CA3AF;">
-        Sent to both your email and Taskquay web app · Taskquay
-      </div>
-    </div>
-  </body>
-</html>`.trim();
+  const html = renderCleanReminderEmail({
+    heading: `Reminder for ${escapeHtml(firstName)}`,
+    bodyHtml: `Just a quick nudge about <strong>${escapeHtml(prefix)}${escapeHtml(params.itemTitle)}</strong> in <strong>${escapeHtml(params.contextLabel)}</strong>, scheduled for ${escapeHtml(params.reminderTimeLabel)}.`,
+    ctaLabel: "Open Taskquay",
+    ctaUrl: params.itemUrl,
+    noteHtml: `You can mark it done or reschedule the reminder anytime right from your workspace.`,
+    footerReason: "You received this email because you scheduled a reminder in Taskquay.",
+  });
 
   return sendEmail({ to: params.to, subject, html, text });
 }
