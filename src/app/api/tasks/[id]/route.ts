@@ -70,6 +70,7 @@ export async function GET(
           progress: true,
           startDate: true,
           dueDate: true,
+          assigneeId: true,
           assignee: {
             select: { id: true, name: true, email: true, avatarUrl: true, designation: true, role: true },
           },

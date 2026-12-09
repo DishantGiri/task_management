@@ -1863,31 +1863,43 @@ export function TaskDetailDrawer({
                         No subtasks yet. Break down work into smaller trackable steps.
                       </div>
                     ) : (
+                      (() => {
+                        const filteredSubtasks = task.subtasks.filter((sub) => {
+                          if (
+                            subStatusFilter !== "ALL" &&
+                            sub.status !== subStatusFilter
+                          ) {
+                            return false;
+                          }
+                          const subAssigneeId =
+                            sub.assigneeId ?? sub.assignee?.id ?? null;
+                          if (
+                            subAssigneeFilter === "UNASSIGNED" &&
+                            subAssigneeId !== null
+                          ) {
+                            return false;
+                          }
+                          if (
+                            subAssigneeFilter !== "ALL" &&
+                            subAssigneeFilter !== "UNASSIGNED" &&
+                            subAssigneeId !== subAssigneeFilter
+                          ) {
+                            return false;
+                          }
+                          return true;
+                        });
+
+                        if (filteredSubtasks.length === 0) {
+                          return (
+                            <div className="rounded-md border border-dashed border-[#E2E6EE] py-5 text-center text-xs text-[#737987]">
+                              No subtasks match the selected filter.
+                            </div>
+                          );
+                        }
+
+                        return (
                       <div className="divide-y divide-[#EAECF0] overflow-hidden rounded-lg border border-[#EAECF0] bg-white">
-                        {task.subtasks
-                          .filter((sub) => {
-                            if (
-                              subStatusFilter !== "ALL" &&
-                              sub.status !== subStatusFilter
-                            ) {
-                              return false;
-                            }
-                            if (
-                              subAssigneeFilter === "UNASSIGNED" &&
-                              sub.assigneeId !== null
-                            ) {
-                              return false;
-                            }
-                            if (
-                              subAssigneeFilter !== "ALL" &&
-                              subAssigneeFilter !== "UNASSIGNED" &&
-                              sub.assigneeId !== subAssigneeFilter
-                            ) {
-                              return false;
-                            }
-                            return true;
-                          })
-                          .map((sub) => {
+                        {filteredSubtasks.map((sub) => {
                           const isDone = sub.status === "DONE";
                           const overdue = isTaskOverdue(sub.dueDate, sub.status);
                           const canDeleteThisSub =
@@ -2009,6 +2021,8 @@ export function TaskDetailDrawer({
                           );
                         })}
                       </div>
+                        );
+                      })()
                     )}
                   </div>
                 )}
