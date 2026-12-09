@@ -174,9 +174,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             status: "ACTIVE",
             name: superAdminName,
             avatarUrl:
-              googleAvatar ||
               existing?.avatarUrl ||
+              googleAvatar ||
               getDiceBearAvatarUrl(superAdminName),
+            ...(googleAvatar ? { googleAvatarUrl: googleAvatar } : {}),
           },
           create: {
             name: user.name || "Dishant Giri",
@@ -185,6 +186,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             avatarUrl:
               googleAvatar ||
               getDiceBearAvatarUrl(user.name || "Dishant Giri"),
+            googleAvatarUrl: googleAvatar || null,
             role: "ADMIN",
             status: "ACTIVE",
             designation: "Company Administrator",
@@ -219,6 +221,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               googleAvatar ||
               hrmsMatch?.pictureUrl ||
               getDiceBearAvatarUrl(displayName),
+            googleAvatarUrl: googleAvatar || hrmsMatch?.pictureUrl || null,
             role: "EMPLOYEE",
             status: isPreApproved ? "ACTIVE" : "PENDING",
             designation: isPreApproved
@@ -286,10 +289,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           where: { id: existing.id },
           data: {
             avatarUrl:
-              googleAvatar ||
               existing.avatarUrl ||
+              googleAvatar ||
               hrmsPic ||
               getDiceBearAvatarUrl(resolvedName),
+            ...(googleAvatar || hrmsPic
+              ? { googleAvatarUrl: googleAvatar || hrmsPic }
+              : {}),
             name: resolvedName,
             ...(mappedDepartmentId ? { departmentId: mappedDepartmentId } : {}),
             ...(shouldAutoApprove

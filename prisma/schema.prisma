@@ -120,9 +120,10 @@ model User {
   id           String     @id @default(cuid())
   name         String
   email        String     @unique
-  passwordHash String     @default("")
-  avatarUrl    String?    @db.Text
-  designation  String?
+  passwordHash    String     @default("")
+  avatarUrl       String?    @db.Text
+  googleAvatarUrl String?    @db.Text
+  designation     String?
   role         Role       @default(EMPLOYEE)
   status       UserStatus @default(PENDING)
   departmentId String?

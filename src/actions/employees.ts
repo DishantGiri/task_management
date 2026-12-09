@@ -398,12 +398,42 @@ export async function updateProfileAction(values: unknown) {
       return { error: parsed.error.errors[0]?.message || "Invalid profile data" };
     }
 
+    const dbUser = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { avatarUrl: true, googleAvatarUrl: true },
+    });
+
+    const isDiceBear = (url: string | null | undefined) =>
+      Boolean(url && url.startsWith("https://api.dicebear.com/"));
+
+    // Preserve the user's original Google/mail photo if not yet saved in googleAvatarUrl
+    const preservedGoogleAvatar =
+      dbUser?.googleAvatarUrl ||
+      (dbUser?.avatarUrl && !isDiceBear(dbUser.avatarUrl)
+        ? dbUser.avatarUrl
+        : null);
+
+    const requestedAvatar = parsed.data.avatarUrl?.trim() || null;
+    if (
+      requestedAvatar &&
+      !isDiceBear(requestedAvatar) &&
+      requestedAvatar !== preservedGoogleAvatar
+    ) {
+      return {
+        error:
+          "Custom avatar URLs are disabled. Choose an avatar preset or your Google photo.",
+      };
+    }
+
     await prisma.user.update({
       where: { id: user.id },
       data: {
         name: parsed.data.name.trim(),
         designation: parsed.data.designation?.trim() || null,
-        avatarUrl: parsed.data.avatarUrl?.trim() || null,
+        avatarUrl: requestedAvatar,
+        ...(preservedGoogleAvatar && !dbUser?.googleAvatarUrl
+          ? { googleAvatarUrl: preservedGoogleAvatar }
+          : {}),
       },
     });
 

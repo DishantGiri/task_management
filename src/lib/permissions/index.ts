@@ -24,6 +24,7 @@ export interface SessionUser {
   status: UserStatus;
   designation: string | null;
   avatarUrl: string | null;
+  googleAvatarUrl?: string | null;
   departmentId: string | null;
   departmentName: string | null;
 }
@@ -44,6 +45,7 @@ export const getAuthenticatedUser = cache(
       status: true,
       designation: true,
       avatarUrl: true,
+      googleAvatarUrl: true,
       departmentId: true,
       department: { select: { name: true } },
     } as const;
@@ -99,6 +101,7 @@ export const getAuthenticatedUser = cache(
       status: dbUser.status,
       designation: dbUser.designation,
       avatarUrl: dbUser.avatarUrl,
+      googleAvatarUrl: dbUser.googleAvatarUrl,
       departmentId: dbUser.departmentId,
       departmentName: dbUser.department?.name ?? null,
     };

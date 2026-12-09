@@ -85,6 +85,11 @@ export function SettingsClient({
   const [name, setName] = useState(user.name);
   const [designation, setDesignation] = useState(user.designation || "");
   const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl || "");
+  const googlePhotoUrl =
+    user.googleAvatarUrl ||
+    (user.avatarUrl && !user.avatarUrl.startsWith("https://api.dicebear.com/")
+      ? user.avatarUrl
+      : null);
   const [diceBearStyle, setDiceBearStyle] = useState<DiceBearStyle>(
     DEFAULT_DICEBEAR_STYLE
   );
@@ -890,36 +895,26 @@ export function SettingsClient({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <Label>Work Email</Label>
-                      <Input
-                        value={user.email}
-                        disabled
-                        className="bg-[#F7F8FA]"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="prof-avatar">Avatar Image URL</Label>
-                      <Input
-                        id="prof-avatar"
-                        type="url"
-                        value={avatarUrl}
-                        onChange={(e) => setAvatarUrl(e.target.value)}
-                        placeholder="Leave blank for automatic avatar"
-                      />
-                    </div>
+                  <div className="space-y-1.5">
+                    <Label>Work Email</Label>
+                    <Input
+                      value={user.email}
+                      disabled
+                      className="bg-[#F7F8FA]"
+                    />
                   </div>
 
-                  {/* Avatar Preset Picker */}
+                  {/* Avatar Picker (Google Profile Photo + Presets) */}
                   <div className="space-y-2.5 pt-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <p className="text-[12.5px] font-medium text-[#20232B]">
-                          Avatar Presets
+                          Profile Avatar
                         </p>
                         <p className="text-[11.5px] text-[#737987]">
-                          Used automatically when no Google photo is available, or pick a preset below.
+                          {googlePhotoUrl
+                            ? "Use your Google account photo or pick an avatar preset below."
+                            : "Choose an avatar preset below or shuffle for new variations."}
                         </p>
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -933,25 +928,51 @@ export function SettingsClient({
                           <RefreshCw className="h-3.5 w-3.5" />
                           Shuffle
                         </Button>
-                        {avatarUrl && (
+                        {googlePhotoUrl && avatarUrl !== googlePhotoUrl && (
                           <Button
                             type="button"
                             variant="ghost"
                             size="sm"
                             onClick={() => {
-                              setAvatarUrl("");
+                              setAvatarUrl(googlePhotoUrl);
                               setAvatarVariant(0);
                             }}
                             className="h-8 px-2.5 text-xs"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
-                            Auto
+                            Use Google Photo
                           </Button>
                         )}
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5">
+                      {googlePhotoUrl && (
+                        <button
+                          type="button"
+                          title="Google profile photo"
+                          aria-label="Use Google profile photo"
+                          onClick={() => setAvatarUrl(googlePhotoUrl)}
+                          className={`group relative rounded-full p-0.5 transition-all duration-150 focus:outline-none ${
+                            avatarUrl === googlePhotoUrl
+                              ? "ring-2 ring-[#B55E27] dark:ring-[#E29763] scale-105 shadow-[0_4px_14px_-4px_rgba(181,94,39,0.45)]"
+                              : "ring-1 ring-[#D5DCE6] dark:ring-white/[0.12] hover:ring-[#B55E27]/60 dark:hover:ring-[#E29763]/60 hover:scale-105"
+                          }`}
+                        >
+                          <img
+                            src={googlePhotoUrl}
+                            alt="Google profile"
+                            referrerPolicy="no-referrer"
+                            className="h-10 w-10 rounded-full object-cover bg-[#F3F4F6] dark:bg-[#191B21]"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-white bg-white text-[9px] font-bold text-[#4285F4] shadow-sm dark:border-[#13151A] dark:bg-[#1E2128]"
+                          >
+                            G
+                          </span>
+                        </button>
+                      )}
                       {DICEBEAR_STYLES.map((style, idx) => {
                         const previewSeed =
                           avatarVariant === 0
