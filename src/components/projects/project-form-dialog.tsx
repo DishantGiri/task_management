@@ -69,8 +69,11 @@ export function ProjectFormDialog({
   const [memberSearch, setMemberSearch] = useState("");
   const [memberDeptFilter, setMemberDeptFilter] = useState("ALL");
 
-  // Admins can assign any active employee as the Project Manager for this project
-  const managerCandidates = users;
+  // Only selected project members can be assigned as the Project Manager
+  const managerCandidates = useMemo(() => {
+    const memberSet = new Set(selectedMembers);
+    return users.filter((u) => memberSet.has(u.id));
+  }, [users, selectedMembers]);
 
   // Derive distinct departments from prop + users so filter always shows all available departments
   const departmentOptions = useMemo(() => {
@@ -144,6 +147,12 @@ export function ProjectFormDialog({
     setMemberSearch("");
     setMemberDeptFilter("ALL");
     if (editingProject) {
+      const initialMembers = Array.from(
+        new Set([
+          ...editingProject.members.map((m) => m.user.id),
+          editingProject.managerId,
+        ])
+      );
       reset({
         name: editingProject.name,
         code: editingProject.code,
@@ -158,9 +167,9 @@ export function ProjectFormDialog({
         endDate: editingProject.endDate
           ? editingProject.endDate.slice(0, 10)
           : "",
-        memberIds: editingProject.members.map((m) => m.user.id),
+        memberIds: initialMembers,
       });
-      setSelectedMembers(editingProject.members.map((m) => m.user.id));
+      setSelectedMembers(initialMembers);
     } else {
       reset({
         name: "",
@@ -192,14 +201,26 @@ export function ProjectFormDialog({
     : todayStr;
 
   const toggleMember = (uid: string) => {
-    setSelectedMembers((prev) =>
-      prev.includes(uid) ? prev.filter((id) => id !== uid) : [...prev, uid]
-    );
+    const removing = selectedMembers.includes(uid);
+    const next = removing
+      ? selectedMembers.filter((id) => id !== uid)
+      : [...selectedMembers, uid];
+    setSelectedMembers(next);
+
+    if (removing && uid === managerId) {
+      setValue("managerId", next[0] ?? "", { shouldValidate: true });
+    } else if (!removing && !managerId) {
+      setValue("managerId", uid, { shouldValidate: true });
+    }
   };
 
   const selectAllFiltered = () => {
     const idsToAdd = filteredMemberCandidates.map((u) => u.id);
-    setSelectedMembers((prev) => Array.from(new Set([...prev, ...idsToAdd])));
+    const next = Array.from(new Set([...selectedMembers, ...idsToAdd]));
+    setSelectedMembers(next);
+    if (!managerId && next.length > 0) {
+      setValue("managerId", next[0], { shouldValidate: true });
+    }
   };
 
   const clearFiltered = () => {
@@ -347,16 +368,21 @@ export function ProjectFormDialog({
               <Label>Project Manager</Label>
               <Select
                 value={managerId}
-                disabled={currentUserRole !== "ADMIN"}
+                disabled={
+                  currentUserRole !== "ADMIN" || managerCandidates.length === 0
+                }
                 onValueChange={(v) => {
-                  setValue("managerId", v);
-                  setSelectedMembers((prev) =>
-                    prev.includes(v) ? prev : [...prev, v]
-                  );
+                  setValue("managerId", v, { shouldValidate: true });
                 }}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select project manager" />
+                  <SelectValue
+                    placeholder={
+                      managerCandidates.length === 0
+                        ? "Select project members first"
+                        : "Select project manager"
+                    }
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   {managerCandidates.map((m) => (
@@ -373,7 +399,7 @@ export function ProjectFormDialog({
               </Select>
               {currentUserRole === "ADMIN" && (
                 <p className="text-[10.5px] text-[#737987]">
-                  Any employee assigned here gets full control of this project only.
+                  Only selected project members appear here and get full control of this project.
                 </p>
               )}
             </div>
