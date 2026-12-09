@@ -257,7 +257,7 @@ function PokePanel() {
           <Hand className="tg-poke h-9 w-9" style={{ color: "var(--l-copper)" }} />
         </span>
       </div>
-      <p className="mt-5 text-[1.05rem] font-bold">Rohan poked you</p>
+      <p className="mt-5 text-[1.05rem] font-bold">Lycoris buzzed you</p>
       <p className="mt-1 text-[0.86rem]" style={{ color: "var(--l-muted)" }}>
         &ldquo;Client is on the call, need the deck&rdquo;
       </p>
@@ -293,7 +293,7 @@ const PANELS = [
     node: <MeetingPanel />,
   },
   {
-    title: "Pokes, for the urgent bit",
+    title: "Buzz, for the urgent bit",
     body: "A gentle nudge with a sound, for when a message alone is not getting noticed.",
     node: <PokePanel />,
   },
