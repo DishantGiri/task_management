@@ -222,7 +222,7 @@ export function TimePickerInput({
     const defaultPeriod = ctx.time && ctx.time.hour >= 12 ? "pm" : "am";
     const parsed = parseFlexibleTimeInput(raw, defaultPeriod);
     if (!parsed) return;
-    ctx.commit(snapToMinuteStep(parsed, ctx.minuteStep));
+    ctx.commit(parsed);
   };
 
   const stepBy = (deltaMinutes: number) => {

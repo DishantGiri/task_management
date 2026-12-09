@@ -223,7 +223,7 @@ export function ReminderPicker({
               </label>
               <TimePicker
                 id={timeId}
-                minuteStep={5}
+                minuteStep={1}
                 value={timePart}
                 onValueChange={setTimePart}
               >
