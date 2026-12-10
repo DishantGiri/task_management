@@ -18,6 +18,7 @@ import {
   Copy,
   Users,
   Send,
+  SmilePlus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { CommentPopCulturePicker } from "@/components/tasks/comment-pop-culture";
 import { postShareContent } from "@/components/chat/chat-utils";
 import { useChat } from "@/components/chat/chat-provider";
 import { FileViewer } from "@/components/chat/file-viewer";
@@ -46,6 +48,7 @@ import {
   reactToSocialPost,
   getSocialComments,
   commentOnSocialPost,
+  reactToSocialComment,
   deleteSocialComment,
 } from "@/actions/social";
 import type { ChatConversationDTO } from "@/lib/chat/types";
@@ -714,18 +717,20 @@ function ReactorsSummary({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex min-h-9 min-w-0 max-w-full items-center gap-1.5 rounded-md text-left hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+          className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full py-0.5 text-left text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
           aria-label={`See who reacted: ${label}`}
         >
-          <span className="flex shrink-0 -space-x-0.5 text-sm" aria-hidden="true">
+          <span className="flex shrink-0 -space-x-1 text-[13px]" aria-hidden="true">
             {emojis.slice(0, 3).map((emoji) => (
-              <span key={emoji}>{emoji}</span>
+              <span
+                key={emoji}
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-card ring-1 ring-border/70"
+              >
+                {emoji}
+              </span>
             ))}
           </span>
           <span className="truncate">{label}</span>
-          <span className="shrink-0 underline underline-offset-4">
-            View {list.length} reaction{list.length === 1 ? "" : "s"}
-          </span>
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -771,6 +776,7 @@ function PostCard({
   onDelete: () => void;
 }) {
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [reactOpen, setReactOpen] = useState(false);
   // Index of the photo open in the in-app viewer, or null when closed.
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -938,74 +944,138 @@ function PostCard({
           onClose={() => setViewerIndex(null)}
         />
       )}
-      <div className="px-4 py-3 md:px-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-          {post.reactions.length ? (
-            <ReactorsSummary reactions={post.reactions} meId={me.id} />
-          ) : (
-            <span>Be the first to react</span>
-          )}
-          <button
-            type="button"
-            onClick={() => setCommentsOpen(!commentsOpen)}
-            className="hover:underline"
-          >
-            {post._count.comments} comments
-          </button>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-          <div className="flex flex-wrap gap-1" aria-label="React to this post">
-            {reactions.map(({ emoji, label }) => {
-              const people = post.reactions.filter(
-                (reaction) => reaction.emoji === emoji,
-              );
-              const reactorNames = people.map((person) => person.user.name).join(", ");
-              return (
-                <Tooltip key={emoji}>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      aria-label={
-                        people.length
-                          ? `${label}: ${people.length} reaction${people.length === 1 ? "" : "s"} by ${reactorNames}`
-                          : label
-                      }
-                      aria-pressed={ownReaction === emoji}
-                      onClick={() => void react(emoji)}
-                      className={cn(
-                        "min-h-9 min-w-9 rounded-lg px-2 text-lg transition-colors hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50",
-                        ownReaction === emoji && "bg-accent ring-1 ring-primary",
-                      )}
-                    >
-                      <span>{emoji}</span>
-                      {people.length > 0 && (
-                        <span className="ml-1 text-xs">{people.length}</span>
-                      )}
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipPortal>
-                    <TooltipContent className="max-w-[min(20rem,calc(100vw-2rem))] break-words">
-                      <p className="font-semibold">{label}</p>
-                      {people.length > 0 && <p>{reactorNames}</p>}
-                    </TooltipContent>
-                  </TooltipPortal>
-                </Tooltip>
-              );
-            })}
+      {/* Clean Post Footer & Action Bar */}
+      <div className="px-4 py-3 md:px-5 space-y-2.5">
+        {(post.reactions.length > 0 || post._count.comments > 0) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+            {post.reactions.length > 0 ? (
+              <ReactorsSummary reactions={post.reactions} meId={me.id} />
+            ) : (
+              <span />
+            )}
+            {post._count.comments > 0 && (
+              <button
+                type="button"
+                onClick={() => setCommentsOpen(!commentsOpen)}
+                className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {post._count.comments}{" "}
+                {post._count.comments === 1 ? "comment" : "comments"}
+              </button>
+            )}
           </div>
-          <div className="flex gap-1">
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5">
+          {/* Active Reaction Pills + Compact Picker Trigger */}
+          <div className="flex flex-wrap items-center gap-1.5" aria-label="React to this post">
+            {reactions
+              .filter(({ emoji }) =>
+                post.reactions.some((r) => r.emoji === emoji),
+              )
+              .map(({ emoji, label }) => {
+                const people = post.reactions.filter((r) => r.emoji === emoji);
+                const reactorNames = people
+                  .map((p) => (p.userId === me.id ? "You" : p.user.name))
+                  .join(", ");
+                const isMine = ownReaction === emoji;
+                return (
+                  <Tooltip key={emoji}>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-label={`${label}: ${people.length} by ${reactorNames}`}
+                        aria-pressed={isMine}
+                        onClick={() => void react(emoji)}
+                        className={cn(
+                          "inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-all disabled:opacity-50",
+                          isMine
+                            ? "border-[#B55E27]/45 bg-[#FBF2EC] text-[#9E4F1E] dark:border-[#E29763]/40 dark:bg-[#E29763]/[0.15] dark:text-[#F0B489]"
+                            : "border-border/70 bg-muted/40 text-foreground/80 hover:border-border hover:bg-muted dark:bg-white/[0.04] dark:hover:bg-white/[0.08]",
+                        )}
+                      >
+                        <span className="text-[14px] leading-none">{emoji}</span>
+                        <span className="tabular-nums">{people.length}</span>
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipPortal>
+                      <TooltipContent className="max-w-[min(20rem,calc(100vw-2rem))] break-words">
+                        <p className="font-semibold">{label}</p>
+                        <p className="text-muted-foreground">{reactorNames}</p>
+                      </TooltipContent>
+                    </TooltipPortal>
+                  </Tooltip>
+                );
+              })}
+
+            <Popover open={reactOpen} onOpenChange={setReactOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  disabled={busy}
+                  aria-label="Add reaction"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-transparent px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-border/70 hover:bg-muted/60 hover:text-foreground dark:hover:bg-white/[0.06]"
+                >
+                  <SmilePlus className="h-4 w-4" />
+                  {post.reactions.length === 0 && <span>React</span>}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                side="top"
+                className="w-auto rounded-full border border-border/80 bg-popover/95 p-1.5 shadow-lg backdrop-blur-md"
+              >
+                <div className="flex items-center gap-0.5">
+                  {reactions.map(({ emoji, label }) => {
+                    const isMine = ownReaction === emoji;
+                    return (
+                      <button
+                        key={emoji}
+                        type="button"
+                        title={label}
+                        aria-label={label}
+                        disabled={busy}
+                        onClick={() => {
+                          setReactOpen(false);
+                          void react(emoji);
+                        }}
+                        className={cn(
+                          "flex h-9 w-9 items-center justify-center rounded-full text-lg transition-transform hover:scale-115 hover:bg-accent/70",
+                          isMine &&
+                            "bg-[#FBF2EC] ring-1 ring-[#B55E27]/50 dark:bg-[#E29763]/20 dark:ring-[#E29763]/50",
+                        )}
+                      >
+                        {emoji}
+                      </button>
+                    );
+                  })}
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <div className="flex items-center gap-1">
             <Button
               variant="ghost"
               size="sm"
+              className={cn(
+                "h-8 rounded-full px-3 text-xs",
+                commentsOpen && "bg-muted/70 text-foreground dark:bg-white/[0.06]",
+              )}
               aria-expanded={commentsOpen}
               onClick={() => setCommentsOpen(!commentsOpen)}
             >
-              <MessageCircle className="mr-1.5 h-4 w-4" />
+              <MessageCircle className="mr-1.5 h-3.5 w-3.5" />
               Comment
             </Button>
-            <Button variant="ghost" size="sm" onClick={onShare}>
-              <Share2 className="mr-1.5 h-4 w-4" />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 rounded-full px-3 text-xs"
+              onClick={onShare}
+            >
+              <Share2 className="mr-1.5 h-3.5 w-3.5" />
               Share
             </Button>
           </div>
@@ -1015,6 +1085,76 @@ function PostCard({
         <Comments postId={post.id} me={me} users={users} onChange={refresh} />
       )}
     </article>
+  );
+}
+
+type AttachedMedia = {
+  kind: "gif" | "sticker";
+  url: string;
+  label: string;
+};
+
+function CommentBody({ content }: { content: string }) {
+  const tokenRegex = /\[(gif|sticker):([^\]]+)\]/g;
+  const media: AttachedMedia[] = [];
+
+  const cleanedText = content
+    .replace(tokenRegex, (_match, type: string, payload: string) => {
+      const [rawUrl, rawLabel] = payload.split("|");
+      const url = (rawUrl || "").trim();
+      if (/^https?:\/\/.+/i.test(url)) {
+        media.push({
+          kind: type === "sticker" ? "sticker" : "gif",
+          url,
+          label: (rawLabel || (type === "sticker" ? "Sticker" : "GIF")).trim(),
+        });
+        return "";
+      }
+      return _match;
+    })
+    .trim();
+
+  const stickers = media.filter((m) => m.kind === "sticker");
+  const gifs = media.filter((m) => m.kind === "gif");
+
+  return (
+    <div className="space-y-2">
+      {cleanedText && <PostText content={cleanedText} />}
+      {stickers.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          {stickers.map((s, idx) => (
+            <img
+              key={`${s.url}-${idx}`}
+              src={s.url}
+              alt={s.label}
+              title={s.label}
+              loading="lazy"
+              className="h-24 w-auto max-w-[140px] object-contain drop-shadow-sm"
+            />
+          ))}
+        </div>
+      )}
+      {gifs.length > 0 && (
+        <div className="flex flex-wrap gap-2 pt-0.5">
+          {gifs.map((g, idx) => (
+            <div
+              key={`${g.url}-${idx}`}
+              className="relative overflow-hidden rounded-2xl border border-border/70 bg-black/20 max-w-[240px]"
+            >
+              <img
+                src={g.url}
+                alt={g.label}
+                loading="lazy"
+                className="max-h-44 w-full object-cover"
+              />
+              <span className="absolute left-2 top-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-white backdrop-blur-sm">
+                GIF
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -1029,13 +1169,26 @@ function Comments({
   users: Person[];
   onChange: () => Promise<void>;
 }) {
+  type CommentItem = Awaited<ReturnType<typeof getSocialComments>>["comments"][number];
   const [page, setPage] = useState<
     Awaited<ReturnType<typeof getSocialComments>>
   >({ comments: [], hasMore: false });
   const [content, setContent] = useState("");
+  const [attachedMedia, setAttachedMedia] = useState<AttachedMedia[]>([]);
+  const [mentionOpen, setMentionOpen] = useState(false);
+  const [mentionQuery, setMentionQuery] = useState("");
+  const [openPickerCommentId, setOpenPickerCommentId] = useState<string | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const caretRef = useRef(0);
+  const mentionStartRef = useRef<number | null>(null);
+
+  const displayValue = displayMentions(content);
+
   async function load(more = false) {
     setLoading(true);
     setError(false);
@@ -1056,62 +1209,306 @@ function Comments({
       setLoading(false);
     }
   }
+
   useEffect(() => {
     void load();
   }, [postId]);
+
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+  }, [displayValue]);
+
+  function insertMention(person: Person) {
+    const position = inputRef.current?.selectionStart ?? displayValue.length;
+    const from = mentionStartRef.current ?? position;
+    const inserted = `@${person.name} `;
+    const nextDisplay =
+      displayValue.slice(0, from) + inserted + displayValue.slice(position);
+    setContent(
+      encodeMentions(nextDisplay, `@[${person.name}](${person.id}) ${content}`),
+    );
+    setMentionOpen(false);
+    mentionStartRef.current = null;
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(
+        from + inserted.length,
+        from + inserted.length,
+      );
+    });
+  }
+
+  function insertEmojiAtCaret(emoji: string) {
+    const position = inputRef.current?.selectionStart ?? displayValue.length;
+    const nextDisplay =
+      displayValue.slice(0, position) + emoji + displayValue.slice(position);
+    setContent(encodeMentions(nextDisplay, content));
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      const nextPos = position + emoji.length;
+      inputRef.current?.setSelectionRange(nextPos, nextPos);
+    });
+  }
+
+  function attachMedia(item: AttachedMedia) {
+    setAttachedMedia((prev) => {
+      if (prev.length >= 2) {
+        toast.info("You can attach up to 2 GIFs or stickers per comment.");
+        return prev;
+      }
+      return [...prev, item];
+    });
+  }
+
+  async function submitComment() {
+    const mediaTokens = attachedMedia
+      .map(
+        (m) =>
+          `[${m.kind}:${m.url}|${m.label.replace(/[\[\]|]/g, "").slice(0, 60)}]`,
+      )
+      .join("\n");
+    const finalPayload = [content.trim(), mediaTokens].filter(Boolean).join("\n");
+    if (!finalPayload || busy) return;
+
+    setBusy(true);
+    try {
+      const result = await commentOnSocialPost(postId, finalPayload);
+      if (result.error) {
+        toast.error(result.error);
+      } else {
+        setContent("");
+        setAttachedMedia([]);
+        setMentionOpen(false);
+        await load();
+        await onChange();
+      }
+    } catch {
+      toast.error("Could not add your comment. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleCommentReaction(comment: CommentItem, emoji: string) {
+    const existingMine = comment.reactions.find((r) => r.userId === me.id);
+    const removing = existingMine?.emoji === emoji;
+
+    // Optimistic update: one reaction per user per comment (switch or remove)
+    setPage((prev) => ({
+      ...prev,
+      comments: prev.comments.map((c) => {
+        if (c.id !== comment.id) return c;
+        const others = c.reactions.filter((r) => r.userId !== me.id);
+        if (removing) {
+          return { ...c, reactions: others };
+        }
+        return {
+          ...c,
+          reactions: [
+            ...others,
+            {
+              userId: me.id,
+              emoji,
+              user: { name: me.name, avatarUrl: me.avatarUrl },
+            },
+          ],
+        };
+      }),
+    }));
+
+    try {
+      const res = await reactToSocialComment(comment.id, emoji);
+      if (res.error) {
+        toast.error(res.error);
+        await load();
+      }
+    } catch {
+      toast.error("Could not update reaction.");
+      await load();
+    }
+  }
+
+  const canSubmit = !busy && (Boolean(content.trim()) || attachedMedia.length > 0);
+  const filteredMentionUsers = users
+    .filter((p) => p.name.toLowerCase().includes(mentionQuery.toLowerCase()))
+    .slice(0, 24);
+
   return (
     <section
-      className="space-y-4 border-t bg-background/30 p-4 md:p-5"
+      className="space-y-3.5 border-t border-border/60 bg-muted/20 px-4 py-4 dark:bg-white/[0.015] md:px-5"
       aria-label="Comments"
     >
-      {page.comments.map((comment) => (
-        <div key={comment.id} className="flex gap-2">
-          <UserAvatar
-            name={comment.author.name}
-            avatarUrl={comment.author.avatarUrl}
-            size="md"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold">
-                {comment.author.name}
-                <span className="ml-2 font-normal text-muted-foreground">
-                  {formatRelativeTime(comment.createdAt)}
-                </span>
-              </p>
-              {(comment.authorId === me.id || me.role === "ADMIN") && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                  disabled={busy}
-                  aria-label="Delete comment"
-                  onClick={async () => {
-                    setBusy(true);
-                    try {
-                      await deleteSocialComment(comment.id);
-                      setPage((previous) => ({
-                        ...previous,
-                        comments: previous.comments.filter(
-                          (item) => item.id !== comment.id,
-                        ),
-                      }));
-                      await onChange();
-                    } catch {
-                      toast.error("Could not delete comment.");
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  <Trash2 className="h-3 w-3" />
-                </Button>
-              )}
-            </div>
-            <PostText content={comment.content} />
-          </div>
+      {/* Comment List */}
+      {page.comments.length > 0 && (
+        <div className="space-y-3">
+          {page.comments.map((comment) => {
+            // Group reactions by emoji
+            const grouped = reactions
+              .map(({ emoji, label }) => {
+                const people = comment.reactions.filter(
+                  (r) => r.emoji === emoji,
+                );
+                return {
+                  emoji,
+                  label,
+                  people,
+                  hasMine: people.some((r) => r.userId === me.id),
+                };
+              })
+              .filter((g) => g.people.length > 0);
+
+            return (
+              <div key={comment.id} className="group flex items-start gap-2.5">
+                <UserAvatar
+                  name={comment.author.name}
+                  avatarUrl={comment.author.avatarUrl}
+                  size="sm"
+                  className="mt-1 h-7 w-7"
+                />
+                <div className="min-w-0 flex-1 space-y-1">
+                  {/* Comment Bubble */}
+                  <div className="rounded-2xl border border-border/60 bg-background/80 px-3.5 py-2.5 dark:border-white/[0.06] dark:bg-white/[0.035]">
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <div className="flex items-baseline gap-2 min-w-0">
+                        <span className="truncate text-xs font-semibold text-foreground">
+                          {comment.author.name}
+                        </span>
+                        <span className="shrink-0 text-[11px] text-muted-foreground">
+                          {formatRelativeTime(comment.createdAt)}
+                        </span>
+                      </div>
+                      {(comment.authorId === me.id || me.role === "ADMIN") && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          aria-label="Delete comment"
+                          onClick={async () => {
+                            setBusy(true);
+                            try {
+                              await deleteSocialComment(comment.id);
+                              setPage((previous) => ({
+                                ...previous,
+                                comments: previous.comments.filter(
+                                  (item) => item.id !== comment.id,
+                                ),
+                              }));
+                              await onChange();
+                            } catch {
+                              toast.error("Could not delete comment.");
+                            } finally {
+                              setBusy(false);
+                            }
+                          }}
+                          className="rounded-full p-1 text-muted-foreground opacity-0 transition-all hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <CommentBody content={comment.content} />
+                  </div>
+
+                  {/* Comment Reactions Row */}
+                  <div className="flex flex-wrap items-center gap-1 pl-1">
+                    {grouped.map((g) => {
+                      const names = g.people
+                        .map((p) => (p.userId === me.id ? "You" : p.user.name))
+                        .join(", ");
+                      return (
+                        <Tooltip key={g.emoji}>
+                          <TooltipTrigger asChild>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void toggleCommentReaction(comment, g.emoji)
+                              }
+                              aria-pressed={g.hasMine}
+                              className={cn(
+                                "inline-flex h-6 items-center gap-1 rounded-full border px-2 text-[11.5px] font-medium transition-all",
+                                g.hasMine
+                                  ? "border-[#B55E27]/45 bg-[#FBF2EC] text-[#9E4F1E] dark:border-[#E29763]/40 dark:bg-[#E29763]/[0.15] dark:text-[#F0B489]"
+                                  : "border-border/70 bg-background/70 text-muted-foreground hover:border-border hover:text-foreground dark:bg-white/[0.03]",
+                              )}
+                            >
+                              <span className="text-xs leading-none">
+                                {g.emoji}
+                              </span>
+                              <span className="tabular-nums">
+                                {g.people.length}
+                              </span>
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipPortal>
+                            <TooltipContent className="max-w-[min(18rem,calc(100vw-2rem))] break-words">
+                              <p className="font-semibold">{g.label}</p>
+                              <p className="text-muted-foreground">{names}</p>
+                            </TooltipContent>
+                          </TooltipPortal>
+                        </Tooltip>
+                      );
+                    })}
+
+                    <Popover
+                      open={openPickerCommentId === comment.id}
+                      onOpenChange={(open) =>
+                        setOpenPickerCommentId(open ? comment.id : null)
+                      }
+                    >
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={`React to ${comment.author.name}'s comment`}
+                          className="inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground dark:hover:bg-white/[0.06]"
+                        >
+                          <SmilePlus className="h-3.5 w-3.5" />
+                          <span>React</span>
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        align="start"
+                        side="top"
+                        className="w-auto rounded-full border border-border/80 bg-popover/95 p-1 shadow-lg backdrop-blur-md"
+                      >
+                        <div className="flex items-center gap-0.5">
+                          {reactions.map(({ emoji, label }) => {
+                            const hasMine = comment.reactions.some(
+                              (r) => r.userId === me.id && r.emoji === emoji,
+                            );
+                            return (
+                              <button
+                                key={emoji}
+                                type="button"
+                                title={label}
+                                aria-label={label}
+                                onClick={() => {
+                                  setOpenPickerCommentId(null);
+                                  void toggleCommentReaction(comment, emoji);
+                                }}
+                                className={cn(
+                                  "flex h-8 w-8 items-center justify-center rounded-full text-base transition-transform hover:scale-115 hover:bg-accent/70",
+                                  hasMine &&
+                                    "bg-[#FBF2EC] ring-1 ring-[#B55E27]/50 dark:bg-[#E29763]/20 dark:ring-[#E29763]/50",
+                                )}
+                              >
+                                {emoji}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
-      ))}
+      )}
+
       {loading && (
         <p role="status" className="text-xs text-muted-foreground">
           Loading comments…
@@ -1132,43 +1529,197 @@ function Comments({
           Load more comments
         </Button>
       )}
-      {!loading && !error && !page.comments.length && (
-        <p className="text-sm text-muted-foreground">
-          Leave the first comment.
-        </p>
-      )}
-      <fieldset disabled={busy}>
-        <MentionInput
-          value={content}
-          onChange={setContent}
-          users={users}
-          label="Write a comment…"
-          maxLength={2000}
+
+      {/* Sleek Unified Inline Comment Composer */}
+      <fieldset disabled={busy} className="flex items-start gap-2.5 pt-0.5">
+        <UserAvatar
+          name={me.name}
+          avatarUrl={me.avatarUrl}
+          size="sm"
+          className="mt-1.5 h-7 w-7 shrink-0"
         />
-        <div className="mt-2 flex justify-end">
-          <Button
-            size="sm"
-            disabled={busy || !content.trim()}
-            onClick={async () => {
-              setBusy(true);
-              try {
-                const result = await commentOnSocialPost(postId, content);
-                if (result.error) toast.error(result.error);
-                else {
-                  setContent("");
-                  toast.success("Comment added.");
-                  await load();
-                  await onChange();
-                }
-              } catch {
-                toast.error("Could not add your comment. Try again.");
-              } finally {
-                setBusy(false);
+        <div className="relative min-w-0 flex-1">
+          <div className="dm-well rounded-[20px] border border-border/80 bg-background px-3.5 pt-2.5 pb-2 transition-all focus-within:border-[#B55E27]/60 focus-within:ring-2 focus-within:ring-[#B55E27]/15 dark:border-white/[0.08] dark:bg-[#0D0E11] dark:focus-within:border-[#E29763]/55 dark:focus-within:ring-[#E29763]/15">
+            <textarea
+              ref={inputRef}
+              rows={1}
+              value={displayValue}
+              maxLength={2000}
+              aria-label="Write a comment"
+              placeholder={
+                !loading && !page.comments.length
+                  ? "Be the first to comment…"
+                  : "Write a comment…"
               }
-            }}
-          >
-            Post comment
-          </Button>
+              onChange={(event) => {
+                const text = event.target.value;
+                const position = event.target.selectionStart;
+                setContent(encodeMentions(text, content));
+                caretRef.current = position;
+                const match = text
+                  .slice(0, position)
+                  .match(/(?:^|\s)@([^@\s\[\]]*)$/);
+                setMentionOpen(!!match);
+                mentionStartRef.current = match
+                  ? position - match[1].length - 1
+                  : null;
+                setMentionQuery(match?.[1] ?? "");
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  setMentionOpen(false);
+                } else if (
+                  event.key === "Enter" &&
+                  !event.shiftKey &&
+                  !mentionOpen
+                ) {
+                  event.preventDefault();
+                  void submitComment();
+                }
+              }}
+              className="bg-transparent w-full resize-none border-0 p-0 text-[13.5px] leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none"
+            />
+
+            {/* Attached GIF / Sticker Previews */}
+            {attachedMedia.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {attachedMedia.map((item, idx) => (
+                  <div
+                    key={`${item.url}-${idx}`}
+                    className="relative overflow-hidden rounded-xl border border-border/70 bg-muted/40"
+                  >
+                    <img
+                      src={item.url}
+                      alt={item.label}
+                      className={cn(
+                        "block object-cover",
+                        item.kind === "sticker"
+                          ? "h-16 w-16 object-contain p-1"
+                          : "h-20 max-w-[140px]",
+                      )}
+                    />
+                    <button
+                      type="button"
+                      aria-label={`Remove ${item.label}`}
+                      onClick={() =>
+                        setAttachedMedia((prev) =>
+                          prev.filter((_, i) => i !== idx),
+                        )
+                      }
+                      className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-black"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Compact Single Bottom Toolbar */}
+            <div className="mt-2 flex items-center justify-between gap-2 pt-1.5 border-t border-border/50 dark:border-white/[0.06]">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  title="Mention a teammate"
+                  aria-label="Mention a teammate"
+                  onClick={() => {
+                    caretRef.current =
+                      inputRef.current?.selectionStart ?? displayValue.length;
+                    mentionStartRef.current = null;
+                    setMentionQuery("");
+                    setMentionOpen((v) => !v);
+                  }}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground dark:hover:bg-white/[0.06]"
+                >
+                  <AtSign className="h-4 w-4" />
+                </button>
+
+                <CommentPopCulturePicker
+                  iconOnly
+                  onInsertEmoji={insertEmojiAtCaret}
+                  onInsertGif={(gif) =>
+                    attachMedia({
+                      kind: "gif",
+                      url: gif.url,
+                      label: gif.label,
+                    })
+                  }
+                  onInsertSticker={(sticker) =>
+                    attachMedia({
+                      kind: "sticker",
+                      url: sticker.url,
+                      label: sticker.label,
+                    })
+                  }
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                {displayValue.length > 1500 && (
+                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                    {displayValue.length.toLocaleString()} / 2,000
+                  </span>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={!canSubmit}
+                  onClick={() => void submitComment()}
+                  className="h-8 gap-1.5 rounded-full px-3.5 text-xs"
+                >
+                  {busy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Send className="h-3.5 w-3.5" />
+                  )}
+                  Post
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Inline Mention Picker Popover */}
+          {mentionOpen && (
+            <div className="dm-card absolute bottom-full left-0 z-30 mb-2 w-72 max-w-[calc(100vw-3rem)] rounded-2xl border border-border bg-popover p-2 shadow-xl">
+              <Input
+                value={mentionQuery}
+                onChange={(event) => setMentionQuery(event.target.value)}
+                aria-label="Find a teammate to mention"
+                placeholder="Find a teammate…"
+                className="mb-2 h-8 text-xs"
+              />
+              <div className="max-h-44 space-y-0.5 overflow-y-auto">
+                {filteredMentionUsers.map((person) => (
+                  <button
+                    key={person.id}
+                    type="button"
+                    className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-xs transition-colors hover:bg-accent"
+                    onClick={() => {
+                      if (mentionStartRef.current === null) {
+                        inputRef.current?.setSelectionRange(
+                          caretRef.current,
+                          caretRef.current,
+                        );
+                      }
+                      insertMention(person);
+                    }}
+                  >
+                    <UserAvatar
+                      name={person.name}
+                      avatarUrl={person.avatarUrl}
+                      size="xs"
+                    />
+                    <span className="truncate font-medium">{person.name}</span>
+                  </button>
+                ))}
+                {!filteredMentionUsers.length && (
+                  <p className="px-2 py-2 text-xs text-muted-foreground">
+                    No teammates found.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </fieldset>
     </section>
