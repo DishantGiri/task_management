@@ -139,17 +139,38 @@ export async function createTaskAction(values: unknown) {
       new Set(data.collaboratorIds.filter((id) => id && id !== data.assigneeId))
     );
 
-    if (data.assigneeId || collaboratorIds.length > 0) {
+    if (
+      data.priority === "MAYDAY" ||
+      data.assigneeId ||
+      collaboratorIds.length > 0
+    ) {
       const proj = await prisma.project.findUnique({
         where: { id: data.projectId },
         select: {
           managerId: true,
-          members: { select: { userId: true } },
+          members: { select: { userId: true, role: true } },
         },
       });
       if (!proj) {
         return { error: "Project not found." };
       }
+
+      if (data.priority === "MAYDAY") {
+        const isProjectLead =
+          proj.managerId === user.id ||
+          proj.members.some((m) => m.userId === user.id && m.role === "LEAD");
+        if (
+          user.role !== "ADMIN" &&
+          user.role !== "MANAGER" &&
+          !isProjectLead
+        ) {
+          return {
+            error:
+              "Only Admins, Managers, or the Project Lead can set MAYDAY priority.",
+          };
+        }
+      }
+
       const projectMemberSet = new Set([
         proj.managerId,
         ...proj.members.map((m) => m.userId),
@@ -441,6 +462,18 @@ export async function updateTaskAction(values: unknown) {
       if (data.description !== undefined)
         updateData.description = data.description?.trim() || null;
       if (data.priority !== undefined) {
+        if (
+          data.priority === "MAYDAY" &&
+          existing.priority !== "MAYDAY" &&
+          user.role !== "ADMIN" &&
+          user.role !== "MANAGER" &&
+          !isProjectManagerOrLead
+        ) {
+          return {
+            error:
+              "Only Admins, Managers, or the Project Lead can set MAYDAY priority.",
+          };
+        }
         updateData.priority = data.priority;
         if (
           data.priority === "MAYDAY" &&
