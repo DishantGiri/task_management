@@ -15,7 +15,11 @@ const postInclude = {
   author: { select: author },
   uploads: { select: { id: true, fileName: true, mimeType: true } },
   reactions: {
-    select: { userId: true, emoji: true, user: { select: { name: true } } },
+    select: {
+      userId: true,
+      emoji: true,
+      user: { select: { name: true, avatarUrl: true } },
+    },
   },
   _count: { select: { comments: true } },
 } as const;

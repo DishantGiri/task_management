@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Portal as TooltipPortal } from "@radix-ui/react-tooltip";
 import {
   AtSign,
   Plus,
@@ -23,9 +24,12 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/ui/avatar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { postShareContent } from "@/components/chat/chat-utils";
 import { useChat } from "@/components/chat/chat-provider";
 import { FileViewer } from "@/components/chat/file-viewer";
+import { FeedSidebar, type FeedSidebarData } from "@/components/social/feed-sidebar";
 import {
   Dialog,
   DialogContent,
@@ -281,11 +285,13 @@ export function SocialFeed({
   users,
   me,
   postId,
+  sidebar,
 }: {
   initial: FeedPage;
   users: Person[];
   me: Me;
   postId?: string;
+  sidebar: FeedSidebarData;
 }) {
   const [page, setPage] = useState(initial);
   const [category, setCategory] = useState("ALL");
@@ -394,7 +400,10 @@ export function SocialFeed({
     }
   }
   return (
-    <div className="w-full space-y-4">
+    // The feed fills the space beside a sticky sidebar pinned to the right on
+    // wide screens, filling the content area; one column below lg.
+    <div className="grid w-full gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="w-full min-w-0 space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
@@ -495,6 +504,22 @@ export function SocialFeed({
           )}
         </main>
       </div>
+    </div>
+      <aside className="hidden lg:block" aria-label="Feed sidebar">
+        <div className="sticky top-6">
+          <FeedSidebar
+            me={me}
+            users={users}
+            data={sidebar}
+            onCreate={() => setCreateOpen(true)}
+            onCreateWithPhoto={() => {
+              setCreateOpen(true);
+              // The file input lives in the dialog, so wait for it to mount.
+              setTimeout(() => fileInput.current?.click(), 150);
+            }}
+          />
+        </div>
+      </aside>
       <Dialog
         open={createOpen}
         onOpenChange={(open) => {
@@ -653,6 +678,80 @@ export function SocialFeed({
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/** "😂❤️ You, Alex and 2 others", opening the full list of who reacted with what. */
+function ReactorsSummary({
+  reactions: list,
+  meId,
+}: {
+  reactions: Post["reactions"];
+  meId: string;
+}) {
+  // Most-used emojis first, as Facebook does.
+  const emojis = Object.entries(
+    list.reduce<Record<string, number>>((acc, r) => {
+      acc[r.emoji] = (acc[r.emoji] ?? 0) + 1;
+      return acc;
+    }, {}),
+  )
+    .sort((a, b) => b[1] - a[1])
+    .map(([emoji]) => emoji);
+  // You first, then everyone else.
+  const ordered = [...list].sort(
+    (a, b) => Number(b.userId === meId) - Number(a.userId === meId),
+  );
+  const names = ordered.map((r) => (r.userId === meId ? "You" : r.user.name));
+  const label =
+    names.length <= 2
+      ? names.join(" and ")
+      : `${names.slice(0, 2).join(", ")} and ${names.length - 2} other${names.length - 2 === 1 ? "" : "s"}`;
+  const labelFor = (emoji: string) => reactions.find((r) => r.emoji === emoji)?.label ?? "";
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="flex min-h-9 min-w-0 max-w-full items-center gap-1.5 rounded-md text-left hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+          aria-label={`See who reacted: ${label}`}
+        >
+          <span className="flex shrink-0 -space-x-0.5 text-sm" aria-hidden="true">
+            {emojis.slice(0, 3).map((emoji) => (
+              <span key={emoji}>{emoji}</span>
+            ))}
+          </span>
+          <span className="truncate">{label}</span>
+          <span className="shrink-0 underline underline-offset-4">
+            View {list.length} reaction{list.length === 1 ? "" : "s"}
+          </span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        aria-label="People who reacted"
+        collisionPadding={16}
+        className="w-80 max-w-[calc(100vw-2rem)] p-2"
+      >
+        <p className="px-2 pb-1.5 pt-1 text-xs font-semibold text-muted-foreground">
+          {list.length} reaction{list.length === 1 ? "" : "s"}
+        </p>
+        <ul className="max-h-[min(16rem,50dvh)] space-y-0.5 overflow-y-auto overscroll-contain">
+          {ordered.map((r) => (
+            <li key={r.userId} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
+              <UserAvatar name={r.user.name} avatarUrl={r.user.avatarUrl} seed={r.userId} className="h-7 w-7 shrink-0" />
+              <span className="min-w-0 flex-1 break-words text-sm">
+                {r.userId === meId ? `${r.user.name} (you)` : r.user.name}
+              </span>
+              <span className="shrink-0 text-base" role="img" aria-label={labelFor(r.emoji) || r.emoji}>
+                {r.emoji}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -841,11 +940,11 @@ function PostCard({
       )}
       <div className="px-4 py-3 md:px-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span>
-            {post.reactions.length
-              ? `${post.reactions.length} reaction${post.reactions.length === 1 ? "" : "s"}`
-              : "Be the first to react"}
-          </span>
+          {post.reactions.length ? (
+            <ReactorsSummary reactions={post.reactions} meId={me.id} />
+          ) : (
+            <span>Be the first to react</span>
+          )}
           <button
             type="button"
             onClick={() => setCommentsOpen(!commentsOpen)}
@@ -860,29 +959,38 @@ function PostCard({
               const people = post.reactions.filter(
                 (reaction) => reaction.emoji === emoji,
               );
+              const reactorNames = people.map((person) => person.user.name).join(", ");
               return (
-                <button
-                  key={emoji}
-                  type="button"
-                  disabled={busy}
-                  aria-label={label}
-                  aria-pressed={ownReaction === emoji}
-                  title={
-                    people.length
-                      ? `${label} · ${people.map((person) => person.user.name).join(", ")}`
-                      : label
-                  }
-                  onClick={() => void react(emoji)}
-                  className={cn(
-                    "min-h-9 min-w-9 rounded-lg px-2 text-lg transition-colors hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50",
-                    ownReaction === emoji && "bg-accent ring-1 ring-primary",
-                  )}
-                >
-                  <span>{emoji}</span>
-                  {people.length > 0 && (
-                    <span className="ml-1 text-xs">{people.length}</span>
-                  )}
-                </button>
+                <Tooltip key={emoji}>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={
+                        people.length
+                          ? `${label}: ${people.length} reaction${people.length === 1 ? "" : "s"} by ${reactorNames}`
+                          : label
+                      }
+                      aria-pressed={ownReaction === emoji}
+                      onClick={() => void react(emoji)}
+                      className={cn(
+                        "min-h-9 min-w-9 rounded-lg px-2 text-lg transition-colors hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50",
+                        ownReaction === emoji && "bg-accent ring-1 ring-primary",
+                      )}
+                    >
+                      <span>{emoji}</span>
+                      {people.length > 0 && (
+                        <span className="ml-1 text-xs">{people.length}</span>
+                      )}
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipPortal>
+                    <TooltipContent className="max-w-[min(20rem,calc(100vw-2rem))] break-words">
+                      <p className="font-semibold">{label}</p>
+                      {people.length > 0 && <p>{reactorNames}</p>}
+                    </TooltipContent>
+                  </TooltipPortal>
+                </Tooltip>
               );
             })}
           </div>
