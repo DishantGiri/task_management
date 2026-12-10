@@ -15,6 +15,7 @@ function LoginCard() {
   const authError = searchParams.get("error");
 
   useEffect(() => {
+    let completed = false;
     const cleanup = () => {
       if (pollTimerRef.current) {
         clearInterval(pollTimerRef.current);
@@ -22,19 +23,58 @@ function LoginCard() {
       }
     };
 
+    const completeLogin = () => {
+      if (completed) return;
+      completed = true;
+      cleanup();
+      try {
+        popupRef.current?.close();
+      } catch {
+        // ignore close errors
+      }
+      popupRef.current = null;
+      window.location.href = "/dashboard";
+    };
+
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       if (event.data?.type === "lakshya-auth-complete") {
-        cleanup();
-        popupRef.current?.close();
-        popupRef.current = null;
-        window.location.href = "/dashboard";
+        completeLogin();
       }
     };
 
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === "taskquay-auth-complete" && event.newValue) {
+        completeLogin();
+      }
+    };
+
+    let bc: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        bc = new BroadcastChannel("taskquay-auth");
+        bc.onmessage = (event: MessageEvent) => {
+          if (event.data?.type === "lakshya-auth-complete") {
+            completeLogin();
+          }
+        };
+      }
+    } catch {
+      // ignore BroadcastChannel errors
+    }
+
     window.addEventListener("message", onMessage);
+    window.addEventListener("storage", onStorage);
     return () => {
       window.removeEventListener("message", onMessage);
+      window.removeEventListener("storage", onStorage);
+      if (bc) {
+        try {
+          bc.close();
+        } catch {
+          // ignore
+        }
+      }
       cleanup();
     };
   }, []);
@@ -77,27 +117,52 @@ function LoginCard() {
       clearInterval(pollTimerRef.current);
     }
 
-    // Detect if user closes the popup manually (or finishes auth without postMessage)
+    // Detect popup close OR live session established (even if opener/channel was blocked)
+    let tickCount = 0;
+    let checkingSession = false;
     pollTimerRef.current = setInterval(async () => {
-      if (!popupRef.current || popupRef.current.closed) {
-        if (pollTimerRef.current) {
-          clearInterval(pollTimerRef.current);
-          pollTimerRef.current = null;
-        }
-        popupRef.current = null;
-        try {
-          const res = await fetch("/api/auth/session", { cache: "no-store" });
-          const session = res.ok ? await res.json() : null;
-          if (session?.user?.email) {
-            window.location.href = "/dashboard";
-            return;
+      tickCount += 1;
+      const isClosed = !popupRef.current || popupRef.current.closed;
+
+      if (!isClosed && tickCount % 3 !== 0) {
+        return;
+      }
+
+      if (isClosed && pollTimerRef.current) {
+        clearInterval(pollTimerRef.current);
+        pollTimerRef.current = null;
+      }
+
+      if (checkingSession) return;
+      checkingSession = true;
+      try {
+        const res = await fetch("/api/auth/session", { cache: "no-store" });
+        const session = res.ok ? await res.json() : null;
+        if (session?.user?.email) {
+          if (pollTimerRef.current) {
+            clearInterval(pollTimerRef.current);
+            pollTimerRef.current = null;
           }
-        } catch {
-          // ignore
+          try {
+            popupRef.current?.close();
+          } catch {
+            // ignore
+          }
+          popupRef.current = null;
+          window.location.href = "/dashboard";
+          return;
         }
+      } catch {
+        // ignore
+      } finally {
+        checkingSession = false;
+      }
+
+      if (isClosed) {
+        popupRef.current = null;
         setLoading(false);
       }
-    }, 450);
+    }, 500);
   };
 
   return (

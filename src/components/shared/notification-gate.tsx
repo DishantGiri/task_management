@@ -15,11 +15,32 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 
 export function NotificationGate() {
+  const isAuthPopup =
+    typeof window !== "undefined" && window.name === "lakshya-google-auth";
   const [checked, setChecked] = useState(false);
   const [permission, setPermission] =
     useState<DesktopPermissionState>("default");
   const [enabled, setEnabled] = useState(true);
   const [requesting, setRequesting] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthPopup) return;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        const bc = new BroadcastChannel("taskquay-auth");
+        bc.postMessage({ type: "lakshya-auth-complete" });
+        bc.close();
+      }
+    } catch {
+      // ignore
+    }
+    try {
+      window.localStorage.setItem("taskquay-auth-complete", String(Date.now()));
+    } catch {
+      // ignore
+    }
+    window.close();
+  }, [isAuthPopup]);
 
   const syncState = useCallback(() => {
     const perm = getDesktopNotificationPermission();
@@ -100,7 +121,7 @@ export function NotificationGate() {
     }
   };
 
-  if (!checked) return null;
+  if (isAuthPopup || !checked) return null;
 
   // If the browser doesn't support Notifications API at all, don't permanently lock the user out.
   if (permission === "unsupported") return null;

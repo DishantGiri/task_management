@@ -12,6 +12,26 @@ function clearLegacyCookies(res: NextResponse) {
 }
 
 export default auth((req) => {
+  // Canonicalize www.taskquay.com -> https://taskquay.com so OAuth popup,
+  // session cookies, and notification permissions share one exact origin.
+  const requestHost = (
+    req.headers.get("x-forwarded-host") ||
+    req.headers.get("host") ||
+    req.nextUrl.hostname
+  )
+    .toLowerCase()
+    .split(":")[0];
+
+  if (requestHost === "www.taskquay.com") {
+    return NextResponse.redirect(
+      new URL(
+        `${req.nextUrl.pathname}${req.nextUrl.search}`,
+        "https://taskquay.com"
+      ),
+      308
+    );
+  }
+
   const isLoggedIn = !!(req.auth?.user?.id || req.auth?.user?.email);
   const { pathname, searchParams } = req.nextUrl;
   const isReauth = searchParams.get("reauth") === "1";
