@@ -32,6 +32,7 @@ import {
   type BlockerCandidate,
 } from "@/components/tasks/blocker-picker";
 import { CollaboratorPicker } from "@/components/tasks/collaborator-picker";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
@@ -77,6 +78,7 @@ export function CreateTaskDialog({
   const [collabDeptFilter, setCollabDeptFilter] = useState<string>("ALL");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedDeps, setSelectedDeps] = useState<string[]>([]);
+  const [createSubtasksPerMember, setCreateSubtasksPerMember] = useState(false);
 
   const {
     register,
@@ -123,6 +125,7 @@ export function CreateTaskDialog({
       setCollabDeptFilter("ALL");
       setSelectedTags([]);
       setSelectedDeps([]);
+      setCreateSubtasksPerMember(false);
     }
   }, [open, defaultProjectId, defaultStatus, parentId, projects, reset]);
 
@@ -246,6 +249,16 @@ export function CreateTaskDialog({
   };
 
   const onSubmit = async (values: TaskCreateForm) => {
+    const shouldSplit =
+      !parentId &&
+      selectedCollaborators.length > 0 &&
+      createSubtasksPerMember;
+    const splitCount = shouldSplit
+      ? new Set(
+          [values.assigneeId, ...selectedCollaborators].filter(Boolean)
+        ).size
+      : 0;
+
     const result = await createTaskAction({
       ...values,
       assigneeId: values.assigneeId,
@@ -255,6 +268,7 @@ export function CreateTaskDialog({
       collaboratorIds: selectedCollaborators,
       tagIds: selectedTags,
       dependencyIds: selectedDeps,
+      createSubtasksPerMember: shouldSplit,
     });
 
     if (result.error) {
@@ -265,6 +279,8 @@ export function CreateTaskDialog({
     toast.success(
       parentId
         ? `Subtask ${result.taskKey} added`
+        : shouldSplit
+        ? `Task ${result.taskKey} created with ${splitCount} individual subtasks`
         : `Task ${result.taskKey} created`
     );
     onOpenChange(false);
@@ -468,7 +484,7 @@ export function CreateTaskDialog({
                   (Project members only)
                 </span>
               </Label>
-              <div className="rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-2.5">
+              <div className="rounded-lg border border-[#EAECF0] bg-[#F7F8FA] p-2.5 space-y-2.5">
                 <CollaboratorPicker
                   candidates={collaboratorCandidates}
                   allUsers={users}
@@ -476,6 +492,31 @@ export function CreateTaskDialog({
                   onChange={setSelectedCollaborators}
                   placeholder="Add project collaborators"
                 />
+                {selectedCollaborators.length > 0 && (
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-[#E2E6EE] bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-[#14161B]">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-[#20232B] dark:text-[#F4F6FA]">
+                        Create 1 subtask per member
+                      </p>
+                      <p className="text-[11px] text-[#737987] dark:text-[#9CA3AF]">
+                        Splits this task into{" "}
+                        {
+                          new Set(
+                            [assigneeId, ...selectedCollaborators].filter(
+                              Boolean
+                            )
+                          ).size
+                        }{" "}
+                        individual subtasks so each member can track their own completion.
+                      </p>
+                    </div>
+                    <Switch
+                      checked={createSubtasksPerMember}
+                      onCheckedChange={setCreateSubtasksPerMember}
+                      aria-label="Create 1 subtask per member"
+                    />
+                  </div>
+                )}
               </div>
             </div>
           )}

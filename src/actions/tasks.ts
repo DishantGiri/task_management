@@ -30,8 +30,34 @@ import {
   taskCreateSchema,
   taskUpdateSchema,
 } from "@/lib/validations";
-import type { TaskStatus } from "@prisma/client";
+import type { Priority, TaskStatus } from "@prisma/client";
 import type { TaskListItem } from "@/types";
+
+function formatPerMemberSubtaskTitle(
+  baseTitle: string,
+  memberName: string
+): string {
+  const cleanTitle = baseTitle.trim();
+  const cleanName = memberName.trim();
+  const suffix = ` — ${cleanName}`;
+  const full = `${cleanTitle}${suffix}`;
+  if (full.length <= 200) return full;
+  const maxBase = Math.max(2, 200 - suffix.length - 1);
+  return `${cleanTitle.slice(0, maxBase).trimEnd()}…${suffix}`;
+}
+
+async function allocateSequentialTaskKeys(
+  projectId: string,
+  count: number,
+  firstKey?: string
+): Promise<string[]> {
+  if (count <= 0) return [];
+  const startKey = firstKey ?? (await generateNextTaskKey(projectId));
+  const match = startKey.match(/^(.+)-(\d+)$/);
+  const prefix = match?.[1] || "TSK";
+  const startNum = match ? parseInt(match[2], 10) : 1;
+  return Array.from({ length: count }, (_, idx) => `${prefix}-${startNum + idx}`);
+}
 
 const userSelect = {
   id: true,
@@ -249,6 +275,72 @@ export async function createTaskAction(values: unknown) {
       },
     });
 
+    const shouldSplitSubtasks =
+      !data.parentId && Boolean(data.createSubtasksPerMember);
+    const splitMemberIds = shouldSplitSubtasks
+      ? Array.from(
+          new Set(
+            [data.assigneeId, ...collaboratorIds].filter((id): id is string =>
+              Boolean(id)
+            )
+          )
+        )
+      : [];
+
+    const splitMembers =
+      splitMemberIds.length > 0
+        ? await (async () => {
+            const rows = await prisma.user.findMany({
+              where: { id: { in: splitMemberIds } },
+              select: { id: true, name: true },
+            });
+            const map = new Map(rows.map((r) => [r.id, r]));
+            return splitMemberIds
+              .map((id) => map.get(id))
+              .filter((r): r is { id: string; name: string } => Boolean(r));
+          })()
+        : [];
+
+    const splitKeys =
+      splitMembers.length > 0
+        ? (() => {
+            const match = taskKey.match(/^(.+)-(\d+)$/);
+            const prefix = match?.[1] || "TSK";
+            const baseNum = match ? parseInt(match[2], 10) : 1;
+            return splitMembers.map((_, idx) => `${prefix}-${baseNum + 1 + idx}`);
+          })()
+        : [];
+
+    const createdSplitSubtasks =
+      splitMembers.length > 0
+        ? await prisma.$transaction(
+            splitMembers.map((member, idx) =>
+              prisma.task.create({
+                data: {
+                  taskKey: splitKeys[idx]!,
+                  title: formatPerMemberSubtaskTitle(task.title, member.name),
+                  projectId: data.projectId,
+                  parentId: task.id,
+                  status: "TODO",
+                  priority: data.priority,
+                  position: idx,
+                  progress: 0,
+                  startDate: task.startDate,
+                  dueDate: task.dueDate,
+                  assigneeId: member.id,
+                  creatorId: user.id,
+                },
+                include: {
+                  assignee: { select: userSelect },
+                  _count: {
+                    select: { subtasks: true, comments: true, attachments: true },
+                  },
+                },
+              })
+            )
+          )
+        : [];
+
     await invalidateWorkspaceCache();
 
     // Run non-blocking side effects (activity logs, notifications, parent progress, ES sync) in parallel
@@ -265,7 +357,23 @@ export async function createTaskAction(values: unknown) {
         projectColor: task.project.color,
         updatedAt: task.updatedAt.toISOString(),
       }),
-      data.parentId ? recalculateParentProgress(data.parentId) : Promise.resolve(),
+      ...createdSplitSubtasks.map((sub) =>
+        indexTaskToElastic({
+          id: sub.id,
+          taskKey: sub.taskKey,
+          title: sub.title,
+          description: sub.description,
+          status: sub.status,
+          priority: sub.priority,
+          projectId: sub.projectId,
+          projectName: task.project.name,
+          projectColor: task.project.color,
+          updatedAt: sub.updatedAt.toISOString(),
+        })
+      ),
+      data.parentId || createdSplitSubtasks.length > 0
+        ? recalculateParentProgress(data.parentId || task.id)
+        : Promise.resolve(),
       createActivityLog({
         action: data.parentId ? "SUBTASK_ADDED" : "TASK_CREATED",
         entityType: "TASK",
@@ -277,6 +385,19 @@ export async function createTaskAction(values: unknown) {
         projectId: data.projectId,
         taskId: data.parentId || task.id,
       }),
+      ...(createdSplitSubtasks.length > 0
+        ? [
+            createActivityLog({
+              action: "SUBTASK_ADDED",
+              entityType: "TASK",
+              entityId: task.id,
+              description: `added ${createdSplitSubtasks.length} individual subtasks on ${task.taskKey}`,
+              actorId: user.id,
+              projectId: data.projectId,
+              taskId: task.id,
+            }),
+          ]
+        : []),
       task.assigneeId
         ? createNotification({
             userId: task.assigneeId,
@@ -288,17 +409,33 @@ export async function createTaskAction(values: unknown) {
             taskId: task.id,
           })
         : Promise.resolve(),
-      ...collaboratorIds.map((collabId) =>
-        createNotification({
-          userId: collabId,
-          actorId: user.id,
-          type: "TASK_ASSIGNED",
-          title: `Collaborator on ${task.taskKey}`,
-          message: `${user.name} added you as a collaborator on "${task.title}".`,
-          link: `/tasks?taskId=${task.parentId || task.id}`,
-          taskId: task.id,
-        })
-      ),
+      // Send direct subtask assignment notifications when split per member;
+      // otherwise send standard collaborator notifications.
+      ...(createdSplitSubtasks.length > 0
+        ? createdSplitSubtasks.map((sub) =>
+            sub.assigneeId
+              ? createNotification({
+                  userId: sub.assigneeId,
+                  actorId: user.id,
+                  type: "TASK_ASSIGNED",
+                  title: `Assigned: ${sub.taskKey}`,
+                  message: `${user.name} assigned you to "${sub.title}".`,
+                  link: `/tasks?taskId=${task.id}`,
+                  taskId: sub.id,
+                })
+              : Promise.resolve()
+          )
+        : collaboratorIds.map((collabId) =>
+            createNotification({
+              userId: collabId,
+              actorId: user.id,
+              type: "TASK_ASSIGNED",
+              title: `Collaborator on ${task.taskKey}`,
+              message: `${user.name} added you as a collaborator on "${task.title}".`,
+              link: `/tasks?taskId=${task.parentId || task.id}`,
+              taskId: task.id,
+            })
+          )),
     ]).catch(() => {});
 
     revalidatePath("/tasks");
@@ -306,6 +443,9 @@ export async function createTaskAction(values: unknown) {
     revalidatePath("/dashboard");
     revalidatePath("/calendar");
     revalidatePath(`/projects/${data.projectId}`);
+
+    const allSubtasks =
+      createdSplitSubtasks.length > 0 ? createdSplitSubtasks : task.subtasks;
 
     const serializedTask: TaskListItem = {
       ...task,
@@ -316,11 +456,15 @@ export async function createTaskAction(values: unknown) {
       qaBypassedAt: task.qaBypassedAt?.toISOString() ?? null,
       createdAt: task.createdAt.toISOString(),
       updatedAt: task.updatedAt.toISOString(),
-      subtasks: task.subtasks.map((s) => ({
+      subtasks: allSubtasks.map((s) => ({
         ...s,
         startDate: s.startDate?.toISOString() ?? null,
         dueDate: s.dueDate?.toISOString() ?? null,
       })),
+      _count: {
+        ...task._count,
+        subtasks: allSubtasks.length,
+      },
     };
 
     return {
@@ -1325,6 +1469,216 @@ export async function resolveQaBypassFlagAction(
       error: formatTaskActionError(
         err,
         "Failed to resolve QA bypass flag."
+      ),
+    };
+  }
+}
+
+export async function createSubtasksPerMemberAction(values: {
+  parentTaskId: string;
+  title?: string;
+  assigneeIds: string[];
+  priority?: Priority;
+  dueDate?: string | null;
+}) {
+  try {
+    const user = await requireAuth();
+    const uniqueAssigneeIds = Array.from(
+      new Set((values.assigneeIds || []).filter((id) => typeof id === "string" && id.trim().length > 0))
+    );
+    if (uniqueAssigneeIds.length === 0) {
+      return { error: "Select at least one member to create individual subtasks." };
+    }
+
+    const parent = await prisma.task.findUnique({
+      where: { id: values.parentTaskId },
+      select: {
+        id: true,
+        taskKey: true,
+        title: true,
+        projectId: true,
+        parentId: true,
+        priority: true,
+        startDate: true,
+        dueDate: true,
+        project: {
+          select: {
+            status: true,
+            managerId: true,
+            name: true,
+            color: true,
+            members: { select: { userId: true, role: true } },
+          },
+        },
+      },
+    });
+
+    if (!parent) {
+      return { error: "Parent ticket not found." };
+    }
+    if (parent.parentId) {
+      return {
+        error:
+          "Nested subtasks are not allowed. Subtasks can only belong to a parent ticket.",
+      };
+    }
+    if (parent.project.status === "ARCHIVED") {
+      return { error: "Cannot add subtasks to a ticket in an archived project." };
+    }
+
+    const allowed = await canCreateTaskInProject(
+      user,
+      parent.projectId,
+      parent.id
+    );
+    if (!allowed) {
+      return {
+        error: "You can only create subtasks on tasks assigned to you.",
+      };
+    }
+
+    const projectMemberSet = new Set([
+      parent.project.managerId,
+      ...parent.project.members.map((m) => m.userId),
+    ]);
+    if (uniqueAssigneeIds.some((id) => !projectMemberSet.has(id))) {
+      return {
+        error: "Only members of this project can be assigned to its subtasks.",
+      };
+    }
+
+    const isProjectLead =
+      parent.project.managerId === user.id ||
+      parent.project.members.some(
+        (m) => m.userId === user.id && m.role === "LEAD"
+      );
+    const canSetMayday =
+      user.role === "ADMIN" || user.role === "MANAGER" || isProjectLead;
+
+    let subtaskPriority: Priority = values.priority ?? parent.priority;
+    if (subtaskPriority === "MAYDAY" && !canSetMayday) {
+      if (values.priority === "MAYDAY") {
+        return {
+          error:
+            "Only Admins, Managers, or the Project Lead can set MAYDAY priority.",
+        };
+      }
+      // Downgrade inherited MAYDAY when an assignee creates subtasks for collaborators
+      subtaskPriority = "HIGH";
+    }
+
+    const baseTitle = (values.title?.trim() || parent.title).trim();
+    if (baseTitle.length < 2) {
+      return { error: "Title must be at least 2 characters." };
+    }
+
+    const [maxPos, memberRows] = await Promise.all([
+      prisma.task.aggregate({
+        where: { projectId: parent.projectId, status: "TODO", parentId: parent.id },
+        _max: { position: true },
+      }),
+      prisma.user.findMany({
+        where: { id: { in: uniqueAssigneeIds } },
+        select: { id: true, name: true },
+      }),
+    ]);
+
+    const memberMap = new Map(memberRows.map((m) => [m.id, m]));
+    const orderedMembers = uniqueAssigneeIds
+      .map((id) => memberMap.get(id))
+      .filter((m): m is { id: string; name: string } => Boolean(m));
+
+    if (orderedMembers.length === 0) {
+      return { error: "No valid members found." };
+    }
+
+    const keys = await allocateSequentialTaskKeys(
+      parent.projectId,
+      orderedMembers.length
+    );
+    const basePos = (maxPos._max.position ?? -1) + 1;
+    const dueDate =
+      values.dueDate !== undefined
+        ? values.dueDate
+          ? new Date(values.dueDate)
+          : null
+        : parent.dueDate ?? (subtaskPriority === "MAYDAY" ? new Date() : null);
+
+    const created = await prisma.$transaction(
+      orderedMembers.map((member, idx) =>
+        prisma.task.create({
+          data: {
+            taskKey: keys[idx]!,
+            title: formatPerMemberSubtaskTitle(baseTitle, member.name),
+            projectId: parent.projectId,
+            parentId: parent.id,
+            status: "TODO",
+            priority: subtaskPriority,
+            position: basePos + idx,
+            progress: 0,
+            startDate: parent.startDate,
+            dueDate,
+            assigneeId: member.id,
+            creatorId: user.id,
+          },
+        })
+      )
+    );
+
+    await invalidateWorkspaceCache();
+
+    void Promise.all([
+      ...created.map((sub) =>
+        indexTaskToElastic({
+          id: sub.id,
+          taskKey: sub.taskKey,
+          title: sub.title,
+          description: sub.description,
+          status: sub.status,
+          priority: sub.priority,
+          projectId: sub.projectId,
+          projectName: parent.project.name,
+          projectColor: parent.project.color,
+          updatedAt: sub.updatedAt.toISOString(),
+        })
+      ),
+      recalculateParentProgress(parent.id),
+      createActivityLog({
+        action: "SUBTASK_ADDED",
+        entityType: "TASK",
+        entityId: parent.id,
+        description: `added ${created.length} individual subtasks on ${parent.taskKey}`,
+        actorId: user.id,
+        projectId: parent.projectId,
+        taskId: parent.id,
+      }),
+      ...created.map((sub) =>
+        sub.assigneeId
+          ? createNotification({
+              userId: sub.assigneeId,
+              actorId: user.id,
+              type: "TASK_ASSIGNED",
+              title: `Assigned: ${sub.taskKey}`,
+              message: `${user.name} assigned you to "${sub.title}".`,
+              link: `/tasks?taskId=${parent.id}`,
+              taskId: sub.id,
+            })
+          : Promise.resolve()
+      ),
+    ]).catch(() => {});
+
+    revalidatePath("/tasks");
+    revalidatePath("/my-tasks");
+    revalidatePath("/dashboard");
+    revalidatePath("/calendar");
+    revalidatePath(`/projects/${parent.projectId}`);
+
+    return { success: true, count: created.length };
+  } catch (err) {
+    return {
+      error: formatTaskActionError(
+        err,
+        "Failed to create individual subtasks."
       ),
     };
   }

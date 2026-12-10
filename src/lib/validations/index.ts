@@ -144,6 +144,7 @@ export const taskCreateSchema = z
     collaboratorIds: z.array(z.string()).default([]),
     tagIds: z.array(z.string()).default([]),
     dependencyIds: z.array(z.string()).default([]),
+    createSubtasksPerMember: z.boolean().optional().default(false),
     startDate: z
       .string()
       .nullable()

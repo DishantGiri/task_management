@@ -39,6 +39,7 @@ import type { Priority, Role, TaskStatus } from "@prisma/client";
 import type { TagSummary, TaskDetailData, UserSummary } from "@/types";
 import {
   addTaskCommentAction,
+  createSubtasksPerMemberAction,
   createTaskAction,
   deleteAttachmentAction,
   deleteTaskAction,
@@ -145,6 +146,7 @@ export function TaskDetailDrawer({
   const [subPriority, setSubPriority] = useState<Priority>("MEDIUM");
   const [subDueDate, setSubDueDate] = useState("");
   const [addingSubtask, setAddingSubtask] = useState(false);
+  const [splittingSubtasks, setSplittingSubtasks] = useState(false);
   const [subStatusFilter, setSubStatusFilter] = useState<string>("ALL");
   const [subAssigneeFilter, setSubAssigneeFilter] = useState<string>("ALL");
   const [pendingDeleteSubtask, setPendingDeleteSubtask] = useState<{
@@ -584,6 +586,26 @@ export function TaskDetailDrawer({
     setSubPriority("MEDIUM");
     setSubDueDate("");
     setShowSubtaskForm(false);
+    await loadTask(task.id, { silent: true, preserveDraft: true });
+    needsBoardRefreshRef.current = true;
+  };
+
+  const handleSplitSubtasksForMembers = async (assigneeIds: string[]) => {
+    if (!task || assigneeIds.length === 0 || splittingSubtasks) return;
+    setSplittingSubtasks(true);
+    const res = await createSubtasksPerMemberAction({
+      parentTaskId: task.id,
+      assigneeIds,
+    });
+    setSplittingSubtasks(false);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    const createdCount = res.count ?? assigneeIds.length;
+    toast.success(
+      `Created ${createdCount} individual subtask${createdCount === 1 ? "" : "s"}`
+    );
     await loadTask(task.id, { silent: true, preserveDraft: true });
     needsBoardRefreshRef.current = true;
   };
@@ -1668,15 +1690,62 @@ export function TaskDetailDrawer({
                         </span>
                       </div>
                       {canUpdateStatus && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-7 text-xs"
-                          onClick={() => setShowSubtaskForm((v) => !v)}
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                          Add Subtask
-                        </Button>
+                        <div className="flex items-center gap-1.5">
+                          {(() => {
+                            const assignedSubIds = new Set(
+                              task.subtasks
+                                .map((s) => s.assigneeId ?? s.assignee?.id)
+                                .filter((id): id is string => Boolean(id))
+                            );
+                            const splitCandidates = Array.from(
+                              new Map(
+                                [
+                                  ...(task.assignee ? [task.assignee] : []),
+                                  ...task.collaborators.map((c) => c.user),
+                                ].map((u) => [u.id, u])
+                              ).values()
+                            ).filter((u) => !assignedSubIds.has(u.id));
+
+                            if (
+                              task.collaborators.length === 0 ||
+                              splitCandidates.length === 0
+                            ) {
+                              return null;
+                            }
+
+                            return (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-7 text-xs"
+                                disabled={splittingSubtasks}
+                                onClick={() =>
+                                  handleSplitSubtasksForMembers(
+                                    splitCandidates.map((u) => u.id)
+                                  )
+                                }
+                                title="Create 1 individual subtask for each assigned member & collaborator"
+                              >
+                                {splittingSubtasks ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <Users className="h-3.5 w-3.5" />
+                                )}
+                                Split ({splitCandidates.length})
+                              </Button>
+                            );
+                          })()}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-7 text-xs"
+                            onClick={() => setShowSubtaskForm((v) => !v)}
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            Add Subtask
+                          </Button>
+                        </div>
                       )}
                     </div>
 
