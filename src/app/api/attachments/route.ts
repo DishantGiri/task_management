@@ -8,6 +8,7 @@ import {
   createActivityLog,
   getCurrentUser,
 } from "@/lib/permissions";
+import { optimizeUploadedImage } from "@/lib/images/optimize";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const BLOCKED_EXTENSIONS = new Set([
@@ -80,22 +81,28 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const rawBuffer = Buffer.from(await file.arrayBuffer());
+    const optimized = await optimizeUploadedImage({
+      buffer: rawBuffer,
+      mimeType: file.type || "application/octet-stream",
+      fileName: file.name,
+    });
+
+    const safeName = optimized.fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
     const uniqueName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}-${safeName}`;
     const uploadsDir = path.join(process.cwd(), "uploads");
     await mkdir(uploadsDir, { recursive: true });
 
-    const buffer = Buffer.from(await file.arrayBuffer());
     const storagePath = path.join("uploads", uniqueName);
-    await writeFile(path.join(process.cwd(), storagePath), buffer);
+    await writeFile(path.join(process.cwd(), storagePath), optimized.buffer);
 
     const attachment = await prisma.attachment.create({
       data: {
-        fileName: file.name,
+        fileName: optimized.fileName,
         fileUrl: "",
         storagePath,
-        mimeType: file.type || "application/octet-stream",
-        fileSize: file.size,
+        mimeType: optimized.mimeType,
+        fileSize: optimized.fileSize,
         taskId: task.id,
         uploadedById: user.id,
       },

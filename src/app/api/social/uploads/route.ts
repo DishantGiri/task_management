@@ -4,6 +4,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { getCurrentUser } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
+import { optimizeUploadedImage } from "@/lib/images/optimize";
 
 export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
@@ -43,23 +44,28 @@ export async function POST(request: NextRequest) {
       { error: "Use a JPG, PNG, WebP, or GIF." },
       { status: 400 },
     );
+  const optimized = await optimizeUploadedImage({
+    buffer,
+    mimeType,
+    fileName: file.name.slice(0, 255),
+  });
   const storageName = randomUUID();
   const directory = path.join(process.cwd(), "uploads", "social");
   await mkdir(directory, { recursive: true });
-  await writeFile(path.join(directory, storageName), buffer);
+  await writeFile(path.join(directory, storageName), optimized.buffer);
   try {
     const upload = await prisma.socialUpload.create({
       data: {
         uploaderId: user.id,
-        fileName: file.name.slice(0, 255),
-        mimeType,
+        fileName: optimized.fileName.slice(0, 255),
+        mimeType: optimized.mimeType,
         storageName,
       },
     });
     return NextResponse.json({
       id: upload.id,
       fileName: upload.fileName,
-      mimeType,
+      mimeType: optimized.mimeType,
     });
   } catch {
     await unlink(path.join(directory, storageName)).catch(() => {});

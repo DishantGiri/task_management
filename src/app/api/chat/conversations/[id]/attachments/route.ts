@@ -4,6 +4,7 @@ import path from "path";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/permissions";
+import { optimizeUploadedImage } from "@/lib/images/optimize";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -64,24 +65,28 @@ export async function POST(
       );
     }
 
-    const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const rawBuffer = Buffer.from(await file.arrayBuffer());
+    const optimized = await optimizeUploadedImage({
+      buffer: rawBuffer,
+      mimeType: file.type || "application/octet-stream",
+      fileName: originalName,
+    });
+
+    const safeName = optimized.fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
     const unique = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}-${safeName}`;
     const dir = path.join(process.cwd(), "uploads", "chat");
     await mkdir(dir, { recursive: true });
     const storagePath = path.join("uploads", "chat", unique);
-    await writeFile(
-      path.join(process.cwd(), storagePath),
-      Buffer.from(await file.arrayBuffer())
-    );
+    await writeFile(path.join(process.cwd(), storagePath), optimized.buffer);
 
     const row = await prisma.chatAttachment.create({
       data: {
         conversationId: id,
         uploaderId: user.id,
-        fileName: originalName,
+        fileName: optimized.fileName,
         storagePath,
-        mimeType: file.type || "application/octet-stream",
-        fileSize: file.size,
+        mimeType: optimized.mimeType,
+        fileSize: optimized.fileSize,
       },
       select: { id: true, fileName: true, mimeType: true, fileSize: true },
     });
