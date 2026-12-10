@@ -95,14 +95,17 @@ async function loadPreview(file: ChatAttachmentDTO, kind: FileKind): Promise<Loa
     case "xlsx": {
       const { default: readXlsxFile } = await import("read-excel-file/browser");
       const blob = await res.blob();
-      const sheets = await readXlsxFile(blob);
+      const sheets = (await readXlsxFile(blob)) as Array<{
+        sheet: string;
+        data: unknown[][];
+      }>;
       return {
         state: "table",
         sheets: sheets.map((s) => ({
           name: s.sheet,
           rows: s.data
             .slice(0, MAX_ROWS)
-            .map((r) => (r as unknown[]).slice(0, MAX_COLS).map(cellText)),
+            .map((r: unknown[]) => r.slice(0, MAX_COLS).map(cellText)),
         })),
       };
     }
