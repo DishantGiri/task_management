@@ -162,6 +162,7 @@ model User {
   createdChats           ChatConversation[]  @relation("ChatCreator")
   socialPosts            SocialPost[]
   socialComments         SocialComment[]
+  socialCommentReactions SocialCommentReaction[]
   socialReactions        SocialReaction[]
   socialUploads          SocialUpload[]
 
@@ -186,16 +187,31 @@ model SocialPost {
 }
 
 model SocialComment {
-  id        String   @id @default(cuid())
-  content   String   @db.Text
+  id        String                  @id @default(cuid())
+  content   String                  @db.Text
   postId    String
   authorId  String
-  createdAt DateTime @default(now())
-  post      SocialPost @relation(fields: [postId], references: [id], onDelete: Cascade)
-  author    User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime                @default(now())
+  post      SocialPost              @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author    User                    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  reactions SocialCommentReaction[]
 
   @@index([postId, createdAt, id])
   @@index([authorId])
+}
+
+model SocialCommentReaction {
+  id        String        @id @default(cuid())
+  commentId String
+  userId    String
+  emoji     String        @db.VarChar(16)
+  createdAt DateTime      @default(now())
+  comment   SocialComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+  @@index([commentId])
+  @@index([userId])
 }
 
 model SocialReaction {

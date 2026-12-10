@@ -33,7 +33,8 @@ const cachedPrisma =
   "chatConversation" in globalForPrisma.prisma &&
   "chatAttachment" in globalForPrisma.prisma &&
   "chatMeeting" in globalForPrisma.prisma &&
-  "socialPost" in globalForPrisma.prisma
+  "socialPost" in globalForPrisma.prisma &&
+  "socialCommentReaction" in globalForPrisma.prisma
     ? globalForPrisma.prisma
     : undefined;
 

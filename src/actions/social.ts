@@ -188,11 +188,23 @@ export async function reactToSocialPost(postId: string, emoji: string | null) {
   return { success: true };
 }
 
+const ALLOWED_REACTIONS = ["👍", "❤️", "😂", "🎉", "🔥", "👏"];
+
 export async function getSocialComments(postId: string, cursor?: string) {
   await requireAuth();
   const rows = await prisma.socialComment.findMany({
     where: { postId },
-    include: { author: { select: author } },
+    include: {
+      author: { select: author },
+      reactions: {
+        select: {
+          userId: true,
+          emoji: true,
+          user: { select: { name: true, avatarUrl: true } },
+        },
+        orderBy: { createdAt: "asc" },
+      },
+    },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     take: 31,
@@ -207,9 +219,9 @@ export async function getSocialComments(postId: string, cursor?: string) {
 
 export async function commentOnSocialPost(postId: string, content: string) {
   const user = await requireAuth();
-  const parsed = z.string().trim().min(1).max(2000).safeParse(content);
+  const parsed = z.string().trim().min(1).max(3000).safeParse(content);
   if (!parsed.success)
-    return { error: "Write a comment of up to 2,000 characters." };
+    return { error: "Write a comment or attach a GIF before posting." };
   const post = await prisma.socialPost.findUnique({
     where: { id: postId },
     select: { authorId: true },
@@ -231,6 +243,53 @@ export async function commentOnSocialPost(postId: string, content: string) {
   ]);
   revalidatePath("/feed");
   return { success: true };
+}
+
+export async function reactToSocialComment(commentId: string, emoji: string) {
+  const user = await requireAuth();
+  if (!ALLOWED_REACTIONS.includes(emoji)) {
+    return { error: "Choose a valid reaction." };
+  }
+  const comment = await prisma.socialComment.findUnique({
+    where: { id: commentId },
+    select: { id: true, authorId: true, postId: true },
+  });
+  if (!comment) return { error: "Comment unavailable." };
+
+  const existing = await prisma.socialCommentReaction.findUnique({
+    where: {
+      commentId_userId: {
+        commentId,
+        userId: user.id,
+      },
+    },
+  });
+
+  if (existing && existing.emoji === emoji) {
+    await prisma.socialCommentReaction.delete({ where: { id: existing.id } });
+    revalidatePath("/feed");
+    return { success: true, active: false, emoji: null };
+  }
+
+  await prisma.socialCommentReaction.upsert({
+    where: {
+      commentId_userId: {
+        commentId,
+        userId: user.id,
+      },
+    },
+    create: {
+      commentId,
+      userId: user.id,
+      emoji,
+    },
+    update: {
+      emoji,
+    },
+  });
+
+  revalidatePath("/feed");
+  return { success: true, active: true, emoji };
 }
 
 export async function deleteSocialComment(id: string) {
