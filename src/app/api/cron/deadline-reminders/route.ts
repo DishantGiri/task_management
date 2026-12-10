@@ -10,7 +10,7 @@ import { runAutoDailyBackupIfDue } from "@/lib/backup";
 const APP_BASE_URL =
   process.env.NEXT_PUBLIC_APP_URL ||
   process.env.AUTH_URL ||
-  "https://lakshya.dailyworkreport.com";
+  "https://taskquay.com";
 
 async function isAuthorizedCronOrAdmin(request: NextRequest): Promise<boolean> {
   const cronSecret = process.env.CRON_SECRET;

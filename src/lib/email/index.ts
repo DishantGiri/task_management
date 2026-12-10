@@ -18,14 +18,14 @@ const EMAIL_FROM =
   process.env.EMAIL_FROM ||
   (SMTP_USER
     ? `Taskquay <${SMTP_USER}>`
-    : "Taskquay <notifications@lakshya.dailyworkreport.com>");
+    : "Taskquay <notifications@taskquay.com>");
 const RESEND_API_KEY = process.env.RESEND_API_KEY || "";
 const EMAIL_WEBHOOK_URL = process.env.EMAIL_WEBHOOK_URL || "";
 const EMAIL_WEBHOOK_SECRET = process.env.EMAIL_WEBHOOK_SECRET || "";
 const APP_BASE_URL = (
   process.env.NEXT_PUBLIC_APP_URL ||
   process.env.AUTH_URL ||
-  "https://lakshya.dailyworkreport.com"
+  "https://taskquay.com"
 ).replace(/\/+$/, "");
 
 function escapeHtml(value: string): string {

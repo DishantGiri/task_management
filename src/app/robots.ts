@@ -26,7 +26,7 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: "https://lakshya.dailyworkreport.com/sitemap.xml",
-    host: "https://lakshya.dailyworkreport.com",
+    sitemap: "https://taskquay.com/sitemap.xml",
+    host: "https://taskquay.com",
   };
 }

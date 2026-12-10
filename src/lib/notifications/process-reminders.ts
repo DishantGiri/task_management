@@ -6,7 +6,7 @@ import { sendCustomReminderEmail } from "@/lib/email";
 const APP_BASE_URL = (
   process.env.NEXT_PUBLIC_APP_URL ||
   process.env.AUTH_URL ||
-  "https://lakshya.dailyworkreport.com"
+  "https://taskquay.com"
 ).replace(/\/+$/, "");
 
 const userCheckThrottle = new Map<string, number>();

@@ -59,7 +59,8 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "10mb",
       allowedOrigins: [
-        "lakshya.dailyworkreport.com",
+        "taskquay.com",
+        "www.taskquay.com",
         "localhost:3000",
         "localhost:3031",
         "209.126.86.149:3031",

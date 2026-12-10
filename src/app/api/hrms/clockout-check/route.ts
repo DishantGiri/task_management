@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 const APP_BASE_URL = (
   process.env.NEXT_PUBLIC_APP_URL ||
   process.env.AUTH_URL ||
-  "https://lakshya.dailyworkreport.com"
+  "https://taskquay.com"
 ).replace(/\/+$/, "");
 
 const CORS_HEADERS = {
