@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/permissions";
+import { isValidGroupAvatarUrl } from "@/lib/avatar";
 import {
   broadcastConversation,
   countUnread,
@@ -34,6 +35,13 @@ const patchSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
   description: z.string().trim().max(500).nullable().optional(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  avatarUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine(isValidGroupAvatarUrl, "Invalid group avatar URL")
+    .nullable()
+    .optional(),
   addMemberIds: z.array(z.string().min(1)).optional(),
   removeMemberId: z.string().min(1).optional(),
   promoteMemberId: z.string().min(1).optional(),
@@ -91,6 +99,7 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
     input.name !== undefined ||
     input.description !== undefined ||
     input.color !== undefined ||
+    input.avatarUrl !== undefined ||
     input.addMemberIds?.length ||
     input.removeMemberId ||
     input.promoteMemberId;
@@ -108,7 +117,8 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
     if (
       input.name !== undefined ||
       input.description !== undefined ||
-      input.color !== undefined
+      input.color !== undefined ||
+      input.avatarUrl !== undefined
     ) {
       await prisma.chatConversation.update({
         where: { id },
@@ -118,6 +128,9 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
             ? { description: input.description || null }
             : {}),
           ...(input.color !== undefined ? { color: input.color } : {}),
+          ...(input.avatarUrl !== undefined
+            ? { avatarUrl: input.avatarUrl || null }
+            : {}),
         },
       });
       if (input.name !== undefined && input.name !== row.name) {
@@ -125,6 +138,18 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
           id,
           user.id,
           `${user.name} renamed the group to "${input.name}"`
+        );
+      }
+      if (
+        input.avatarUrl !== undefined &&
+        (input.avatarUrl || null) !== (row.avatarUrl || null)
+      ) {
+        await postSystemMessage(
+          id,
+          user.id,
+          input.avatarUrl
+            ? `${user.name} updated the group avatar`
+            : `${user.name} removed the group avatar`
         );
       }
     }

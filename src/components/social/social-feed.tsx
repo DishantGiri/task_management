@@ -1862,7 +1862,15 @@ function ShareDialog({
                 onClick={() => void send(group.id, false)}
                 className="flex w-full items-center gap-3 rounded-lg p-3 text-left text-sm hover:bg-accent disabled:opacity-50"
               >
-                <Users className="h-5 w-5 shrink-0 text-primary" />
+                {group.avatarUrl ? (
+                  <img
+                    src={group.avatarUrl}
+                    alt=""
+                    className="h-6 w-6 shrink-0 rounded-lg object-cover"
+                  />
+                ) : (
+                  <Users className="h-5 w-5 shrink-0 text-primary" />
+                )}
                 <span className="min-w-0 flex-1 truncate">{group.name}</span>
                 {busy === group.id ? (
                   <Loader2 className="h-4 w-4 animate-spin" />

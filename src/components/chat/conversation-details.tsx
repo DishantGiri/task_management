@@ -14,6 +14,7 @@ import {
   Pin,
   PinOff,
   ShieldCheck,
+  Upload,
   UserMinus,
   UserPlus,
   Video,
@@ -29,6 +30,7 @@ import {
   otherMembers,
 } from "@/components/chat/chat-utils";
 import { GROUP_SWATCHES, PeoplePicker } from "@/components/chat/new-chat-dialog";
+import { GroupAvatarPicker } from "@/components/chat/group-avatar-picker";
 import { PokeButton } from "@/components/chat/poke-button";
 import {
   DropdownMenu,
@@ -61,6 +63,8 @@ export function ConversationDetails({
   } = useChat();
   const pinned = pins[conv.id] ?? [];
   const [editing, setEditing] = useState(false);
+  const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
+  const [savingAvatar, setSavingAvatar] = useState(false);
   const [name, setName] = useState(conv.name ?? "");
   const [description, setDescription] = useState(conv.description ?? "");
   const [adding, setAdding] = useState(false);
@@ -69,6 +73,7 @@ export function ConversationDetails({
 
   useEffect(() => {
     setEditing(false);
+    setAvatarPickerOpen(false);
     setAdding(false);
     setToAdd([]);
     setConfirmLeave(false);
@@ -121,12 +126,45 @@ export function ConversationDetails({
       <div className="min-h-0 flex-1 overflow-y-auto">
         {/* Identity */}
         <div className="flex flex-col items-center px-5 pb-5 pt-6 text-center">
-          <ConversationAvatar
-            conv={conv}
-            meId={me.id}
-            size="lg"
-            online={other ? onlineUserIds.has(other.id) : undefined}
-          />
+          {isGroup ? (
+            <button
+              type="button"
+              onClick={() => setAvatarPickerOpen((v) => !v)}
+              aria-label="Change group photo"
+              title="Change group photo"
+              className="group relative rounded-[16px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B55E27]/60"
+            >
+              <ConversationAvatar conv={conv} meId={me.id} size="lg" />
+              <span className="absolute inset-0 flex items-center justify-center rounded-[14px] bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100">
+                <Upload className="h-4 w-4" />
+              </span>
+            </button>
+          ) : (
+            <ConversationAvatar
+              conv={conv}
+              meId={me.id}
+              size="lg"
+              online={other ? onlineUserIds.has(other.id) : undefined}
+            />
+          )}
+
+          {isGroup && avatarPickerOpen && (
+            <div className="mt-4 w-full rounded-2xl border border-[#EAECF0] bg-[#F7F8FA]/80 p-3 text-left dark:border-white/[0.07] dark:bg-white/[0.025]">
+              <GroupAvatarPicker
+                compact
+                value={conv.avatarUrl}
+                disabled={savingAvatar}
+                onChange={async (nextUrl) => {
+                  setSavingAvatar(true);
+                  try {
+                    await updateConversation(conv.id, { avatarUrl: nextUrl });
+                  } finally {
+                    setSavingAvatar(false);
+                  }
+                }}
+              />
+            </div>
+          )}
           {editing ? (
             <div className="mt-4 w-full space-y-2 text-left">
               <input
@@ -145,21 +183,40 @@ export function ConversationDetails({
                 aria-label="Group description"
                 className="dm-well w-full resize-none rounded-2xl border border-[#E2E6EE] bg-white px-3.5 py-2 text-[12.5px] text-[#20232B] focus:border-[#B55E27] focus:outline-none dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-[#E6E8EE]"
               />
-              <div className="flex items-center gap-1.5">
-                {GROUP_SWATCHES.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-label={`Use color ${c}`}
-                    onClick={() => updateConversation(conv.id, { color: c })}
-                    className={cn(
-                      "h-4 w-4 rounded-full transition-transform hover:scale-110",
-                      conv.color === c && "ring-2 ring-offset-2 ring-offset-white dark:ring-offset-[#13151A]"
-                    )}
-                    style={{ backgroundColor: c, ["--tw-ring-color" as string]: c }}
+              {!avatarPickerOpen && (
+                <div className="pt-1">
+                  <GroupAvatarPicker
+                    compact
+                    value={conv.avatarUrl}
+                    disabled={savingAvatar}
+                    onChange={async (nextUrl) => {
+                      setSavingAvatar(true);
+                      try {
+                        await updateConversation(conv.id, { avatarUrl: nextUrl });
+                      } finally {
+                        setSavingAvatar(false);
+                      }
+                    }}
                   />
-                ))}
-              </div>
+                </div>
+              )}
+              {!conv.avatarUrl && (
+                <div className="flex items-center gap-1.5 pt-1">
+                  {GROUP_SWATCHES.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-label={`Use color ${c}`}
+                      onClick={() => updateConversation(conv.id, { color: c })}
+                      className={cn(
+                        "h-4 w-4 rounded-full transition-transform hover:scale-110",
+                        conv.color === c && "ring-2 ring-offset-2 ring-offset-white dark:ring-offset-[#13151A]"
+                      )}
+                      style={{ backgroundColor: c, ["--tw-ring-color" as string]: c }}
+                    />
+                  ))}
+                </div>
+              )}
               <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"

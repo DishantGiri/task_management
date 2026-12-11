@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { format, isSameDay, isSameYear, isYesterday, differenceInMinutes } from "date-fns";
 import {
   Users,
@@ -198,6 +199,12 @@ export function ConversationAvatar({
   online?: boolean;
   size?: "sm" | "md" | "lg";
 }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [conv.avatarUrl]);
+
   const box = { sm: "h-8 w-8", md: "h-10 w-10", lg: "h-12 w-12" }[size];
   const dot = { sm: "h-2.5 w-2.5", md: "h-3 w-3", lg: "h-3.5 w-3.5" }[size];
 
@@ -208,17 +215,28 @@ export function ConversationAvatar({
       .slice(0, 2)
       .map((w) => w[0]!.toUpperCase())
       .join("");
+    const showImage = Boolean(conv.avatarUrl) && !imgFailed;
     return (
       <span
         className={cn(
-          "relative flex shrink-0 items-center justify-center rounded-[14px] font-semibold text-white",
+          "relative flex shrink-0 items-center justify-center overflow-hidden rounded-[14px] font-semibold text-white",
           box,
-          size === "sm" ? "text-[11px]" : "text-[13px]"
+          size === "sm" ? "text-[11px]" : "text-[13px]",
+          showImage && "border border-[#EAECF0] dark:border-white/[0.10]"
         )}
-        style={{ backgroundColor: conv.color }}
+        style={showImage ? undefined : { backgroundColor: conv.color }}
         aria-hidden
       >
-        {initials || <Users className="h-4 w-4" />}
+        {showImage ? (
+          <img
+            src={conv.avatarUrl!}
+            alt=""
+            onError={() => setImgFailed(true)}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          initials || <Users className="h-4 w-4" />
+        )}
       </span>
     );
   }
