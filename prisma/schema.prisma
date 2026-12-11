@@ -142,6 +142,7 @@ model User {
   comments               Comment[]
   commentReactions       CommentReaction[]
   attachments            Attachment[]
+  taskLinks              TaskLink[]
   notifications          Notification[]      @relation("NotificationRecipient")
   triggeredNotifications Notification[]      @relation("NotificationActor")
   pushSubscriptions      PushSubscription[]
@@ -399,6 +400,7 @@ model Task {
   dependents        TaskDependency[]       @relation("BlockingTask")
   comments          Comment[]
   attachments       Attachment[]
+  links             TaskLink[]
   tags              TaskTag[]
   customFieldValues TaskCustomFieldValue[]
   notifications     Notification[]
@@ -577,6 +579,21 @@ model Attachment {
 
   @@index([taskId])
   @@index([uploadedById])
+}
+
+model TaskLink {
+  id        String   @id @default(cuid())
+  title     String   @db.VarChar(200)
+  url       String   @db.Text
+  taskId    String
+  addedById String
+  createdAt DateTime @default(now())
+
+  task    Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  addedBy User @relation(fields: [addedById], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@index([addedById])
 }
 
 model Notification {

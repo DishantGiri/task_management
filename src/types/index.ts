@@ -50,6 +50,14 @@ export interface ProjectSummary {
   memberIds?: string[];
 }
 
+export interface TaskLinkItem {
+  id: string;
+  title: string;
+  url: string;
+  createdAt: string;
+  addedBy: UserSummary;
+}
+
 export interface SubtaskItem {
   id: string;
   taskKey: string;
@@ -64,10 +72,25 @@ export interface SubtaskItem {
   parentId: string | null;
   assigneeId: string | null;
   assignee: UserSummary | null;
+  links?: {
+    id: string;
+    title: string;
+    url: string;
+    addedById?: string;
+  }[];
+  attachments?: {
+    id: string;
+    fileName: string;
+    fileUrl: string;
+    mimeType: string;
+    fileSize: number;
+    uploadedById?: string;
+  }[];
   _count?: {
     subtasks: number;
     comments: number;
     attachments: number;
+    links?: number;
   };
 }
 
@@ -130,6 +153,7 @@ export interface TaskListItem {
     subtasks: number;
     comments: number;
     attachments: number;
+    links?: number;
   };
 }
 
@@ -149,6 +173,7 @@ export interface TaskDetailData extends TaskListItem {
     id: string;
     taskKey: string;
     title: string;
+    assigneeId?: string | null;
   } | null;
   comments: {
     id: string;
@@ -189,6 +214,7 @@ export interface TaskDetailData extends TaskListItem {
     createdAt: string;
     uploadedBy: UserSummary;
   }[];
+  links: TaskLinkItem[];
   activityLogs: {
     id: string;
     action: string;
