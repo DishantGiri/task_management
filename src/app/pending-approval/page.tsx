@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/permissions";
@@ -7,6 +8,14 @@ import {
 } from "@/lib/hrms";
 import { invalidateWorkspaceCache } from "@/lib/cache/redis";
 import { PendingApprovalClient } from "@/components/auth/pending-approval-client";
+
+export const metadata: Metadata = {
+  title: "Pending Approval",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default async function PendingApprovalPage() {
   const user = await getAuthenticatedUser();

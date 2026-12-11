@@ -11,6 +11,7 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: [
+          "var(--font-plus-jakarta)",
           '"Plus Jakarta Sans"',
           '"DM Sans"',
           "-apple-system",
@@ -19,7 +20,13 @@ const config: Config = {
           "Roboto",
           "sans-serif",
         ],
-        mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
+        mono: [
+          "var(--font-jetbrains-mono)",
+          '"JetBrains Mono"',
+          "ui-monospace",
+          "SFMono-Regular",
+          "monospace",
+        ],
       },
       fontSize: {
         xs: ["0.84rem", { lineHeight: "1.25rem" }],

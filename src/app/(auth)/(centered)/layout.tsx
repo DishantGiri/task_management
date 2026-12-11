@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { BrandLogo } from "@/components/shared/brand-logo";
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default function CenteredAuthLayout({
   children,

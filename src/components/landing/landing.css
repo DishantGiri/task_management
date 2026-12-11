@@ -24,7 +24,8 @@
   overflow-x: clip;
   background: var(--l-bg);
   color: var(--l-ink);
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-family: var(--font-plus-jakarta), "Plus Jakarta Sans", system-ui,
+    sans-serif;
 }
 
 html.dark .tg-landing {
@@ -77,7 +78,8 @@ html.dark .tg-landing {
 }
 
 .tg-mono {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace,
+    monospace;
   font-size: 0.78rem;
   letter-spacing: 0.02em;
 }
