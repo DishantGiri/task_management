@@ -13,9 +13,11 @@ import {
   CheckCircle2,
   Circle,
   CornerDownRight,
+  Copy,
   Download,
   ExternalLink,
   Eye,
+  FileSpreadsheet,
   FileText,
   GitBranch,
   Link2,
@@ -39,17 +41,20 @@ import type { Priority, Role, TaskStatus } from "@prisma/client";
 import type { TagSummary, TaskDetailData, UserSummary } from "@/types";
 import {
   addTaskCommentAction,
+  addTaskLinkAction,
   createSubtasksPerMemberAction,
   createTaskAction,
   deleteAttachmentAction,
   deleteTaskAction,
   deleteTaskCommentAction,
+  deleteTaskLinkAction,
   resolveQaBypassFlagAction,
   toggleCommentReactionAction,
   toggleTaskWatchAction,
   updateTaskAction,
   updateTaskCommentAction,
 } from "@/actions/tasks";
+import { getTaskLinkKind } from "@/lib/task-links";
 import { saveTaskCustomFieldValuesAction } from "@/actions/custom-fields";
 import {
   canUserMarkTaskComplete,
@@ -182,20 +187,44 @@ export function TaskDetailDrawer({
   >({});
   const [savingCustomFields, setSavingCustomFields] = useState(false);
 
-  // File upload & preview state
+  // File upload, links & preview state
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
-  const [previewAttachment, setPreviewAttachment] = useState<
-    TaskDetailData["attachments"][number] | null
-  >(null);
+  const [showAddLinkForm, setShowAddLinkForm] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkTitle, setLinkTitle] = useState("");
+  const [addingLink, setAddingLink] = useState(false);
+
+  // Subtask inline link & attachment quick actions
+  const subFileInputRef = useRef<HTMLInputElement>(null);
+  const subFileTargetIdRef = useRef<string | null>(null);
+  const [uploadingSubFileId, setUploadingSubFileId] = useState<string | null>(null);
+  const [subLinkTargetId, setSubLinkTargetId] = useState<string | null>(null);
+  const [subLinkUrl, setSubLinkUrl] = useState("");
+  const [subLinkTitle, setSubLinkTitle] = useState("");
+  const [addingSubLink, setAddingSubLink] = useState(false);
+
+  const [previewAttachment, setPreviewAttachment] = useState<{
+    id: string;
+    fileName: string;
+    fileUrl: string;
+    mimeType: string;
+    fileSize: number;
+    uploadedBy?: { name: string } | null;
+  } | null>(null);
   const [previewTextContent, setPreviewTextContent] = useState<string | null>(
     null
   );
   const [loadingPreviewText, setLoadingPreviewText] = useState(false);
 
-  const openAttachmentPreview = async (
-    att: TaskDetailData["attachments"][number]
-  ) => {
+  const openAttachmentPreview = async (att: {
+    id: string;
+    fileName: string;
+    fileUrl: string;
+    mimeType: string;
+    fileSize: number;
+    uploadedBy?: { name: string } | null;
+  }) => {
     setPreviewAttachment(att);
     setPreviewTextContent(null);
     const mime = (att.mimeType || "").toLowerCase();
@@ -294,6 +323,12 @@ export function TaskDetailDrawer({
       loadTask(taskId);
       setEditingDesc(false);
       setShowSubtaskForm(false);
+      setShowAddLinkForm(false);
+      setLinkUrl("");
+      setLinkTitle("");
+      setSubLinkTargetId(null);
+      setSubLinkUrl("");
+      setSubLinkTitle("");
     }
   }, [open, taskId, loadTask]);
 
@@ -328,8 +363,22 @@ export function TaskDetailDrawer({
   const canDeleteAttachment =
     currentUserRole === "ADMIN" ||
     currentUserRole === "MANAGER" ||
-    task?.project.managerId === currentUserId ||
-    task?.assigneeId === currentUserId;
+    isProjectManager ||
+    task?.assigneeId === currentUserId ||
+    task?.parent?.assigneeId === currentUserId;
+
+  const canAttachToCurrentTask = Boolean(
+    task &&
+      (task.parentId === null ||
+        isProjectManager ||
+        currentUserRole === "ADMIN" ||
+        currentUserRole === "MANAGER" ||
+        canMarkComplete ||
+        task.assigneeId === currentUserId ||
+        task.creatorId === currentUserId ||
+        task.parent?.assigneeId === currentUserId ||
+        task.assigneeId === null)
+  );
 
   const arraysEqual = (a: string[], b: string[]) => {
     if (a.length !== b.length) return false;
@@ -832,6 +881,229 @@ export function TaskDetailDrawer({
         ? {
             ...prev,
             attachments: prev.attachments.filter((a) => a.id !== attId),
+          }
+        : prev
+    );
+    needsBoardRefreshRef.current = true;
+  };
+
+  const handleAddLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!task || !linkUrl.trim()) return;
+    setAddingLink(true);
+    const res = await addTaskLinkAction({
+      taskId: task.id,
+      url: linkUrl,
+      title: linkTitle,
+    });
+    setAddingLink(false);
+    if (res.error || !res.data) {
+      toast.error(res.error || "Failed to add link");
+      return;
+    }
+    const added = res.data;
+    toast.success(`Added link "${added.title}"`);
+    setLinkUrl("");
+    setLinkTitle("");
+    setShowAddLinkForm(false);
+    setTask((prev) =>
+      prev
+        ? {
+            ...prev,
+            links: [added, ...(prev.links || [])],
+          }
+        : prev
+    );
+    needsBoardRefreshRef.current = true;
+  };
+
+  const handleDeleteLink = async (linkId: string) => {
+    const res = await deleteTaskLinkAction(linkId);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success("Link removed");
+    setTask((prev) =>
+      prev
+        ? {
+            ...prev,
+            links: (prev.links || []).filter((l) => l.id !== linkId),
+          }
+        : prev
+    );
+    needsBoardRefreshRef.current = true;
+  };
+
+  const handleSubtaskFileUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    const targetSubId = subFileTargetIdRef.current;
+    if (!file || !targetSubId || !task) return;
+
+    const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
+    if (file.size > MAX_ATTACHMENT_SIZE) {
+      toast.error(
+        `"${file.name}" (${formatFileSize(file.size)}) exceeds the 10 MB file size limit.`
+      );
+      if (subFileInputRef.current) subFileInputRef.current.value = "";
+      subFileTargetIdRef.current = null;
+      return;
+    }
+
+    setUploadingSubFileId(targetSubId);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("taskId", targetSubId);
+
+      const res = await fetch("/api/attachments", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (res.status === 413) {
+        toast.error(
+          `"${file.name}" exceeds the 10 MB file size limit. Please upload a smaller file.`
+        );
+        return;
+      }
+
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(json.error || "Failed to upload file");
+        return;
+      }
+
+      toast.success(`Uploaded ${file.name}`);
+      if (json.data) {
+        const uploaded = json.data;
+        setTask((prev) =>
+          prev
+            ? {
+                ...prev,
+                subtasks: prev.subtasks.map((s) =>
+                  s.id === targetSubId
+                    ? {
+                        ...s,
+                        attachments: [
+                          {
+                            id: uploaded.id,
+                            fileName: uploaded.fileName,
+                            fileUrl: uploaded.fileUrl,
+                            mimeType: uploaded.mimeType,
+                            fileSize: uploaded.fileSize,
+                            uploadedById: currentUserId,
+                          },
+                          ...(s.attachments || []),
+                        ],
+                        _count: {
+                          subtasks: s._count?.subtasks ?? 0,
+                          comments: s._count?.comments ?? 0,
+                          attachments: (s._count?.attachments ?? 0) + 1,
+                          links: s._count?.links ?? 0,
+                        },
+                      }
+                    : s
+                ),
+              }
+            : prev
+        );
+      } else {
+        await loadTask(task.id, { silent: true, preserveDraft: true });
+      }
+      needsBoardRefreshRef.current = true;
+    } catch {
+      toast.error(
+        "Failed to upload file. Please check your connection and ensure the file is under 10 MB."
+      );
+    } finally {
+      setUploadingSubFileId(null);
+      subFileTargetIdRef.current = null;
+      if (subFileInputRef.current) subFileInputRef.current.value = "";
+    }
+  };
+
+  const handleAddSubtaskLink = async (
+    e: React.FormEvent,
+    targetSubId: string
+  ) => {
+    e.preventDefault();
+    if (!subLinkUrl.trim()) return;
+    setAddingSubLink(true);
+    const res = await addTaskLinkAction({
+      taskId: targetSubId,
+      url: subLinkUrl,
+      title: subLinkTitle,
+    });
+    setAddingSubLink(false);
+    if (res.error || !res.data) {
+      toast.error(res.error || "Failed to add link");
+      return;
+    }
+    const added = res.data;
+    toast.success(`Added link "${added.title}" to subtask`);
+    setSubLinkTargetId(null);
+    setSubLinkUrl("");
+    setSubLinkTitle("");
+    setTask((prev) =>
+      prev
+        ? {
+            ...prev,
+            subtasks: prev.subtasks.map((s) =>
+              s.id === targetSubId
+                ? {
+                    ...s,
+                    links: [
+                      {
+                        id: added.id,
+                        title: added.title,
+                        url: added.url,
+                        addedById: currentUserId,
+                      },
+                      ...(s.links || []),
+                    ],
+                    _count: {
+                      subtasks: s._count?.subtasks ?? 0,
+                      comments: s._count?.comments ?? 0,
+                      attachments: s._count?.attachments ?? 0,
+                      links: (s._count?.links ?? 0) + 1,
+                    },
+                  }
+                : s
+            ),
+          }
+        : prev
+    );
+    needsBoardRefreshRef.current = true;
+  };
+
+  const handleDeleteSubtaskLink = async (subId: string, linkId: string) => {
+    const res = await deleteTaskLinkAction(linkId);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success("Link removed");
+    setTask((prev) =>
+      prev
+        ? {
+            ...prev,
+            subtasks: prev.subtasks.map((s) =>
+              s.id === subId
+                ? {
+                    ...s,
+                    links: (s.links || []).filter((l) => l.id !== linkId),
+                    _count: {
+                      subtasks: s._count?.subtasks ?? 0,
+                      comments: s._count?.comments ?? 0,
+                      attachments: s._count?.attachments ?? 0,
+                      links: Math.max(0, (s._count?.links ?? 1) - 1),
+                    },
+                  }
+                : s
+            ),
           }
         : prev
     );
@@ -1982,200 +2254,548 @@ export function TaskDetailDrawer({
                         }
 
                         return (
-                      <div className="divide-y divide-[#EAECF0] overflow-hidden rounded-lg border border-[#EAECF0] bg-white">
-                        {filteredSubtasks.map((sub) => {
-                          const isDone = sub.status === "DONE";
-                          const overdue = isTaskOverdue(sub.dueDate, sub.status);
-                          const subAssigneeId =
-                            sub.assigneeId ?? sub.assignee?.id ?? null;
-                          const isSubtaskSupervisor =
-                            currentUserRole === "ADMIN" ||
-                            currentUserRole === "MANAGER" ||
-                            isProjectManager ||
-                            task.assigneeId === currentUserId;
-                          const canControlThisSub =
-                            isSubtaskSupervisor ||
-                            canMarkComplete ||
-                            subAssigneeId === currentUserId ||
-                            (subAssigneeId === null && canUpdateStatus);
-                          const canDeleteThisSub =
-                            (isSubtaskSupervisor ||
-                              subAssigneeId === currentUserId ||
-                              (subAssigneeId === null && canUpdateStatus)) &&
-                            (!isDone ||
+                      <>
+                        <input
+                          ref={subFileInputRef}
+                          type="file"
+                          onChange={handleSubtaskFileUpload}
+                          className="hidden"
+                        />
+                        <div className="divide-y divide-[#EAECF0] overflow-hidden rounded-lg border border-[#EAECF0] bg-white">
+                          {filteredSubtasks.map((sub) => {
+                            const isDone = sub.status === "DONE";
+                            const overdue = isTaskOverdue(sub.dueDate, sub.status);
+                            const subAssigneeId =
+                              sub.assigneeId ?? sub.assignee?.id ?? null;
+                            const isSubtaskSupervisor =
                               currentUserRole === "ADMIN" ||
                               currentUserRole === "MANAGER" ||
-                              isProjectManager);
-                          return (
-                            <div
-                              key={sub.id}
-                              className="group flex items-center gap-2.5 px-3 py-2.5 hover:bg-[#F7F8FA] transition-colors"
-                            >
-                              <button
-                                type="button"
-                                disabled={!canControlThisSub}
-                                onClick={() =>
-                                  handleSubtaskStatusToggle(sub.id, sub.status)
-                                }
-                                className="shrink-0 text-[#737987] hover:text-[#B55E27] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-[#737987]"
-                                title={
-                                  !canControlThisSub
-                                    ? sub.assignee
-                                      ? `Assigned to ${sub.assignee.name}`
-                                      : "View only"
-                                    : isDone
-                                    ? "Reopen as To Do"
-                                    : sub.status === "TODO"
-                                    ? "Start subtask (In Progress)"
-                                    : "Mark as Done"
-                                }
-                              >
-                                {isDone ? (
-                                  <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
-                                ) : (
-                                  <Circle className="h-4 w-4" />
-                                )}
-                              </button>
-
-                              <div className="min-w-0 flex-1">
-                                <button
-                                  type="button"
-                                  onClick={() => loadTask(sub.id)}
-                                  className={cn(
-                                    "text-left text-[13px] font-medium hover:text-[#B55E27] truncate block w-full",
-                                    isDone
-                                      ? "line-through text-[#9CA3AF]"
-                                      : "text-[#20232B]"
-                                  )}
-                                >
-                                  <span className="font-mono text-[11px] text-[#9CA3AF] mr-1.5">
-                                    {sub.taskKey}
-                                  </span>
-                                  {sub.title}
-                                </button>
-                              </div>
-
-                              <div className="flex items-center gap-2 shrink-0">
-                                <PriorityBadge
-                                  priority={sub.priority}
-                                  showLabel={false}
-                                />
-                                <Select
-                                  value={sub.status}
-                                  disabled={!canControlThisSub}
-                                  onValueChange={(v) =>
-                                    handleSubtaskStatusChange(
-                                      sub.id,
-                                      v as TaskStatus
-                                    )
-                                  }
-                                >
-                                  <SelectTrigger className="h-6 w-[108px] text-[11px] px-2">
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="TODO">To Do</SelectItem>
-                                    <SelectItem value="IN_PROGRESS">
-                                      In Progress
-                                    </SelectItem>
-                                    <SelectItem value="IN_REVIEW">
-                                      In Review
-                                    </SelectItem>
-                                    <SelectItem value="DONE">Done</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                                {sub.dueDate && (
-                                  <span
-                                    className={cn(
-                                      "text-[11px] hidden sm:inline",
-                                      overdue
-                                        ? "text-[#EF4444] font-medium"
-                                        : "text-[#737987]"
-                                    )}
-                                  >
-                                    {formatCompactDate(sub.dueDate)}
-                                  </span>
-                                )}
-                                {sub.assignee && (
-                                  <UserAvatar
-                                    name={sub.assignee.name}
-                                    avatarUrl={sub.assignee.avatarUrl}
-                                    size="xs"
-                                  />
-                                )}
-                                {canDeleteThisSub && (
+                              isProjectManager ||
+                              task.assigneeId === currentUserId;
+                            const canControlThisSub =
+                              isSubtaskSupervisor ||
+                              canMarkComplete ||
+                              subAssigneeId === currentUserId ||
+                              (subAssigneeId === null && canUpdateStatus);
+                            const canDeleteThisSub =
+                              (isSubtaskSupervisor ||
+                                subAssigneeId === currentUserId ||
+                                (subAssigneeId === null && canUpdateStatus)) &&
+                              (!isDone ||
+                                currentUserRole === "ADMIN" ||
+                                currentUserRole === "MANAGER" ||
+                                isProjectManager);
+                            const subLinks = sub.links || [];
+                            const subAttachments = sub.attachments || [];
+                            const isSubLinkFormOpen = subLinkTargetId === sub.id;
+                            return (
+                              <div key={sub.id} className="group">
+                                <div className="flex items-start gap-2.5 px-3 py-2.5 hover:bg-[#F7F8FA] transition-colors">
                                   <button
                                     type="button"
+                                    disabled={!canControlThisSub}
                                     onClick={() =>
-                                      setPendingDeleteSubtask({
-                                        id: sub.id,
-                                        taskKey: sub.taskKey,
-                                        title: sub.title,
-                                        status: sub.status,
-                                      })
+                                      handleSubtaskStatusToggle(sub.id, sub.status)
                                     }
-                                    className="opacity-0 group-hover:opacity-100 rounded p-1 text-[#9CA3AF] hover:text-red-600 transition-opacity"
-                                    title="Remove subtask"
+                                    className="mt-0.5 shrink-0 text-[#737987] hover:text-[#B55E27] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-[#737987]"
+                                    title={
+                                      !canControlThisSub
+                                        ? sub.assignee
+                                          ? `Assigned to ${sub.assignee.name}`
+                                          : "View only"
+                                        : isDone
+                                        ? "Reopen as To Do"
+                                        : sub.status === "TODO"
+                                        ? "Start subtask (In Progress)"
+                                        : "Mark as Done"
+                                    }
                                   >
-                                    <Trash2 className="h-3.5 w-3.5" />
+                                    {isDone ? (
+                                      <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
+                                    ) : (
+                                      <Circle className="h-4 w-4" />
+                                    )}
                                   </button>
+
+                                  <div className="min-w-0 flex-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => loadTask(sub.id)}
+                                      className={cn(
+                                        "text-left text-[13px] font-medium hover:text-[#B55E27] truncate block w-full",
+                                        isDone
+                                          ? "line-through text-[#9CA3AF]"
+                                          : "text-[#20232B]"
+                                      )}
+                                    >
+                                      <span className="font-mono text-[11px] text-[#9CA3AF] mr-1.5">
+                                        {sub.taskKey}
+                                      </span>
+                                      {sub.title}
+                                    </button>
+
+                                    {(subLinks.length > 0 ||
+                                      subAttachments.length > 0) && (
+                                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                        {subLinks.map((lnk) => {
+                                          const kind = getTaskLinkKind(lnk.url);
+                                          const canDeleteThisLink =
+                                            canControlThisSub ||
+                                            lnk.addedById === currentUserId;
+                                          return (
+                                            <span
+                                              key={lnk.id}
+                                              className={cn(
+                                                "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10.5px] font-medium max-w-full",
+                                                kind === "spreadsheet"
+                                                  ? "border-emerald-200 bg-emerald-50/80 text-emerald-700"
+                                                  : "border-[#E2E6EE] bg-[#F7F8FA] text-[#525866]"
+                                              )}
+                                            >
+                                              {kind === "spreadsheet" ? (
+                                                <FileSpreadsheet className="h-3 w-3 shrink-0 text-emerald-600" />
+                                              ) : (
+                                                <Link2 className="h-3 w-3 shrink-0 text-[#B55E27]" />
+                                              )}
+                                              <a
+                                                href={lnk.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                title={lnk.url}
+                                                className="truncate max-w-[160px] hover:underline"
+                                              >
+                                                {lnk.title}
+                                              </a>
+                                              {canDeleteThisLink && (
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    handleDeleteSubtaskLink(
+                                                      sub.id,
+                                                      lnk.id
+                                                    )
+                                                  }
+                                                  className="ml-0.5 rounded p-0.5 opacity-60 hover:opacity-100 hover:text-red-600"
+                                                  title="Remove link"
+                                                >
+                                                  <X className="h-2.5 w-2.5" />
+                                                </button>
+                                              )}
+                                            </span>
+                                          );
+                                        })}
+                                        {subAttachments.map((att) => (
+                                          <button
+                                            key={att.id}
+                                            type="button"
+                                            onClick={() =>
+                                              openAttachmentPreview({
+                                                id: att.id,
+                                                fileName: att.fileName,
+                                                fileUrl: att.fileUrl,
+                                                mimeType: att.mimeType,
+                                                fileSize: att.fileSize,
+                                              })
+                                            }
+                                            title={`Preview ${att.fileName}`}
+                                            className="inline-flex items-center gap-1 rounded-md border border-[#E2E6EE] bg-[#F7F8FA] px-1.5 py-0.5 text-[10.5px] font-medium text-[#525866] hover:border-[#B55E27]/40 hover:text-[#B55E27] max-w-full"
+                                          >
+                                            <Paperclip className="h-3 w-3 shrink-0" />
+                                            <span className="truncate max-w-[140px]">
+                                              {att.fileName}
+                                            </span>
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    {canControlThisSub && (
+                                      <>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            if (isSubLinkFormOpen) {
+                                              setSubLinkTargetId(null);
+                                              setSubLinkUrl("");
+                                              setSubLinkTitle("");
+                                            } else {
+                                              setSubLinkTargetId(sub.id);
+                                              setSubLinkUrl("");
+                                              setSubLinkTitle("");
+                                            }
+                                          }}
+                                          className={cn(
+                                            "rounded p-1 transition-colors",
+                                            isSubLinkFormOpen
+                                              ? "bg-[#FBF2EC] text-[#B55E27]"
+                                              : "text-[#9CA3AF] hover:bg-[#F3F4F6] hover:text-[#B55E27]"
+                                          )}
+                                          title="Add spreadsheet or work link"
+                                        >
+                                          <Link2 className="h-3.5 w-3.5" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled={uploadingSubFileId === sub.id}
+                                          onClick={() => {
+                                            subFileTargetIdRef.current = sub.id;
+                                            subFileInputRef.current?.click();
+                                          }}
+                                          className="rounded p-1 text-[#9CA3AF] hover:bg-[#F3F4F6] hover:text-[#20232B] transition-colors disabled:opacity-50"
+                                          title="Attach file to subtask"
+                                        >
+                                          {uploadingSubFileId === sub.id ? (
+                                            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B55E27]" />
+                                          ) : (
+                                            <Paperclip className="h-3.5 w-3.5" />
+                                          )}
+                                        </button>
+                                      </>
+                                    )}
+                                    <PriorityBadge
+                                      priority={sub.priority}
+                                      showLabel={false}
+                                    />
+                                    <Select
+                                      value={sub.status}
+                                      disabled={!canControlThisSub}
+                                      onValueChange={(v) =>
+                                        handleSubtaskStatusChange(
+                                          sub.id,
+                                          v as TaskStatus
+                                        )
+                                      }
+                                    >
+                                      <SelectTrigger className="h-6 w-[108px] text-[11px] px-2">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="TODO">To Do</SelectItem>
+                                        <SelectItem value="IN_PROGRESS">
+                                          In Progress
+                                        </SelectItem>
+                                        <SelectItem value="IN_REVIEW">
+                                          In Review
+                                        </SelectItem>
+                                        <SelectItem value="DONE">Done</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                    {sub.dueDate && (
+                                      <span
+                                        className={cn(
+                                          "text-[11px] hidden sm:inline",
+                                          overdue
+                                            ? "text-[#EF4444] font-medium"
+                                            : "text-[#737987]"
+                                        )}
+                                      >
+                                        {formatCompactDate(sub.dueDate)}
+                                      </span>
+                                    )}
+                                    {sub.assignee && (
+                                      <UserAvatar
+                                        name={sub.assignee.name}
+                                        avatarUrl={sub.assignee.avatarUrl}
+                                        size="xs"
+                                      />
+                                    )}
+                                    {canDeleteThisSub && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setPendingDeleteSubtask({
+                                            id: sub.id,
+                                            taskKey: sub.taskKey,
+                                            title: sub.title,
+                                            status: sub.status,
+                                          })
+                                        }
+                                        className="opacity-0 group-hover:opacity-100 rounded p-1 text-[#9CA3AF] hover:text-red-600 transition-opacity"
+                                        title="Remove subtask"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {isSubLinkFormOpen && (
+                                  <form
+                                    onSubmit={(e) =>
+                                      handleAddSubtaskLink(e, sub.id)
+                                    }
+                                    className="border-t border-[#EAECF0] bg-[#FBF2EC]/30 px-3 py-2.5 space-y-2"
+                                  >
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                      <Input
+                                        type="url"
+                                        value={subLinkUrl}
+                                        onChange={(e) =>
+                                          setSubLinkUrl(e.target.value)
+                                        }
+                                        placeholder="Paste Google Sheet, Excel, or link URL..."
+                                        className="h-8 text-xs"
+                                        autoFocus
+                                        required
+                                      />
+                                      <Input
+                                        type="text"
+                                        value={subLinkTitle}
+                                        maxLength={200}
+                                        onChange={(e) =>
+                                          setSubLinkTitle(e.target.value)
+                                        }
+                                        placeholder="Title (optional, e.g. Q4 Sheet)"
+                                        className="h-8 text-xs"
+                                      />
+                                    </div>
+                                    <div className="flex items-center justify-end gap-1.5">
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        className="h-7 text-xs"
+                                        onClick={() => {
+                                          setSubLinkTargetId(null);
+                                          setSubLinkUrl("");
+                                          setSubLinkTitle("");
+                                        }}
+                                      >
+                                        Cancel
+                                      </Button>
+                                      <Button
+                                        type="submit"
+                                        size="sm"
+                                        className="h-7 text-xs"
+                                        disabled={
+                                          addingSubLink || !subLinkUrl.trim()
+                                        }
+                                      >
+                                        {addingSubLink && (
+                                          <Loader2 className="h-3 w-3 animate-spin" />
+                                        )}
+                                        Add Link
+                                      </Button>
+                                    </div>
+                                  </form>
                                 )}
                               </div>
-                            </div>
-                          );
-                        })}
-                      </div>
+                            );
+                          })}
+                        </div>
+                      </>
                         );
                       })()
                     )}
                   </div>
                 )}
 
-                {/* Attachments Section */}
+                {/* Links & Attachments Section */}
                 <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <h3 className="text-xs font-semibold uppercase tracking-wider text-[#737987]">
-                        Attachments
+                        Links &amp; Attachments
                       </h3>
                       <span className="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-medium text-[#4B5563]">
-                        {task.attachments.length}
+                        {(task.links?.length ?? 0) + task.attachments.length}
                       </span>
                     </div>
-                    <div>
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        onChange={handleFileUpload}
-                        className="hidden"
-                      />
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 text-xs"
-                        disabled={uploadingFile}
-                        onClick={() => fileInputRef.current?.click()}
-                      >
-                        {uploadingFile ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Upload className="h-3.5 w-3.5" />
-                        )}
-                        Upload File
-                      </Button>
-                    </div>
+                    {canAttachToCurrentTask && (
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs"
+                          onClick={() => setShowAddLinkForm((v) => !v)}
+                        >
+                          <Link2 className="h-3.5 w-3.5" />
+                          Add Link
+                        </Button>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          onChange={handleFileUpload}
+                          className="hidden"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs"
+                          disabled={uploadingFile}
+                          onClick={() => fileInputRef.current?.click()}
+                        >
+                          {uploadingFile ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="h-3.5 w-3.5" />
+                          )}
+                          Upload File
+                        </Button>
+                      </div>
+                    )}
                   </div>
 
-                  {task.attachments.length === 0 ? (
+                  {showAddLinkForm && canAttachToCurrentTask && (
+                    <form
+                      onSubmit={handleAddLink}
+                      className="rounded-lg border border-[#B55E27]/30 bg-[#FBF2EC]/30 p-3 space-y-2.5"
+                    >
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <Input
+                          type="url"
+                          value={linkUrl}
+                          onChange={(e) => setLinkUrl(e.target.value)}
+                          placeholder="Paste Google Sheet, Excel, or link URL..."
+                          className="h-8 text-xs"
+                          autoFocus
+                          required
+                        />
+                        <Input
+                          type="text"
+                          value={linkTitle}
+                          maxLength={200}
+                          onChange={(e) => setLinkTitle(e.target.value)}
+                          placeholder="Title (optional, e.g. Sprint Tracker)"
+                          className="h-8 text-xs"
+                        />
+                      </div>
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 text-xs"
+                          onClick={() => {
+                            setShowAddLinkForm(false);
+                            setLinkUrl("");
+                            setLinkTitle("");
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          type="submit"
+                          size="sm"
+                          className="h-7 text-xs"
+                          disabled={addingLink || !linkUrl.trim()}
+                        >
+                          {addingLink && (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          )}
+                          Save Link
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+
+                  {(task.links?.length ?? 0) === 0 &&
+                  task.attachments.length === 0 ? (
                     <div className="rounded-md border border-dashed border-[#E2E6EE] py-4 text-center text-xs text-[#737987]">
-                      No files attached (max 10MB per file).
+                      No links or files attached yet. Add a spreadsheet link or upload a file (max 10MB).
                     </div>
                   ) : (
                     <div className="divide-y divide-[#EAECF0] overflow-hidden rounded-lg border border-[#EAECF0] bg-white">
+                      {(task.links || []).map((lnk) => {
+                        const kind = getTaskLinkKind(lnk.url);
+                        const canDeleteThisLink =
+                          canDeleteAttachment || lnk.addedBy.id === currentUserId;
+                        return (
+                          <div
+                            key={lnk.id}
+                            className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-[#F7F8FA]/80 transition-colors"
+                          >
+                            <a
+                              href={lnk.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-2.5 min-w-0 flex-1 text-left group"
+                            >
+                              <div
+                                className={cn(
+                                  "flex h-9 w-9 shrink-0 items-center justify-center rounded border",
+                                  kind === "spreadsheet"
+                                    ? "border-emerald-200 bg-emerald-50 text-emerald-600"
+                                    : kind === "document"
+                                    ? "border-blue-200 bg-blue-50 text-blue-600"
+                                    : "border-[#EAECF0] bg-[#F7F8FA] text-[#B55E27]"
+                                )}
+                              >
+                                {kind === "spreadsheet" ? (
+                                  <FileSpreadsheet className="h-4 w-4" />
+                                ) : kind === "document" ? (
+                                  <FileText className="h-4 w-4" />
+                                ) : (
+                                  <Link2 className="h-4 w-4" />
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <p className="truncate text-xs font-medium text-[#20232B] group-hover:text-[#B55E27] transition-colors">
+                                    {lnk.title}
+                                  </p>
+                                  {kind === "spreadsheet" && (
+                                    <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-emerald-700 border border-emerald-200">
+                                      Sheet
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="truncate text-[11px] text-[#9CA3AF]">
+                                  {lnk.url} · Added by {lnk.addedBy.name} ·{" "}
+                                  {formatRelativeTime(lnk.createdAt)}
+                                </p>
+                              </div>
+                            </a>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <a
+                                href={lnk.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#737987] hover:bg-[#FBF2EC] hover:text-[#B55E27]"
+                                title="Open link"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await navigator.clipboard.writeText(lnk.url);
+                                    toast.success("Link copied to clipboard");
+                                  } catch {
+                                    toast.error("Could not copy link");
+                                  }
+                                }}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#737987] hover:bg-[#F3F4F6] hover:text-[#20232B]"
+                                title="Copy link"
+                              >
+                                <Copy className="h-3.5 w-3.5" />
+                              </button>
+                              {canDeleteThisLink && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteLink(lnk.id)}
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#737987] hover:bg-red-50 hover:text-red-600"
+                                  title="Remove link"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+
                       {task.attachments.map((att) => {
                         const isImage =
                           (att.mimeType || "").toLowerCase().startsWith("image/") &&
                           !(att.mimeType || "").toLowerCase().includes("svg");
+                        const canDeleteThisAttachment =
+                          canDeleteAttachment || att.uploadedBy.id === currentUserId;
                         return (
                           <div
                             key={att.id}
@@ -2225,7 +2845,7 @@ export function TaskDetailDrawer({
                               >
                                 <Download className="h-3.5 w-3.5" />
                               </a>
-                              {canDeleteAttachment && (
+                              {canDeleteThisAttachment && (
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteAttachment(att.id)}
@@ -2675,7 +3295,11 @@ export function TaskDetailDrawer({
             </DialogTitle>
             <DialogDescription>
               {previewAttachment
-                ? `${formatFileSize(previewAttachment.fileSize)} · Uploaded by ${previewAttachment.uploadedBy.name}`
+                ? `${formatFileSize(previewAttachment.fileSize)}${
+                    previewAttachment.uploadedBy?.name
+                      ? ` · Uploaded by ${previewAttachment.uploadedBy.name}`
+                      : ""
+                  }`
                 : ""}
             </DialogDescription>
           </DialogHeader>
@@ -2818,7 +3442,7 @@ export function TaskDetailDrawer({
             <DialogTitle>Delete task {task?.taskKey}?</DialogTitle>
             <DialogDescription>
               This permanently removes the task along with all subtasks,
-              comments, and attachments.
+              comments, links, and attachments.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

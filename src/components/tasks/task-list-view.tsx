@@ -10,6 +10,7 @@ import {
   Circle,
   GitBranch,
   LayeredListChecks,
+  Link2,
   MessageSquare,
   Paperclip,
   ShieldAlert,
@@ -266,6 +267,12 @@ export function TaskListView({
                               <span className="inline-flex items-center gap-0.5">
                                 <Paperclip className="h-3 w-3" />
                                 {task._count.attachments}
+                              </span>
+                            )}
+                            {Boolean(task._count.links && task._count.links > 0) && (
+                              <span className="inline-flex items-center gap-0.5">
+                                <Link2 className="h-3 w-3" />
+                                {task._count.links}
                               </span>
                             )}
                           </div>

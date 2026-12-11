@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
+import { invalidateWorkspaceCache } from "@/lib/cache/redis";
 import {
   canAccessProject,
   createActivityLog,
@@ -62,7 +64,25 @@ export async function POST(request: NextRequest) {
 
     const task = await prisma.task.findUnique({
       where: { id: taskId },
-      select: { id: true, taskKey: true, title: true, projectId: true, parentId: true },
+      select: {
+        id: true,
+        taskKey: true,
+        title: true,
+        projectId: true,
+        parentId: true,
+        assigneeId: true,
+        creatorId: true,
+        parent: { select: { assigneeId: true } },
+        project: {
+          select: {
+            managerId: true,
+            members: {
+              where: { userId: user.id },
+              select: { role: true },
+            },
+          },
+        },
+      },
     });
     if (!task) {
       return NextResponse.json({ error: "Task not found" }, { status: 404 });
@@ -71,6 +91,29 @@ export async function POST(request: NextRequest) {
     const hasAccess = await canAccessProject(user, task.projectId);
     if (!hasAccess) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    if (
+      task.parentId !== null &&
+      task.assigneeId !== null &&
+      task.assigneeId !== user.id
+    ) {
+      const isAdmin = user.role === "ADMIN";
+      const isProjectManager =
+        task.project.managerId === user.id ||
+        (user.role === "MANAGER" && task.project.members.length > 0) ||
+        task.project.members.some((m) => m.role === "LEAD");
+      const canManageSubtask =
+        isAdmin ||
+        isProjectManager ||
+        task.parent?.assigneeId === user.id ||
+        task.creatorId === user.id;
+      if (!canManageSubtask) {
+        return NextResponse.json(
+          { error: "You can only upload files to subtasks assigned to you." },
+          { status: 403 }
+        );
+      }
     }
 
     const ext = path.extname(file.name).toLowerCase();
@@ -132,6 +175,10 @@ export async function POST(request: NextRequest) {
       projectId: task.projectId,
       taskId: task.parentId || task.id,
     });
+
+    await invalidateWorkspaceCache();
+    revalidatePath("/tasks");
+    revalidatePath(`/projects/${task.projectId}`);
 
     return NextResponse.json({ data: updated }, { status: 201 });
   } catch (err) {

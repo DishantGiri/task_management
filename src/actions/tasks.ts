@@ -32,6 +32,7 @@ import {
 } from "@/lib/validations";
 import type { Priority, TaskStatus } from "@prisma/client";
 import type { TaskListItem } from "@/types";
+import { deriveDefaultLinkTitle, normalizeTaskLinkUrl } from "@/lib/task-links";
 
 function formatPerMemberSubtaskTitle(
   baseTitle: string,
@@ -260,7 +261,7 @@ export async function createTaskAction(values: unknown) {
           include: {
             assignee: { select: userSelect },
             _count: {
-              select: { subtasks: true, comments: true, attachments: true },
+              select: { subtasks: true, comments: true, attachments: true, links: true },
             },
           },
         },
@@ -271,7 +272,7 @@ export async function createTaskAction(values: unknown) {
             },
           },
         },
-        _count: { select: { subtasks: true, comments: true, attachments: true } },
+        _count: { select: { subtasks: true, comments: true, attachments: true, links: true } },
       },
     });
 
@@ -333,7 +334,7 @@ export async function createTaskAction(values: unknown) {
                 include: {
                   assignee: { select: userSelect },
                   _count: {
-                    select: { subtasks: true, comments: true, attachments: true },
+                    select: { subtasks: true, comments: true, attachments: true, links: true },
                   },
                 },
               })
@@ -1329,6 +1330,7 @@ export async function deleteAttachmentAction(attachmentId: string) {
             id: true,
             projectId: true,
             assigneeId: true,
+            parent: { select: { assigneeId: true } },
             project: {
               select: {
                 managerId: true,
@@ -1350,11 +1352,19 @@ export async function deleteAttachmentAction(attachmentId: string) {
       (user.role === "MANAGER" && attachment.task.project.members.length > 0) ||
       attachment.task.project.members.some((m) => m.role === "LEAD");
     const isAssignedEmployee = attachment.task.assigneeId === user.id;
+    const isParentAssignee = attachment.task.parent?.assigneeId === user.id;
+    const isUploader = attachment.uploadedById === user.id;
 
-    if (!isAdmin && !isProjectManager && !isAssignedEmployee) {
+    if (
+      !isAdmin &&
+      !isProjectManager &&
+      !isAssignedEmployee &&
+      !isParentAssignee &&
+      !isUploader
+    ) {
       return {
         error:
-          "Only the assigned employee, Project Manager, or Admin can delete this attachment.",
+          "Only the uploader, assigned employee, Project Manager, or Admin can delete this attachment.",
       };
     }
 
@@ -1373,6 +1383,183 @@ export async function deleteAttachmentAction(attachmentId: string) {
     return { success: true };
   } catch {
     return { error: "Failed to delete attachment." };
+  }
+}
+
+export async function addTaskLinkAction(input: {
+  taskId: string;
+  url: string;
+  title?: string;
+}) {
+  try {
+    const user = await requireAuth();
+    const taskId = (input.taskId || "").trim();
+    if (!taskId) return { error: "Task ID is required." };
+
+    const normalized = normalizeTaskLinkUrl(input.url || "");
+    if ("error" in normalized) {
+      return { error: normalized.error };
+    }
+
+    const task = await prisma.task.findUnique({
+      where: { id: taskId },
+      select: {
+        id: true,
+        taskKey: true,
+        title: true,
+        projectId: true,
+        parentId: true,
+        assigneeId: true,
+        creatorId: true,
+        parent: { select: { assigneeId: true } },
+        collaborators: { select: { userId: true } },
+        project: {
+          select: {
+            managerId: true,
+            members: {
+              where: { userId: user.id },
+              select: { role: true },
+            },
+          },
+        },
+      },
+    });
+    if (!task) return { error: "Task not found." };
+
+    const hasProjectAccess = await canAccessProject(user, task.projectId);
+    const hasTaskAccess =
+      hasProjectAccess ||
+      task.assigneeId === user.id ||
+      task.creatorId === user.id ||
+      task.collaborators.some((c) => c.userId === user.id);
+
+    if (!hasTaskAccess) {
+      return { error: "You do not have access to this task." };
+    }
+
+    const isAdmin = user.role === "ADMIN";
+    const isProjectManager =
+      task.project.managerId === user.id ||
+      (user.role === "MANAGER" && task.project.members.length > 0) ||
+      task.project.members.some((m) => m.role === "LEAD");
+
+    if (
+      task.parentId !== null &&
+      task.assigneeId !== null &&
+      task.assigneeId !== user.id
+    ) {
+      const canManageSubtask =
+        isAdmin ||
+        isProjectManager ||
+        task.parent?.assigneeId === user.id ||
+        task.creatorId === user.id;
+      if (!canManageSubtask) {
+        return { error: "You can only add links to subtasks assigned to you." };
+      }
+    }
+
+    const cleanTitle =
+      (input.title || "").trim().slice(0, 200) ||
+      deriveDefaultLinkTitle(normalized.url);
+
+    const created = await prisma.taskLink.create({
+      data: {
+        title: cleanTitle,
+        url: normalized.url,
+        taskId: task.id,
+        addedById: user.id,
+      },
+      include: {
+        addedBy: { select: userSelect },
+      },
+    });
+
+    await createActivityLog({
+      action: "LINK_ADDED",
+      entityType: "TASK",
+      entityId: task.id,
+      description: `added link "${cleanTitle}" to ${task.taskKey}`,
+      actorId: user.id,
+      projectId: task.projectId,
+      taskId: task.parentId || task.id,
+    });
+
+    await invalidateWorkspaceCache();
+    revalidatePath("/tasks");
+    revalidatePath(`/projects/${task.projectId}`);
+
+    return {
+      success: true,
+      data: {
+        id: created.id,
+        title: created.title,
+        url: created.url,
+        createdAt: created.createdAt.toISOString(),
+        addedBy: created.addedBy,
+      },
+    };
+  } catch {
+    return { error: "Failed to add link." };
+  }
+}
+
+export async function deleteTaskLinkAction(linkId: string) {
+  try {
+    const user = await requireAuth();
+    const link = await prisma.taskLink.findUnique({
+      where: { id: linkId },
+      include: {
+        task: {
+          select: {
+            id: true,
+            projectId: true,
+            assigneeId: true,
+            parent: { select: { assigneeId: true } },
+            project: {
+              select: {
+                managerId: true,
+                members: {
+                  where: { userId: user.id },
+                  select: { role: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!link) return { error: "Link not found." };
+
+    const isAdmin = user.role === "ADMIN";
+    const isProjectManager =
+      link.task.project.managerId === user.id ||
+      (user.role === "MANAGER" && link.task.project.members.length > 0) ||
+      link.task.project.members.some((m) => m.role === "LEAD");
+    const isAssignedEmployee = link.task.assigneeId === user.id;
+    const isParentAssignee = link.task.parent?.assigneeId === user.id;
+    const isCreator = link.addedById === user.id;
+
+    if (
+      !isAdmin &&
+      !isProjectManager &&
+      !isAssignedEmployee &&
+      !isParentAssignee &&
+      !isCreator
+    ) {
+      return {
+        error:
+          "Only the link creator, assigned employee, Project Manager, or Admin can remove this link.",
+      };
+    }
+
+    await prisma.taskLink.delete({ where: { id: linkId } });
+
+    await invalidateWorkspaceCache();
+    revalidatePath("/tasks");
+    revalidatePath(`/projects/${link.task.projectId}`);
+    return { success: true };
+  } catch {
+    return { error: "Failed to remove link." };
   }
 }
 

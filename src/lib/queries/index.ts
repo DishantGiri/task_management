@@ -212,7 +212,7 @@ export async function getTasksList(
             dueDate: true,
             assignee: { select: userSelect },
             _count: {
-              select: { subtasks: true, comments: true, attachments: true },
+              select: { subtasks: true, comments: true, attachments: true, links: true },
             },
           },
         },
@@ -225,7 +225,7 @@ export async function getTasksList(
             },
           },
         },
-        _count: { select: { subtasks: true, comments: true, attachments: true } },
+        _count: { select: { subtasks: true, comments: true, attachments: true, links: true } },
       },
     });
 

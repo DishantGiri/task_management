@@ -135,7 +135,7 @@ export async function GET(request: NextRequest) {
             },
           },
           _count: {
-            select: { subtasks: true, comments: true, attachments: true },
+            select: { subtasks: true, comments: true, attachments: true, links: true },
           },
         },
       }),

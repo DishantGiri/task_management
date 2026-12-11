@@ -38,7 +38,7 @@ export async function GET(
           },
         },
       },
-      parent: { select: { id: true, taskKey: true, title: true } },
+      parent: { select: { id: true, taskKey: true, title: true, assigneeId: true } },
       creator: {
         select: { id: true, name: true, email: true, avatarUrl: true, designation: true, role: true },
       },
@@ -74,7 +74,22 @@ export async function GET(
           assignee: {
             select: { id: true, name: true, email: true, avatarUrl: true, designation: true, role: true },
           },
-          _count: { select: { subtasks: true, comments: true, attachments: true } },
+          links: {
+            orderBy: { createdAt: "desc" },
+            select: { id: true, title: true, url: true, addedById: true },
+          },
+          attachments: {
+            orderBy: { createdAt: "desc" },
+            select: {
+              id: true,
+              fileName: true,
+              fileUrl: true,
+              mimeType: true,
+              fileSize: true,
+              uploadedById: true,
+            },
+          },
+          _count: { select: { subtasks: true, comments: true, attachments: true, links: true } },
         },
       },
       dependencies: {
@@ -114,7 +129,15 @@ export async function GET(
           },
         },
       },
-      _count: { select: { subtasks: true, comments: true, attachments: true } },
+      links: {
+        orderBy: { createdAt: "desc" },
+        include: {
+          addedBy: {
+            select: { id: true, name: true, email: true, avatarUrl: true, designation: true, role: true },
+          },
+        },
+      },
+      _count: { select: { subtasks: true, comments: true, attachments: true, links: true } },
     },
   });
 
