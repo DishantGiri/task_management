@@ -1986,8 +1986,22 @@ export function TaskDetailDrawer({
                         {filteredSubtasks.map((sub) => {
                           const isDone = sub.status === "DONE";
                           const overdue = isTaskOverdue(sub.dueDate, sub.status);
+                          const subAssigneeId =
+                            sub.assigneeId ?? sub.assignee?.id ?? null;
+                          const isSubtaskSupervisor =
+                            currentUserRole === "ADMIN" ||
+                            currentUserRole === "MANAGER" ||
+                            isProjectManager ||
+                            task.assigneeId === currentUserId;
+                          const canControlThisSub =
+                            isSubtaskSupervisor ||
+                            canMarkComplete ||
+                            subAssigneeId === currentUserId ||
+                            (subAssigneeId === null && canUpdateStatus);
                           const canDeleteThisSub =
-                            canUpdateStatus &&
+                            (isSubtaskSupervisor ||
+                              subAssigneeId === currentUserId ||
+                              (subAssigneeId === null && canUpdateStatus)) &&
                             (!isDone ||
                               currentUserRole === "ADMIN" ||
                               currentUserRole === "MANAGER" ||
@@ -1999,12 +2013,17 @@ export function TaskDetailDrawer({
                             >
                               <button
                                 type="button"
+                                disabled={!canControlThisSub}
                                 onClick={() =>
                                   handleSubtaskStatusToggle(sub.id, sub.status)
                                 }
-                                className="shrink-0 text-[#737987] hover:text-[#B55E27]"
+                                className="shrink-0 text-[#737987] hover:text-[#B55E27] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-[#737987]"
                                 title={
-                                  isDone
+                                  !canControlThisSub
+                                    ? sub.assignee
+                                      ? `Assigned to ${sub.assignee.name}`
+                                      : "View only"
+                                    : isDone
                                     ? "Reopen as To Do"
                                     : sub.status === "TODO"
                                     ? "Start subtask (In Progress)"
@@ -2043,6 +2062,7 @@ export function TaskDetailDrawer({
                                 />
                                 <Select
                                   value={sub.status}
+                                  disabled={!canControlThisSub}
                                   onValueChange={(v) =>
                                     handleSubtaskStatusChange(
                                       sub.id,

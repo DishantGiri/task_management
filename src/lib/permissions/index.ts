@@ -259,12 +259,21 @@ export async function canEditTask(
     };
   }
 
-  const isAssigneeOrCollaborator =
+  const isDirectParticipant =
     task.assigneeId === user.id ||
     task.collaborators.some((c) => c.userId === user.id) ||
-    task.creatorId === user.id ||
-    task.parent?.assigneeId === user.id ||
-    task.parent?.collaborators.some((c) => c.userId === user.id);
+    task.creatorId === user.id;
+  const isParentOwner = task.parent?.assigneeId === user.id;
+  // Parent-ticket collaborators can act on unassigned subtasks, not on another teammate's assigned subtask
+  const isParentCollaboratorOnUnassignedSubtask =
+    task.parentId !== null &&
+    !task.assigneeId &&
+    Boolean(task.parent?.collaborators.some((c) => c.userId === user.id));
+
+  const isAssigneeOrCollaborator =
+    isDirectParticipant ||
+    isParentOwner ||
+    isParentCollaboratorOnUnassignedSubtask;
 
   const isProjectQa =
     isQaOrTester(user.designation, user.departmentName) &&
