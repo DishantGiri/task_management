@@ -5,7 +5,7 @@ import { LandingPage } from "@/components/landing/landing-page";
 
 const LANDING_TITLE = "Taskquay: projects, tasks and team chat in one workspace";
 const LANDING_DESCRIPTION =
-  "Taskquay brings your company's projects, tasks and team chat together. Kanban, list, calendar and timeline views, direct messages and groups, meetings with reminders, notes, leaderboards and reports.";
+  "Taskquay unifies your company's projects, Kanban & Gantt tasks, team chat, meetings, notes, and delivery reports in one fast workspace.";
 
 export const metadata: Metadata = {
   title: { absolute: LANDING_TITLE },
