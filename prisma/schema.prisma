@@ -679,6 +679,7 @@ model ChatConversation {
   name          String?              @db.VarChar(120)
   description   String?              @db.Text
   color         String               @default("#B55E27") @db.VarChar(16)
+  avatarUrl     String?              @db.VarChar(500)
   /// Sorted "userA:userB" key so a 1:1 conversation exists only once
   directKey     String?              @unique @db.VarChar(191)
   createdById   String

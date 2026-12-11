@@ -162,6 +162,7 @@ export function serializeConversation(
     name: row.name,
     description: row.description,
     color: row.color,
+    avatarUrl: row.avatarUrl,
     createdById: row.createdById,
     lastMessageAt: row.lastMessageAt.toISOString(),
     createdAt: row.createdAt.toISOString(),

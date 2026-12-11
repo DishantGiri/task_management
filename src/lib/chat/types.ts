@@ -87,6 +87,7 @@ export interface ChatConversationDTO {
   name: string | null;
   description: string | null;
   color: string;
+  avatarUrl: string | null;
   createdById: string;
   lastMessageAt: string;
   createdAt: string;

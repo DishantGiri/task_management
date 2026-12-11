@@ -1,7 +1,7 @@
 /**
  * DiceBear v9 deterministic avatar utilities.
  * Used automatically whenever a user has no custom Google profile picture
- * (or their remote image fails to load), and in the Settings avatar picker.
+ * (or their remote image fails to load), in Settings, and for chat group presets.
  */
 
 export const DICEBEAR_STYLES = [
@@ -46,4 +46,62 @@ export function getDiceBearProjectIconUrl(
 export function isDiceBearAvatarUrl(url?: string | null): boolean {
   if (!url) return false;
   return url.startsWith("https://api.dicebear.com/");
+}
+
+/** 10 curated, distinct DiceBear v9 preset avatars designed for group chats */
+export const GROUP_DICEBEAR_AVATARS: readonly { id: string; url: string }[] = [
+  {
+    id: "grp-1",
+    url: "https://api.dicebear.com/9.x/shapes/svg?seed=AuroraSquad&backgroundColor=f3e3d3,dbeafe",
+  },
+  {
+    id: "grp-2",
+    url: "https://api.dicebear.com/9.x/shapes/svg?seed=CopperCrew&backgroundColor=fde6c4,e2e8f0",
+  },
+  {
+    id: "grp-3",
+    url: "https://api.dicebear.com/9.x/rings/svg?seed=OrbitTeam&backgroundColor=1e293b",
+  },
+  {
+    id: "grp-4",
+    url: "https://api.dicebear.com/9.x/glass/svg?seed=PrismStudio",
+  },
+  {
+    id: "grp-5",
+    url: "https://api.dicebear.com/9.x/glass/svg?seed=AmberPulse",
+  },
+  {
+    id: "grp-6",
+    url: "https://api.dicebear.com/9.x/identicon/svg?seed=BuildGuild&backgroundColor=f3e3d3",
+  },
+  {
+    id: "grp-7",
+    url: "https://api.dicebear.com/9.x/icons/svg?seed=RocketLaunch&backgroundColor=dbeafe",
+  },
+  {
+    id: "grp-8",
+    url: "https://api.dicebear.com/9.x/bottts-neutral/svg?seed=ShipSquad&backgroundColor=d1fae5",
+  },
+  {
+    id: "grp-9",
+    url: "https://api.dicebear.com/9.x/thumbs/svg?seed=DesignSync&backgroundColor=fef3c7",
+  },
+  {
+    id: "grp-10",
+    url: "https://api.dicebear.com/9.x/fun-emoji/svg?seed=CoffeeClub&backgroundColor=f1e8e6",
+  },
+] as const;
+
+const LOCAL_GROUP_AVATAR_RE =
+  /^\/api\/chat\/avatars\/[a-f0-9-]+\.(?:jpg|jpeg|png|webp|gif)$/i;
+
+export function isValidGroupAvatarUrl(url: string): boolean {
+  if (LOCAL_GROUP_AVATAR_RE.test(url)) return true;
+  if (url.startsWith("https://api.dicebear.com/9.x/")) return true;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/permissions";
+import { isValidGroupAvatarUrl } from "@/lib/avatar";
 import {
   CHAT_CONVERSATION_INCLUDE,
   GROUP_COLORS,
@@ -45,6 +46,13 @@ const createSchema = z.discriminatedUnion("type", [
     description: z.string().trim().max(500).optional(),
     memberIds: z.array(z.string().min(1)).min(1, "Pick at least one person"),
     color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+    avatarUrl: z
+      .string()
+      .trim()
+      .max(500)
+      .refine(isValidGroupAvatarUrl, "Invalid group avatar URL")
+      .nullable()
+      .optional(),
   }),
 ]);
 
@@ -138,6 +146,7 @@ export async function POST(request: NextRequest) {
       name: input.name,
       description: input.description || null,
       color,
+      avatarUrl: input.avatarUrl || null,
       createdById: user.id,
       members: {
         create: [

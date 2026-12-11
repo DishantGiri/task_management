@@ -48,12 +48,14 @@ export interface CreateGroupInput {
   description?: string;
   memberIds: string[];
   color?: string;
+  avatarUrl?: string | null;
 }
 
 export interface ConversationPatch {
   name?: string;
   description?: string | null;
   color?: string;
+  avatarUrl?: string | null;
   addMemberIds?: string[];
   removeMemberId?: string;
   promoteMemberId?: string;

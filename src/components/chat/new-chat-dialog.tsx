@@ -12,6 +12,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useChat } from "@/components/chat/chat-provider";
 import { PersonAvatar } from "@/components/chat/chat-utils";
+import { GroupAvatarPicker } from "@/components/chat/group-avatar-picker";
 import {
   Dialog,
   DialogContent,
@@ -165,6 +166,7 @@ export function NewChatDialog({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [color, setColor] = useState(GROUP_SWATCHES[0]);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -174,6 +176,7 @@ export function NewChatDialog({
       setName("");
       setDescription("");
       setColor(GROUP_SWATCHES[Math.floor(Math.random() * GROUP_SWATCHES.length)]);
+      setAvatarUrl(null);
       setBusy(false);
     }
   }, [open, initialMode]);
@@ -201,6 +204,7 @@ export function NewChatDialog({
       description: description.trim() || undefined,
       memberIds: selected,
       color,
+      avatarUrl,
     });
     setBusy(false);
     if (conv) {
@@ -211,7 +215,7 @@ export function NewChatDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[480px] gap-0 p-0">
+      <DialogContent className="max-h-[90dvh] max-w-[480px] gap-0 overflow-y-auto p-0">
         <DialogHeader className="px-6 pb-3 pt-6">
           <DialogTitle className="text-[17px]">New conversation</DialogTitle>
           <DialogDescription className="text-[12.5px]">
@@ -252,10 +256,21 @@ export function NewChatDialog({
           <div className="space-y-3 px-6 pt-4">
             <div className="flex items-center gap-3">
               <span
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] text-[15px] font-semibold text-white transition-colors"
-                style={{ backgroundColor: color }}
+                className={cn(
+                  "flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[14px] text-[15px] font-semibold text-white transition-colors",
+                  avatarUrl && "border border-[#EAECF0] dark:border-white/[0.10]"
+                )}
+                style={avatarUrl ? undefined : { backgroundColor: color }}
               >
-                {(name.trim() || "G").slice(0, 1).toUpperCase()}
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt="Group avatar preview"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  (name.trim() || "G").slice(0, 1).toUpperCase()
+                )}
               </span>
               <input
                 value={name}
@@ -274,23 +289,30 @@ export function NewChatDialog({
               aria-label="Group description"
               className="dm-well h-9 w-full rounded-full border border-[#E2E6EE] bg-white px-4 text-[12.5px] text-[#20232B] placeholder:text-[#9CA3AF] focus:border-[#B55E27] focus:outline-none dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-[#E6E8EE]"
             />
-            <div className="flex items-center gap-1.5">
-              <span className="mr-1 text-[11.5px] text-[#8B919E]">Color</span>
-              {GROUP_SWATCHES.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-label={`Use color ${c}`}
-                  onClick={() => setColor(c)}
-                  className={cn(
-                    "h-5 w-5 rounded-full transition-transform hover:scale-110",
-                    color === c &&
-                      "ring-2 ring-offset-2 ring-offset-white dark:ring-offset-[#13151A]"
-                  )}
-                  style={{ backgroundColor: c, ...(color === c ? { ["--tw-ring-color" as string]: c } : {}) }}
-                />
-              ))}
-            </div>
+            <GroupAvatarPicker
+              value={avatarUrl}
+              onChange={setAvatarUrl}
+              disabled={busy}
+            />
+            {!avatarUrl && (
+              <div className="flex items-center gap-1.5">
+                <span className="mr-1 text-[11.5px] text-[#8B919E]">Color</span>
+                {GROUP_SWATCHES.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-label={`Use color ${c}`}
+                    onClick={() => setColor(c)}
+                    className={cn(
+                      "h-5 w-5 rounded-full transition-transform hover:scale-110",
+                      color === c &&
+                        "ring-2 ring-offset-2 ring-offset-white dark:ring-offset-[#13151A]"
+                    )}
+                    style={{ backgroundColor: c, ...(color === c ? { ["--tw-ring-color" as string]: c } : {}) }}
+                  />
+                ))}
+              </div>
+            )}
             {selectedUsers.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {selectedUsers.map((u) => (
