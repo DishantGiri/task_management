@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -96,6 +96,12 @@ import { useChat } from "@/components/chat/chat-provider";
 import { ChatBubble } from "@/components/chat/chat-bubble";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { NotificationGate } from "@/components/shared/notification-gate";
+import {
+  SearchQueryParamSync,
+  SidebarSearch,
+  syncSearchQueryParam,
+  type SearchResults,
+} from "@/components/layout/sidebar-search";
 
 interface NotificationItem {
   id: string;
@@ -106,32 +112,6 @@ interface NotificationItem {
   isRead: boolean;
   createdAt: string;
   actor: { id: string; name: string; avatarUrl: string | null } | null;
-}
-
-interface SearchResults {
-  tasks: {
-    id: string;
-    taskKey: string;
-    title: string;
-    status: string;
-    project: { name: string; color: string };
-    matchType?: "exact" | "prefix" | "fuzzy" | "phonetic" | null;
-  }[];
-  projects: {
-    id: string;
-    code: string;
-    name: string;
-    color: string;
-    matchType?: "exact" | "prefix" | "fuzzy" | "phonetic" | null;
-  }[];
-  people: {
-    id: string;
-    name: string;
-    email: string;
-    designation: string | null;
-    matchType?: "exact" | "prefix" | "fuzzy" | "phonetic" | null;
-  }[];
-  engine?: "elasticsearch" | "phonetic-local";
 }
 
 interface NavItem {
@@ -357,8 +337,14 @@ export function AppShell({
   const [searchResults, setSearchResults] = useState<SearchResults | null>(
     null,
   );
+  const [isSearching, setIsSearching] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement>(null);
+  const lastWrittenSearchParamRef = useRef<string>("");
+  const desktopSearchInputRef = useRef<HTMLInputElement>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+  const desktopSearchContainerRef = useRef<HTMLDivElement>(null);
+  const mobileSearchContainerRef = useRef<HTMLDivElement>(null);
+  const searchPortalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const perm = getDesktopNotificationPermission();
@@ -581,41 +567,137 @@ export function AppShell({
     return () => clearTimeout(timer);
   }, [router, user.role]);
 
+  const handleUrlSearchChange = useCallback((urlSearch: string) => {
+    if (urlSearch === lastWrittenSearchParamRef.current) return;
+    lastWrittenSearchParamRef.current = urlSearch;
+    setSearchQuery(urlSearch);
+
+    const trimmed = urlSearch.trim();
+    if (trimmed.length < 2) {
+      setSearchResults(null);
+      setSearchOpen(false);
+      return;
+    }
+
+    if (
+      typeof window !== "undefined" &&
+      window.innerWidth >= 1024 &&
+      collapsedRef.current
+    ) {
+      setCollapsed(false);
+    }
+  }, []);
+
+  const handleSearchQueryChange = useCallback((value: string) => {
+    setSearchQuery(value);
+    lastWrittenSearchParamRef.current = syncSearchQueryParam(value);
+    if (value.trim().length < 2) {
+      setSearchResults(null);
+      setSearchOpen(false);
+    }
+  }, []);
+
+  const handleClearSearch = useCallback(() => {
+    lastWrittenSearchParamRef.current = syncSearchQueryParam("");
+    setSearchQuery("");
+    setSearchResults(null);
+    setSearchOpen(false);
+  }, []);
+
+  const handleSelectSearchResult = useCallback(
+    (href: string) => {
+      lastWrittenSearchParamRef.current = "";
+      setSearchQuery("");
+      setSearchResults(null);
+      setSearchOpen(false);
+      setMobileOpen(false);
+      router.push(href);
+    },
+    [router],
+  );
+
   // Keyboard shortcut Cmd+K / Ctrl+K for global search
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setCollapsed(false);
-        setTimeout(
-          () => searchInputRef.current?.focus(),
-          collapsedRef.current ? 220 : 0,
-        );
+        if (typeof window !== "undefined" && window.innerWidth < 1024) {
+          setMobileOpen(true);
+          setTimeout(() => mobileSearchInputRef.current?.focus(), 120);
+        } else {
+          const wasCollapsed = collapsedRef.current;
+          setCollapsed(false);
+          setTimeout(
+            () => desktopSearchInputRef.current?.focus(),
+            wasCollapsed ? 220 : 0,
+          );
+        }
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
+  // Close desktop portaled search dropdown if sidebar collapses
+  useEffect(() => {
+    if (collapsed) {
+      setSearchOpen(false);
+    }
+  }, [collapsed]);
+
+  // Dismiss search dropdown when clicking outside search inputs and portaled dropdown
+  useEffect(() => {
+    if (!searchOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (
+        desktopSearchContainerRef.current?.contains(target) ||
+        mobileSearchContainerRef.current?.contains(target) ||
+        searchPortalRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setSearchOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, [searchOpen]);
+
   useEffect(() => {
     const q = searchQuery.trim();
     if (q.length < 2) {
       setSearchResults(null);
+      setIsSearching(false);
+      setSearchOpen(false);
       return;
     }
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
+      setIsSearching(true);
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-        if (res.ok) {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, {
+          signal: controller.signal,
+        });
+        if (res.ok && !controller.signal.aborted) {
           const data = await res.json();
           setSearchResults(data);
           setSearchOpen(true);
         }
-      } catch {
-        // ignore
+      } catch (err) {
+        if ((err as { name?: string })?.name !== "AbortError") {
+          // ignore transient network errors
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsSearching(false);
+        }
       }
     }, 200);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [searchQuery]);
 
   const canCreateTasks = user.role === "ADMIN" || user.role === "MANAGER";
@@ -654,184 +736,27 @@ export function AppShell({
       </div>
 
       {/* Global Search */}
-      <div
-        className={cn(
-          "px-2.5 pt-3",
-          collapsed && !isMobile && "flex justify-center",
-        )}
-      >
-        {collapsed && !isMobile ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label="Search"
-                onClick={() => {
-                  setCollapsed(false);
-                  setTimeout(() => searchInputRef.current?.focus(), 220);
-                }}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[#737987] transition-colors hover:bg-[#F3F4F6] hover:text-[#20232B] dark:text-[#8B93A3] dark:hover:bg-white/[0.06] dark:hover:text-white"
-              >
-                <Search className="h-4 w-4" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="right">Search (⌘K)</TooltipContent>
-          </Tooltip>
-        ) : (
-          <div className="relative w-full">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF]" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onFocus={() => searchResults && setSearchOpen(true)}
-              onBlur={() => setTimeout(() => setSearchOpen(false), 180)}
-              placeholder="Search"
-              className="h-9 w-full rounded-lg border border-transparent bg-[#F3F4F6] pl-9 pr-11 text-[12.5px] text-[#20232B] placeholder:text-[#8B919E] transition-colors hover:bg-[#ECEEF2] focus:border-[#B55E27] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B55E27]/15 dark:bg-white/[0.04] dark:text-[#ECEEF2] dark:hover:bg-white/[0.06] dark:focus:border-[#E29763]/55 dark:focus:bg-white/[0.05] dark:focus:ring-[#E29763]/20"
-            />
-            <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 font-sans text-[10.5px] font-medium text-[#A3A9B5] dark:text-[#5D6370] sm:inline-block">
-              ⌘K
-            </kbd>
-
-            {searchOpen && searchResults && (
-              <div className="dm-card absolute left-0 top-11 z-50 w-[min(440px,calc(100vw-2rem))] rounded-[24px] border border-[#EAECF0] bg-white p-2.5 shadow-lg space-y-2">
-                {searchResults.tasks.length === 0 &&
-                searchResults.projects.length === 0 &&
-                searchResults.people.length === 0 ? (
-                  <p className="px-2 py-3 text-center text-xs text-[#737987]">
-                    No matches for &ldquo;{searchQuery}&rdquo;
-                  </p>
-                ) : (
-                  <>
-                    {searchResults.tasks.length > 0 && (
-                      <div>
-                        <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
-                          Tasks
-                        </p>
-                        {searchResults.tasks.map((t) => (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onMouseDown={() => {
-                              setSearchQuery("");
-                              setSearchOpen(false);
-                              router.push(`/tasks?taskId=${t.id}`);
-                            }}
-                            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-[#F7F8FA]"
-                          >
-                            <span className="font-mono text-[11px] text-[#737987]">
-                              {t.taskKey}
-                            </span>
-                            <span className="truncate flex-1 font-medium text-[#20232B]">
-                              {t.title}
-                            </span>
-                            {(t.matchType === "phonetic" ||
-                              t.matchType === "fuzzy") && (
-                              <span className="rounded bg-[#FBF2EC] px-1.5 py-0.5 text-[9.5px] font-medium text-[#9E4F1E] shrink-0">
-                                {t.matchType === "phonetic"
-                                  ? "Phonetic"
-                                  : "Fuzzy"}
-                              </span>
-                            )}
-                            <span className="text-[10px] text-[#737987]">
-                              {t.project.name}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {searchResults.projects.length > 0 && (
-                      <div>
-                        <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
-                          Projects
-                        </p>
-                        {searchResults.projects.map((p) => (
-                          <button
-                            key={p.id}
-                            type="button"
-                            onMouseDown={() => {
-                              setSearchQuery("");
-                              setSearchOpen(false);
-                              router.push(`/projects/${p.id}`);
-                            }}
-                            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-[#F7F8FA]"
-                          >
-                            <span
-                              className="h-2 w-2 rounded-full"
-                              style={{ backgroundColor: p.color }}
-                            />
-                            <span className="font-medium text-[#20232B]">
-                              {p.name}
-                            </span>
-                            <span className="font-mono text-[10px] text-[#9CA3AF]">
-                              {p.code}
-                            </span>
-                            {(p.matchType === "phonetic" ||
-                              p.matchType === "fuzzy") && (
-                              <span className="ml-auto rounded bg-[#FBF2EC] px-1.5 py-0.5 text-[9.5px] font-medium text-[#9E4F1E] shrink-0">
-                                {p.matchType === "phonetic"
-                                  ? "Phonetic"
-                                  : "Fuzzy"}
-                              </span>
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {searchResults.people.length > 0 && (
-                      <div>
-                        <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
-                          Team
-                        </p>
-                        {searchResults.people.map((person) => (
-                          <button
-                            key={person.id}
-                            type="button"
-                            onMouseDown={() => {
-                              setSearchQuery("");
-                              setSearchOpen(false);
-                              router.push(
-                                `/team?q=${encodeURIComponent(person.name)}`,
-                              );
-                            }}
-                            className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs hover:bg-[#F7F8FA]"
-                          >
-                            <span className="flex items-center gap-1.5 font-medium text-[#20232B]">
-                              {person.name}
-                              {(person.matchType === "phonetic" ||
-                                person.matchType === "fuzzy") && (
-                                <span className="rounded bg-[#FBF2EC] px-1.5 py-0.5 text-[9.5px] font-medium text-[#9E4F1E]">
-                                  {person.matchType === "phonetic"
-                                    ? "Phonetic"
-                                    : "Fuzzy"}
-                                </span>
-                              )}
-                            </span>
-                            <span className="text-[11px] text-[#737987]">
-                              {person.designation || person.email}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {searchResults.engine && (
-                      <div className="mt-1.5 flex items-center justify-between border-t border-[#EAECF0] px-2 pt-1.5 text-[10px] text-[#9CA3AF]">
-                        <span>
-                          {searchResults.engine === "elasticsearch"
-                            ? "Elasticsearch + Phonetic"
-                            : "Phonetic & Fuzzy Search"}
-                        </span>
-                        <span>Typo-tolerant</span>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+      <SidebarSearch
+        isMobile={isMobile}
+        collapsed={collapsed}
+        onExpandSidebar={() => {
+          setCollapsed(false);
+          setTimeout(() => desktopSearchInputRef.current?.focus(), 220);
+        }}
+        searchQuery={searchQuery}
+        onSearchQueryChange={handleSearchQueryChange}
+        onClearSearch={handleClearSearch}
+        searchResults={searchResults}
+        isSearching={isSearching}
+        searchOpen={searchOpen}
+        onSearchOpenChange={setSearchOpen}
+        onSelectResult={handleSelectSearchResult}
+        inputRef={isMobile ? mobileSearchInputRef : desktopSearchInputRef}
+        containerRef={
+          isMobile ? mobileSearchContainerRef : desktopSearchContainerRef
+        }
+        portalDropdownRef={isMobile ? undefined : searchPortalRef}
+      />
 
       {/* Navigation Links Grouped by Section */}
       <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
@@ -1236,6 +1161,10 @@ export function AppShell({
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#F7F8FA]">
+      <Suspense fallback={null}>
+        <SearchQueryParamSync onUrlSearchChange={handleUrlSearchChange} />
+      </Suspense>
+
       {/* Mandatory Popup Notification Gate */}
       <NotificationGate />
 
@@ -1251,7 +1180,7 @@ export function AppShell({
 
       {/* Mobile Drawer Sidebar */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="p-0 w-[260px]" hideClose>
+        <SheetContent side="left" className="p-0 w-[min(320px,88vw)]" hideClose>
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           {renderSidebarNav(true)}
         </SheetContent>
@@ -1273,20 +1202,36 @@ export function AppShell({
           <Link href="/dashboard" className="flex items-center">
             <BrandLogo variant="compact" size="sm" />
           </Link>
-          <Link
-            href="/inbox"
-            aria-label={
-              unreadCount
-                ? `Notifications, ${unreadCount} unread`
-                : "Notifications"
-            }
-            className="relative ml-auto rounded-full p-2 text-[#525866] hover:bg-[#F3F4F6] dark:text-[#A8B0BE] dark:hover:bg-white/[0.06]"
-          >
-            <Bell className="h-4 w-4" />
-            {unreadCount > 0 && (
-              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#EF4444] ring-2 ring-white dark:ring-[#0B0C0F]" />
-            )}
-          </Link>
+          <div className="ml-auto flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Open search"
+              onClick={() => {
+                setMobileOpen(true);
+                setTimeout(() => mobileSearchInputRef.current?.focus(), 120);
+              }}
+              className="relative rounded-full p-2 text-[#525866] hover:bg-[#F3F4F6] dark:text-[#A8B0BE] dark:hover:bg-white/[0.06]"
+            >
+              <Search className="h-4 w-4" />
+              {searchQuery.trim().length > 0 && (
+                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#B55E27] ring-2 ring-white dark:bg-[#E29763] dark:ring-[#0B0C0F]" />
+              )}
+            </button>
+            <Link
+              href="/inbox"
+              aria-label={
+                unreadCount
+                  ? `Notifications, ${unreadCount} unread`
+                  : "Notifications"
+              }
+              className="relative rounded-full p-2 text-[#525866] hover:bg-[#F3F4F6] dark:text-[#A8B0BE] dark:hover:bg-white/[0.06]"
+            >
+              <Bell className="h-4 w-4" />
+              {unreadCount > 0 && (
+                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#EF4444] ring-2 ring-white dark:ring-[#0B0C0F]" />
+              )}
+            </Link>
+          </div>
         </div>
 
         {/* Page Container */}
