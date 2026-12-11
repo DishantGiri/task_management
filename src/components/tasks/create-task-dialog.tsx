@@ -332,7 +332,7 @@ export function CreateTaskDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {!parentId && (
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 min-w-0">
                 <Label>Project</Label>
                 <Select
                   value={projectId}
@@ -344,12 +344,14 @@ export function CreateTaskDialog({
                   <SelectContent>
                     {projects.map((p) => (
                       <SelectItem key={p.id} value={p.id}>
-                        <span className="flex items-center gap-2">
+                        <span className="flex items-center gap-2 min-w-0 max-w-full">
                           <span
-                            className="h-2 w-2 rounded-full"
+                            className="h-2 w-2 shrink-0 rounded-full"
                             style={{ backgroundColor: p.color }}
                           />
-                          {p.name} ({p.code})
+                          <span className="truncate">
+                            {p.name} ({p.code})
+                          </span>
                         </span>
                       </SelectItem>
                     ))}
@@ -363,7 +365,7 @@ export function CreateTaskDialog({
               </div>
             )}
 
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 min-w-0">
               <Label>
                 Assignee <span className="text-red-500">*</span>
               </Label>
@@ -397,7 +399,7 @@ export function CreateTaskDialog({
               )}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 min-w-0">
               <Label>Status</Label>
               <Select
                 value={status}
@@ -415,7 +417,7 @@ export function CreateTaskDialog({
               </Select>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 min-w-0">
               <Label>Priority</Label>
               <Select
                 value={priority}
