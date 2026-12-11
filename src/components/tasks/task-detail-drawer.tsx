@@ -2348,14 +2348,14 @@ export function TaskDetailDrawer({
                                               className={cn(
                                                 "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10.5px] font-medium max-w-full",
                                                 kind === "spreadsheet"
-                                                  ? "border-emerald-200 bg-emerald-50/80 text-emerald-700"
-                                                  : "border-[#E2E6EE] bg-[#F7F8FA] text-[#525866]"
+                                                  ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+                                                  : "border-[#E2E6EE] bg-[#F7F8FA] text-[#525866] dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-[#CBD5E1]"
                                               )}
                                             >
                                               {kind === "spreadsheet" ? (
-                                                <FileSpreadsheet className="h-3 w-3 shrink-0 text-emerald-600" />
+                                                <FileSpreadsheet className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
                                               ) : (
-                                                <Link2 className="h-3 w-3 shrink-0 text-[#B55E27]" />
+                                                <Link2 className="h-3 w-3 shrink-0 text-[#B55E27] dark:text-[#E29763]" />
                                               )}
                                               <a
                                                 href={lnk.url}
@@ -2398,7 +2398,7 @@ export function TaskDetailDrawer({
                                               })
                                             }
                                             title={`Preview ${att.fileName}`}
-                                            className="inline-flex items-center gap-1 rounded-md border border-[#E2E6EE] bg-[#F7F8FA] px-1.5 py-0.5 text-[10.5px] font-medium text-[#525866] hover:border-[#B55E27]/40 hover:text-[#B55E27] max-w-full"
+                                            className="inline-flex items-center gap-1 rounded-md border border-[#E2E6EE] bg-[#F7F8FA] px-1.5 py-0.5 text-[10.5px] font-medium text-[#525866] hover:border-[#B55E27]/40 hover:text-[#B55E27] dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-[#CBD5E1] dark:hover:border-[#E29763]/45 dark:hover:text-[#F0B489] max-w-full"
                                           >
                                             <Paperclip className="h-3 w-3 shrink-0" />
                                             <span className="truncate max-w-[140px]">
@@ -2526,7 +2526,7 @@ export function TaskDetailDrawer({
                                     onSubmit={(e) =>
                                       handleAddSubtaskLink(e, sub.id)
                                     }
-                                    className="border-t border-[#EAECF0] bg-[#FBF2EC]/30 px-3 py-2.5 space-y-2"
+                                    className="border-t border-[#EAECF0] bg-[#FBF2EC]/30 px-3 py-2.5 space-y-2 dark:border-white/[0.08] dark:bg-[#E29763]/[0.07]"
                                   >
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                       <Input
@@ -2643,7 +2643,7 @@ export function TaskDetailDrawer({
                   {showAddLinkForm && canAttachToCurrentTask && (
                     <form
                       onSubmit={handleAddLink}
-                      className="rounded-lg border border-[#B55E27]/30 bg-[#FBF2EC]/30 p-3 space-y-2.5"
+                      className="rounded-lg border border-[#B55E27]/30 bg-[#FBF2EC]/30 p-3 space-y-2.5 dark:border-[#E29763]/25 dark:bg-[#E29763]/[0.07]"
                     >
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <Input
@@ -2719,10 +2719,10 @@ export function TaskDetailDrawer({
                                 className={cn(
                                   "flex h-9 w-9 shrink-0 items-center justify-center rounded border",
                                   kind === "spreadsheet"
-                                    ? "border-emerald-200 bg-emerald-50 text-emerald-600"
+                                    ? "border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-400"
                                     : kind === "document"
-                                    ? "border-blue-200 bg-blue-50 text-blue-600"
-                                    : "border-[#EAECF0] bg-[#F7F8FA] text-[#B55E27]"
+                                    ? "border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-500/30 dark:bg-blue-500/15 dark:text-blue-400"
+                                    : "border-[#EAECF0] bg-[#F7F8FA] text-[#B55E27] dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-[#E29763]"
                                 )}
                               >
                                 {kind === "spreadsheet" ? (
@@ -2739,7 +2739,7 @@ export function TaskDetailDrawer({
                                     {lnk.title}
                                   </p>
                                   {kind === "spreadsheet" && (
-                                    <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-emerald-700 border border-emerald-200">
+                                    <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-emerald-700 border border-emerald-200 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
                                       Sheet
                                     </span>
                                   )}
