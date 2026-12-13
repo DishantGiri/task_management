@@ -1,6 +1,14 @@
 import { NextRequest } from "next/server";
-import { getCurrentUser } from "@/lib/permissions";
-import { subscribeUserNotifications } from "@/lib/notifications/emitter";
+import { prisma } from "@/lib/prisma";
+import {
+  getCurrentUser,
+  syncUpcomingDeadlineNotifications,
+} from "@/lib/permissions";
+import {
+  subscribeUserNotifications,
+  subscribeUserNotificationSync,
+} from "@/lib/notifications/emitter";
+import { ensureReminderSchedulerStarted } from "@/lib/notifications/reminder-scheduler";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,6 +18,13 @@ export async function GET(request: NextRequest) {
   if (!user) {
     return new Response("Unauthorized", { status: 401 });
   }
+
+  ensureReminderSchedulerStarted();
+  void syncUpcomingDeadlineNotifications(user.id).catch(() => {});
+
+  const unreadCount = await prisma.notification.count({
+    where: { userId: user.id, isRead: false },
+  });
 
   const encoder = new TextEncoder();
 
@@ -23,12 +38,18 @@ export async function GET(request: NextRequest) {
         }
       };
 
-      // Initial connection confirmation
-      send(`event: connected\ndata: ${JSON.stringify({ ok: true })}\n\n`);
+      // Initial connection confirmation with current unread snapshot
+      send(
+        `event: connected\ndata: ${JSON.stringify({ ok: true, unreadCount })}\n\n`
+      );
 
-      // Subscribe to real-time notifications for this user
-      const unsubscribe = subscribeUserNotifications(user.id, (notif) => {
+      // Subscribe to real-time notifications & read-sync events for this user
+      const unsubscribeNotifs = subscribeUserNotifications(user.id, (notif) => {
         send(`event: notification\ndata: ${JSON.stringify(notif)}\n\n`);
+      });
+
+      const unsubscribeSync = subscribeUserNotificationSync(user.id, (sync) => {
+        send(`event: sync\ndata: ${JSON.stringify(sync)}\n\n`);
       });
 
       // Keep-alive heartbeat every 25s so Nginx / proxies keep the SSE stream open
@@ -38,7 +59,8 @@ export async function GET(request: NextRequest) {
 
       request.signal.addEventListener("abort", () => {
         clearInterval(heartbeat);
-        unsubscribe();
+        unsubscribeNotifs();
+        unsubscribeSync();
         try {
           controller.close();
         } catch {

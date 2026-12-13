@@ -10,6 +10,7 @@ import {
   validateTaskStatusTransition,
 } from "@/lib/utils";
 import { invalidateWorkspaceCache } from "@/lib/cache/redis";
+import { emitNotificationSync } from "@/lib/notifications/emitter";
 import {
   deleteTaskFromElastic,
   indexTaskToElastic,
@@ -1878,8 +1879,16 @@ export async function markNotificationReadAction(notificationId: string) {
       where: { id: notificationId, userId: user.id },
       data: { isRead: true },
     });
+    const unreadCount = await prisma.notification.count({
+      where: { userId: user.id, isRead: false },
+    });
+    emitNotificationSync({
+      userId: user.id,
+      unreadCount,
+      readId: notificationId,
+    });
     revalidatePath("/inbox");
-    return { success: true };
+    return { success: true, unreadCount };
   } catch {
     return { error: "Failed to update notification." };
   }
@@ -1892,8 +1901,13 @@ export async function markAllNotificationsReadAction() {
       where: { userId: user.id, isRead: false },
       data: { isRead: true },
     });
+    emitNotificationSync({
+      userId: user.id,
+      unreadCount: 0,
+      markAll: true,
+    });
     revalidatePath("/inbox");
-    return { success: true };
+    return { success: true, unreadCount: 0 };
   } catch {
     return { error: "Failed to mark notifications as read." };
   }

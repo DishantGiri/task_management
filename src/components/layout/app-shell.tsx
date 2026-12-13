@@ -326,10 +326,9 @@ export function AppShell({
       );
   }, []);
 
-  // Notifications state with near-real-time SSE + OS desktop popouts
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  // Notifications state (100% event-driven via SSE + Web Push + Webhooks — zero polling)
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
-  const seenNotifIdsRef = useRef<Set<string> | null>(null);
+  const seenNotifIdsRef = useRef<Set<string>>(new Set());
   const baseTitleRef = useRef<string>("");
 
   // Global search state
@@ -367,102 +366,51 @@ export function AppShell({
         : baseTitleRef.current;
   }, [unreadCount, pathname]);
 
-  const fetchNotifications = useCallback(async () => {
-    try {
-      const res = await fetch("/api/notifications", { cache: "no-store" });
-      if (!res.ok) return;
-      const json = await res.json();
-      const incoming: NotificationItem[] = json.data || [];
-
-      if (seenNotifIdsRef.current === null) {
-        // First load: seed seen IDs without spamming old notifications
-        seenNotifIdsRef.current = new Set(incoming.map((n) => n.id));
-      } else {
-        // Pokes have their own sound + alert (chat provider), so skip them here.
-        const newlyArrived = incoming.filter(
-          (n) =>
-            !n.isRead &&
-            n.type !== "POKE" &&
-            !isMeetingReminderNotification(n) &&
-            !seenNotifIdsRef.current!.has(n.id),
-        );
-        for (const n of incoming) {
-          seenNotifIdsRef.current.add(n.id);
-        }
-
-        if (newlyArrived.length > 0) {
-          playNotificationChime();
-          for (const n of newlyArrived.slice(0, 3)) {
-            const poppedDesktop = showDesktopPopoutNotification({
-              id: n.id,
-              title: n.title,
-              body: n.message,
-              onClick: () => {
-                fetch("/api/notifications", {
-                  method: "PATCH",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ id: n.id }),
-                }).catch(() => {});
-                if (n.link) router.push(n.link);
-              },
-            });
-
-            // Always show in-app popout toast when the tab is visible (or if desktop permission isn't granted)
-            if (!document.hidden || !poppedDesktop) {
-              toast(n.title, {
-                description: n.message,
-                duration: 6000,
-                action: n.link
-                  ? {
-                      label: "Open",
-                      onClick: () => {
-                        fetch("/api/notifications", {
-                          method: "PATCH",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({ id: n.id }),
-                        }).catch(() => {});
-                        router.push(n.link!);
-                      },
-                    }
-                  : undefined,
-              });
-            }
-          }
-        }
-      }
-
-      setNotifications(incoming);
-      setUnreadCount(json.unreadCount ?? 0);
-    } catch {
-      // ignore transient network issues
-    }
-  }, [router]);
-
-  // Real-time SSE stream for instant notification delivery (no background timer throttling)
+  // Real-time SSE push stream for instant notification & read-sync delivery (no polling)
   useEffect(() => {
-    fetchNotifications();
-
     let es: EventSource | null = null;
-    if (typeof EventSource !== "undefined") {
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let closed = false;
+
+    const connect = () => {
+      if (closed || typeof EventSource === "undefined") return;
       es = new EventSource("/api/notifications/stream");
+
+      es.addEventListener("connected", (event) => {
+        try {
+          const payload = JSON.parse((event as MessageEvent).data) as {
+            unreadCount?: number;
+          };
+          if (typeof payload.unreadCount === "number") {
+            setUnreadCount(Math.max(0, payload.unreadCount));
+          }
+        } catch {
+          // ignore
+        }
+      });
+
       es.addEventListener("notification", (event) => {
         try {
           const incoming = JSON.parse(
             (event as MessageEvent).data,
           ) as NotificationItem;
           if (!incoming?.id) return;
-          if (!seenNotifIdsRef.current) {
-            seenNotifIdsRef.current = new Set();
-          }
           if (seenNotifIdsRef.current.has(incoming.id)) return;
           seenNotifIdsRef.current.add(incoming.id);
 
-          setNotifications((prev) => [
-            { ...incoming, actor: null },
-            ...prev.filter((n) => n.id !== incoming.id),
-          ]);
           setUnreadCount((c) => c + 1);
-          if (incoming.type === "POKE" || isMeetingReminderNotification(incoming)) return;
+          window.dispatchEvent(
+            new CustomEvent("meridian:notification-arrived", {
+              detail: incoming,
+            }),
+          );
+
+          if (
+            incoming.type === "POKE" ||
+            isMeetingReminderNotification(incoming)
+          ) {
+            return;
+          }
 
           playNotificationChime();
           const poppedDesktop = showDesktopPopoutNotification({
@@ -502,24 +450,47 @@ export function AppShell({
           // ignore malformed SSE payload
         }
       });
-    }
 
-    // Light 60s safety reconciliation + refetch on tab focus
-    const interval = setInterval(fetchNotifications, 60000);
-    const onFocusOrVisible = () => {
-      if (!document.hidden) fetchNotifications();
+      es.addEventListener("sync", (event) => {
+        try {
+          const sync = JSON.parse((event as MessageEvent).data) as {
+            unreadCount?: number;
+            readId?: string;
+            markAll?: boolean;
+          };
+          if (typeof sync.unreadCount === "number") {
+            setUnreadCount(Math.max(0, sync.unreadCount));
+          }
+          window.dispatchEvent(
+            new CustomEvent("meridian:notifications-updated", {
+              detail: sync,
+            }),
+          );
+        } catch {
+          // ignore malformed SSE sync payload
+        }
+      });
+
+      es.onerror = () => {
+        if (es?.readyState === EventSource.CLOSED) {
+          es.close();
+          if (!closed) {
+            reconnectTimer = setTimeout(connect, 3000);
+          }
+        }
+      };
     };
-    window.addEventListener("focus", onFocusOrVisible);
-    document.addEventListener("visibilitychange", onFocusOrVisible);
+
+    connect();
+
     return () => {
+      closed = true;
       es?.close();
-      clearInterval(interval);
-      window.removeEventListener("focus", onFocusOrVisible);
-      document.removeEventListener("visibilitychange", onFocusOrVisible);
+      if (reconnectTimer) clearTimeout(reconnectTimer);
     };
-  }, [fetchNotifications, router]);
+  }, [router]);
 
-  // Instant sync when notifications are read on the /inbox page
+  // Instant sync when notifications are read on the /inbox page or via another tab
   useEffect(() => {
     const onNotifUpdated = (event: Event) => {
       const detail = (
@@ -533,15 +504,6 @@ export function AppShell({
 
       if (typeof detail.unreadCount === "number") {
         setUnreadCount(Math.max(0, detail.unreadCount));
-      }
-      if (detail.markAll) {
-        setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-      } else if (detail.readId) {
-        setNotifications((prev) =>
-          prev.map((n) =>
-            n.id === detail.readId ? { ...n, isRead: true } : n,
-          ),
-        );
       }
     };
 

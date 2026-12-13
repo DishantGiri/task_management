@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AtSign,
@@ -57,6 +57,55 @@ export function InboxClient({
   const [unreadCount, setUnreadCount] = useState(
     initialUnreadCount ?? initialNotifications.filter((n) => !n.isRead).length
   );
+
+  // Live updates pushed via SSE / webhooks without polling
+  useEffect(() => {
+    const onArrived = (event: Event) => {
+      const incoming = (event as CustomEvent<InboxNotification>).detail;
+      if (!incoming?.id) return;
+
+      setUnreadCount((c) => c + 1);
+      if (currentPage === 1) {
+        setItems((prev) => {
+          if (prev.some((n) => n.id === incoming.id)) return prev;
+          return [{ ...incoming, actor: incoming.actor ?? null }, ...prev].slice(
+            0,
+            pageSize
+          );
+        });
+      }
+    };
+
+    const onUpdated = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          unreadCount?: number;
+          readId?: string;
+          markAll?: boolean;
+        }>
+      ).detail;
+      if (!detail) return;
+      if (typeof detail.unreadCount === "number") {
+        setUnreadCount(Math.max(0, detail.unreadCount));
+      }
+      if (detail.markAll) {
+        setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      } else if (detail.readId) {
+        setItems((prev) =>
+          prev.map((n) =>
+            n.id === detail.readId ? { ...n, isRead: true } : n
+          )
+        );
+      }
+    };
+
+    window.addEventListener("meridian:notification-arrived", onArrived);
+    window.addEventListener("meridian:notifications-updated", onUpdated);
+    return () => {
+      window.removeEventListener("meridian:notification-arrived", onArrived);
+      window.removeEventListener("meridian:notifications-updated", onUpdated);
+    };
+  }, [currentPage, pageSize]);
 
   // Keep synced when server-side pagination loads a new page
   const [prevInitial, setPrevInitial] = useState(initialNotifications);

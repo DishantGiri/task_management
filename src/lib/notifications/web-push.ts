@@ -100,6 +100,14 @@ export async function sendNotificationWebhook(params: {
     "https://taskquay.com"
   ).replace(/\/+$/, "");
 
+  const normalizedWebhook = NOTIFICATION_WEBHOOK_URL.replace(/\/+$/, "");
+  if (
+    normalizedWebhook === `${baseUrl}/api/webhooks/notifications` ||
+    normalizedWebhook.endsWith("/api/webhooks/notifications")
+  ) {
+    return;
+  }
+
   const fullLink = params.link
     ? params.link.startsWith("http")
       ? params.link
@@ -123,6 +131,7 @@ export async function sendNotificationWebhook(params: {
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
+    "X-Taskquay-Event": "notification.created",
     "X-Lakshya-Event": "notification.created",
   };
 
@@ -131,6 +140,7 @@ export async function sendNotificationWebhook(params: {
       .createHmac("sha256", NOTIFICATION_WEBHOOK_SECRET)
       .update(body)
       .digest("hex");
+    headers["X-Taskquay-Signature"] = `sha256=${signature}`;
     headers["X-Lakshya-Signature"] = `sha256=${signature}`;
   }
 

@@ -4,6 +4,7 @@ import {
   getCurrentUser,
   syncUpcomingDeadlineNotifications,
 } from "@/lib/permissions";
+import { emitNotificationSync } from "@/lib/notifications/emitter";
 import { processDueCustomReminders } from "@/lib/notifications/process-reminders";
 import { processDueMeetingReminders } from "@/lib/chat/meetings";
 
@@ -77,17 +78,37 @@ export async function PATCH(request: NextRequest) {
   }
 
   const body = await request.json();
+  let unreadCount = 0;
+
   if (body.markAll) {
     await prisma.notification.updateMany({
       where: { userId: user.id, isRead: false },
       data: { isRead: true },
+    });
+    unreadCount = 0;
+    emitNotificationSync({
+      userId: user.id,
+      unreadCount,
+      markAll: true,
     });
   } else if (body.id) {
     await prisma.notification.updateMany({
       where: { id: body.id, userId: user.id },
       data: { isRead: true },
     });
+    unreadCount = await prisma.notification.count({
+      where: { userId: user.id, isRead: false },
+    });
+    emitNotificationSync({
+      userId: user.id,
+      unreadCount,
+      readId: String(body.id),
+    });
+  } else {
+    unreadCount = await prisma.notification.count({
+      where: { userId: user.id, isRead: false },
+    });
   }
 
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ success: true, unreadCount });
 }
