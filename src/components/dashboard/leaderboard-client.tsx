@@ -189,6 +189,14 @@ export function LeaderboardClient({
                     <span>Comments &amp; updates (max 150 XP)</span>
                     <strong className="text-[#20232B] dark:text-[#F4F6FA]">+5 XP each</strong>
                   </div>
+                  <div className="flex justify-between border-t border-[#EAECF0] dark:border-white/[0.07] pt-1.5">
+                    <span>Overdue ticket (incomplete / late)</span>
+                    <strong className="text-red-600 dark:text-red-400">-10 to -40 XP</strong>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span>Shared overdue parent (your part done)</span>
+                    <strong className="text-amber-700 dark:text-amber-400 shrink-0">25% penalty</strong>
+                  </div>
                 </div>
                 <p className="text-[10.5px] text-[#737987] dark:text-[#8B93A3] border-t border-[#EAECF0] dark:border-white/[0.07] pt-2">
                   Every <strong>250 XP</strong> advances you to the next Level.
@@ -274,6 +282,16 @@ export function LeaderboardClient({
                   <span>
                     Streak: <strong className="text-[#B55E27] dark:text-[#E29763]">+{myEntry.breakdown.streakXp}</strong>
                   </span>
+                  {myEntry.breakdown.overduePenaltyXp > 0 && (
+                    <span
+                      title={`${myEntry.overduePenaltyCount} full overdue · ${myEntry.sharedOverdueCount} partial shared parent`}
+                    >
+                      Overdue:{" "}
+                      <strong className="text-red-600 dark:text-red-400">
+                        -{myEntry.breakdown.overduePenaltyXp}
+                      </strong>
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -534,9 +552,19 @@ export function LeaderboardClient({
                         <td className="py-3 pl-3 pr-5">
                           <div className="flex items-center gap-2.5">
                             <Progress value={barPct} className="h-1.5 flex-1" />
-                            <span className="text-xs font-bold tabular-nums text-[#B55E27] dark:text-[#E29763] w-16 text-right">
-                              {entry.xp.toLocaleString()} XP
-                            </span>
+                            <div className="w-20 text-right shrink-0">
+                              <span className="block text-xs font-bold tabular-nums text-[#B55E27] dark:text-[#E29763]">
+                                {entry.xp.toLocaleString()} XP
+                              </span>
+                              {entry.breakdown.overduePenaltyXp > 0 && (
+                                <span
+                                  title={`${entry.overduePenaltyCount} full overdue · ${entry.sharedOverdueCount} partial shared parent`}
+                                  className="block text-[10px] font-medium tabular-nums text-red-600 dark:text-red-400"
+                                >
+                                  -{entry.breakdown.overduePenaltyXp} overdue
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </td>
                       </tr>
