@@ -113,6 +113,23 @@ function toLocalDateKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+/**
+ * Date-only due dates from <DatePicker> are stored at 00:00:00.000Z.
+ * Extracting the calendar date ensures a task due on YYYY-MM-DD stays on time
+ * for the entire day (until end of that calendar day), matching `isTaskOverdue`.
+ */
+function toDueDateKey(date: Date): string {
+  if (
+    date.getUTCHours() === 0 &&
+    date.getUTCMinutes() === 0 &&
+    date.getUTCSeconds() === 0 &&
+    date.getUTCMilliseconds() === 0
+  ) {
+    return date.toISOString().slice(0, 10);
+  }
+  return toLocalDateKey(date);
+}
+
 function computeStreakFromDaySet(
   daySet: Set<string>,
   now: Date,
@@ -340,6 +357,8 @@ export async function getEmployeeLeaderboard(): Promise<LeaderboardDataset> {
       penaltyByUser.set(userId, curr);
     };
 
+    const todayKey = toLocalDateKey(now);
+
     const isTaskOverdueInPeriod = (t: {
       status: string;
       dueDate: Date | null;
@@ -347,13 +366,14 @@ export async function getEmployeeLeaderboard(): Promise<LeaderboardDataset> {
       updatedAt: Date;
     }): boolean => {
       if (!t.dueDate) return false;
+      const dueKey = toDueDateKey(t.dueDate);
       if (t.status === "DONE") {
         const doneAt = t.completedAt || t.updatedAt;
-        if (doneAt <= t.dueDate) return false;
+        if (toLocalDateKey(doneAt) <= dueKey) return false;
         if (since && doneAt < since) return false;
         return true;
       }
-      if (t.dueDate >= now) return false;
+      if (dueKey >= todayKey) return false;
       if (since && t.dueDate < since) return false;
       return true;
     };
@@ -387,7 +407,7 @@ export async function getEmployeeLeaderboard(): Promise<LeaderboardDataset> {
               if (s.status !== "DONE") return false;
               const subDoneAt = s.completedAt || s.updatedAt;
               const subDeadline = s.dueDate || t.dueDate!;
-              return subDoneAt <= subDeadline;
+              return toLocalDateKey(subDoneAt) <= toDueDateKey(subDeadline);
             });
 
             if (finishedAllOwnPartsOnTime) {
@@ -461,7 +481,7 @@ export async function getEmployeeLeaderboard(): Promise<LeaderboardDataset> {
 
         if (t.dueDate) {
           withDueCount += 1;
-          if (doneAt <= t.dueDate) {
+          if (toLocalDateKey(doneAt) <= toDueDateKey(t.dueDate)) {
             onTimeCount += 1;
             onTimeXp += XP_RULES.ON_TIME_BONUS;
           }
