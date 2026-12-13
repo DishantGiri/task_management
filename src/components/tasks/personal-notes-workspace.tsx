@@ -338,7 +338,7 @@ function parseMarkdownOrTableToHtml(raw: string): string | null {
 
   // 2. Detect if text contains Markdown structures (headings, pipe tables, lists, code fences, quotes)
   let hasMarkdownStructure =
-    /^#{1,3}\s+\S/m.test(trimmed) ||
+    /^#{1,6}\s+\S/m.test(trimmed) ||
     /^```/m.test(trimmed) ||
     /^[-*+]\s+\[[ xX]\]\s+/m.test(trimmed) ||
     /^[-*+]\s+\S/m.test(trimmed) ||
@@ -415,8 +415,8 @@ function parseMarkdownOrTableToHtml(raw: string): string | null {
       continue;
     }
 
-    // Headings H1 - H3
-    const headingMatch = t.match(/^(#{1,3})\s+(.+)$/);
+    // Headings H1 - H6
+    const headingMatch = t.match(/^(#{1,6})\s+(.+)$/);
     if (headingMatch) {
       const level = headingMatch[1].length;
       blocks.push(`<h${level}>${renderInlineMarkdown(headingMatch[2])}</h${level}>`);
@@ -681,7 +681,7 @@ export function PersonalNotesWorkspace({
     editable: openNote ? openNote.canEdit : true,
     extensions: [
       StarterKit.configure({
-        heading: { levels: [1, 2, 3] },
+        heading: { levels: [1, 2, 3, 4, 5, 6] },
       }),
       Placeholder.configure({
         placeholder:
