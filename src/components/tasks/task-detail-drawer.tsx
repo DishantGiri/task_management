@@ -54,7 +54,11 @@ import {
   updateTaskAction,
   updateTaskCommentAction,
 } from "@/actions/tasks";
-import { getTaskLinkKind } from "@/lib/task-links";
+import {
+  deriveDefaultLinkTitle,
+  getTaskLinkKind,
+  normalizeTaskLinkUrl,
+} from "@/lib/task-links";
 import { saveTaskCustomFieldValuesAction } from "@/actions/custom-fields";
 import {
   canUserMarkTaskComplete,
@@ -174,6 +178,9 @@ export function TaskDetailDrawer({
   >(null);
   const [postingComment, setPostingComment] = useState(false);
   const [showMentionList, setShowMentionList] = useState(false);
+  const [showCommentLinkBox, setShowCommentLinkBox] = useState(false);
+  const [commentLinkUrl, setCommentLinkUrl] = useState("");
+  const [commentLinkLabel, setCommentLinkLabel] = useState("");
   const [replyingTo, setReplyingTo] = useState<{
     id: string;
     authorName: string;
@@ -1233,6 +1240,50 @@ export function TaskDetailDrawer({
     setCommentText((prev) => `${prev}${prev.endsWith(" ") || prev === "" ? "" : " "}@${first} `);
     setShowMentionList(false);
   };
+
+  const insertCommentLink = (rawUrl: string, rawLabel?: string) => {
+    const normalized = normalizeTaskLinkUrl(rawUrl);
+    if ("error" in normalized) {
+      toast.error(normalized.error);
+      return;
+    }
+    const cleanLabel = (
+      (rawLabel || "").trim() || deriveDefaultLinkTitle(normalized.url)
+    ).replace(/[\[\]\r\n]/g, "");
+    const token = `[${cleanLabel}](${normalized.url})`;
+    setCommentText(
+      (prev) => `${prev}${prev.endsWith(" ") || prev === "" ? "" : " "}${token} `
+    );
+    setCommentLinkUrl("");
+    setCommentLinkLabel("");
+    setShowCommentLinkBox(false);
+  };
+
+  const mentionableTaskLinks = (() => {
+    if (!task) return [];
+    const seen = new Set<string>();
+    const list: { id: string; title: string; url: string; source?: string }[] = [];
+    for (const l of task.links || []) {
+      if (!seen.has(l.url)) {
+        seen.add(l.url);
+        list.push({ id: l.id, title: l.title, url: l.url });
+      }
+    }
+    for (const sub of task.subtasks || []) {
+      for (const l of sub.links || []) {
+        if (!seen.has(l.url)) {
+          seen.add(l.url);
+          list.push({
+            id: l.id,
+            title: l.title,
+            url: l.url,
+            source: sub.taskKey,
+          });
+        }
+      }
+    }
+    return list;
+  })();
 
   const completedSubtasks =
     task?.subtasks.filter((s) => s.status === "DONE").length ?? 0;
@@ -3338,6 +3389,138 @@ export function TaskDetailDrawer({
                             ))}
                           </div>
                         )}
+                        {showCommentLinkBox && (
+                          <div className="dm-card absolute bottom-full left-0 right-0 mb-1.5 z-20 rounded-xl border border-[#EAECF0] bg-white p-3 shadow-xl space-y-2.5 dark:border-white/[0.1] dark:bg-[#13151A]">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#737987]">
+                                <Link2 className="h-3.5 w-3.5 text-[#B55E27] dark:text-[#E29763]" />
+                                Mention Link in Comment
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setShowCommentLinkBox(false)}
+                                className="rounded p-0.5 text-[#737987] hover:bg-[#F3F4F6] hover:text-[#20232B] dark:hover:bg-white/[0.06]"
+                                aria-label="Close link inserter"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+
+                            {mentionableTaskLinks.length > 0 && (
+                              <div className="space-y-1">
+                                <p className="text-[10.5px] font-medium text-[#737987]">
+                                  Attached on this ticket
+                                </p>
+                                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                                  {mentionableTaskLinks.map((lnk) => {
+                                    const isSheet =
+                                      getTaskLinkKind(lnk.url) ===
+                                      "spreadsheet";
+                                    return (
+                                      <button
+                                        key={lnk.id}
+                                        type="button"
+                                        onClick={() =>
+                                          insertCommentLink(lnk.url, lnk.title)
+                                        }
+                                        className={cn(
+                                          "inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors max-w-full",
+                                          isSheet
+                                            ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100/70 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+                                            : "border-[#E2E6EE] bg-[#F7F8FA] text-[#525866] hover:border-[#B55E27]/40 hover:text-[#B55E27] dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-[#CBD5E1]"
+                                        )}
+                                      >
+                                        {isSheet ? (
+                                          <FileSpreadsheet className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                        ) : (
+                                          <Link2 className="h-3 w-3 shrink-0" />
+                                        )}
+                                        <span className="truncate max-w-[160px]">
+                                          {lnk.title}
+                                        </span>
+                                        {lnk.source && (
+                                          <span className="font-mono text-[9.5px] opacity-70">
+                                            ({lnk.source})
+                                          </span>
+                                        )}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              <Input
+                                type="url"
+                                value={commentLinkUrl}
+                                onChange={(e) =>
+                                  setCommentLinkUrl(e.target.value)
+                                }
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    if (commentLinkUrl.trim()) {
+                                      insertCommentLink(
+                                        commentLinkUrl,
+                                        commentLinkLabel
+                                      );
+                                    }
+                                  }
+                                }}
+                                placeholder="Paste URL (Google Sheet, Doc, etc.)"
+                                className="h-8 text-xs"
+                                autoFocus
+                              />
+                              <Input
+                                type="text"
+                                value={commentLinkLabel}
+                                maxLength={120}
+                                onChange={(e) =>
+                                  setCommentLinkLabel(e.target.value)
+                                }
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    if (commentLinkUrl.trim()) {
+                                      insertCommentLink(
+                                        commentLinkUrl,
+                                        commentLinkLabel
+                                      );
+                                    }
+                                  }
+                                }}
+                                placeholder="Label (optional, e.g. Tracker Sheet)"
+                                className="h-8 text-xs"
+                              />
+                            </div>
+                            <div className="flex justify-end gap-1.5">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 text-xs"
+                                onClick={() => setShowCommentLinkBox(false)}
+                              >
+                                Cancel
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                className="h-7 text-xs"
+                                disabled={!commentLinkUrl.trim()}
+                                onClick={() =>
+                                  insertCommentLink(
+                                    commentLinkUrl,
+                                    commentLinkLabel
+                                  )
+                                }
+                              >
+                                Insert Link
+                              </Button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1">
@@ -3346,10 +3529,26 @@ export function TaskDetailDrawer({
                             variant="ghost"
                             size="sm"
                             className="h-7 text-xs"
-                            onClick={() => setShowMentionList((v) => !v)}
+                            onClick={() => {
+                              setShowCommentLinkBox(false);
+                              setShowMentionList((v) => !v);
+                            }}
                           >
                             <AtSign className="h-3.5 w-3.5" />
                             Mention
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 text-xs"
+                            onClick={() => {
+                              setShowMentionList(false);
+                              setShowCommentLinkBox((v) => !v);
+                            }}
+                          >
+                            <Link2 className="h-3.5 w-3.5" />
+                            Link
                           </Button>
                           <CommentPopCulturePicker
                             onInsertEmoji={(emoji) =>

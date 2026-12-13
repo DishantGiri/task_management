@@ -5,7 +5,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
+  FileSpreadsheet,
   Film,
+  Link2,
   Loader2,
   Search,
   Smile,
@@ -17,6 +20,7 @@ import {
 import { EmojiStyle, Theme, type EmojiClickData } from "emoji-picker-react";
 import { useTheme } from "@/components/shared/theme-provider";
 import { cn } from "@/lib/utils";
+import { getTaskLinkKind } from "@/lib/task-links";
 import {
   Popover,
   PopoverContent,
@@ -693,20 +697,110 @@ function LegacyStickerCard({ sticker }: { sticker: PopSticker }) {
   );
 }
 
-function renderInlineMentions(text: string) {
-  const parts = text.split(/(@[A-Za-z][A-Za-z0-9._-]*)/g);
-  return parts.map((part, i) =>
-    part.startsWith("@") ? (
-      <span
-        key={i}
-        className="rounded bg-[#FBF2EC] px-1 py-0.5 font-medium text-[#9E4F1E] dark:bg-[#2A1E17] dark:text-[#E29763]"
-      >
-        {part}
-      </span>
-    ) : (
-      <span key={i}>{part}</span>
-    )
+function CommentInlineLink({
+  href,
+  label,
+}: {
+  href: string;
+  label: string;
+}) {
+  const kind = getTaskLinkKind(href);
+  const isSheet = kind === "spreadsheet";
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={href}
+      className={cn(
+        "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[12px] font-medium align-baseline transition-colors hover:underline break-all",
+        isSheet
+          ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+          : "border-[#F2D8C4] bg-[#FBF2EC]/70 text-[#9E4F1E] dark:border-[#E29763]/30 dark:bg-[#2A1E17] dark:text-[#E8A677]"
+      )}
+    >
+      {isSheet ? (
+        <FileSpreadsheet className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+      ) : (
+        <Link2 className="h-3 w-3 shrink-0" />
+      )}
+      <span className="max-w-[260px] truncate">{label}</span>
+      <ExternalLink className="h-2.5 w-2.5 shrink-0 opacity-70" />
+    </a>
   );
+}
+
+function renderInlineMentionsAndLinks(text: string) {
+  const tokenRegex =
+    /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>"']+)|(@[A-Za-z][A-Za-z0-9._-]*)/g;
+  const nodes: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let keyIdx = 0;
+
+  while ((match = tokenRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(
+        <span key={`t-${keyIdx++}`}>{text.slice(lastIndex, match.index)}</span>
+      );
+    }
+
+    const mdLabel = match[1];
+    const mdUrl = match[2];
+    const rawUrl = match[3];
+    const mention = match[4];
+
+    if (mdLabel && mdUrl) {
+      nodes.push(
+        <CommentInlineLink
+          key={`ml-${keyIdx++}`}
+          href={mdUrl}
+          label={mdLabel}
+        />
+      );
+    } else if (rawUrl) {
+      const cleaned = rawUrl.replace(/[.,;!?)\]]+$/, "");
+      const trailing = rawUrl.slice(cleaned.length);
+      let displayLabel = cleaned;
+      try {
+        const parsed = new URL(cleaned);
+        const host = parsed.hostname.replace(/^www\./, "");
+        const pathPart =
+          parsed.pathname && parsed.pathname !== "/" ? parsed.pathname : "";
+        displayLabel = `${host}${pathPart}`.slice(0, 48);
+        if (`${host}${pathPart}`.length > 48) displayLabel += "…";
+      } catch {
+        // keep cleaned
+      }
+      nodes.push(
+        <CommentInlineLink
+          key={`rl-${keyIdx++}`}
+          href={cleaned}
+          label={displayLabel}
+        />
+      );
+      if (trailing) {
+        nodes.push(<span key={`tr-${keyIdx++}`}>{trailing}</span>);
+      }
+    } else if (mention) {
+      nodes.push(
+        <span
+          key={`m-${keyIdx++}`}
+          className="rounded bg-[#FBF2EC] px-1 py-0.5 font-medium text-[#9E4F1E] dark:bg-[#2A1E17] dark:text-[#E29763]"
+        >
+          {mention}
+        </span>
+      );
+    }
+
+    lastIndex = tokenRegex.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(<span key={`t-${keyIdx++}`}>{text.slice(lastIndex)}</span>);
+  }
+
+  return nodes;
 }
 
 export function RichCommentContent({ content }: { content: string }) {
@@ -748,7 +842,7 @@ export function RichCommentContent({ content }: { content: string }) {
     <div className="mt-1 space-y-2">
       {cleanedText && (
         <p className="text-[13px] leading-relaxed text-[#374151] dark:text-[#D7DCE5] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-          {renderInlineMentions(cleanedText)}
+          {renderInlineMentionsAndLinks(cleanedText)}
         </p>
       )}
 
