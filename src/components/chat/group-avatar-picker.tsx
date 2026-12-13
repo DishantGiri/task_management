@@ -19,6 +19,8 @@ export function GroupAvatarPicker({
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
+  const dragDepthRef = useRef(0);
 
   const handleFileChange = async (file: File | undefined) => {
     if (!file) return;
@@ -52,7 +54,43 @@ export function GroupAvatarPicker({
   };
 
   return (
-    <div className="space-y-2.5">
+    <div
+      className={cn(
+        "space-y-2.5 rounded-xl transition-all",
+        dragActive &&
+          "p-2 -m-2 bg-[#FBF2EC]/50 ring-2 ring-dashed ring-[#B55E27] dark:bg-[#E29763]/10 dark:ring-[#E29763]"
+      )}
+      onDragEnter={(e) => {
+        if (disabled || uploading || !e.dataTransfer?.types?.includes("Files"))
+          return;
+        e.preventDefault();
+        e.stopPropagation();
+        dragDepthRef.current += 1;
+        setDragActive(true);
+      }}
+      onDragOver={(e) => {
+        if (disabled || uploading || !e.dataTransfer?.types?.includes("Files"))
+          return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.dataTransfer.dropEffect = "copy";
+      }}
+      onDragLeave={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+        if (dragDepthRef.current === 0) setDragActive(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dragDepthRef.current = 0;
+        setDragActive(false);
+        if (disabled || uploading) return;
+        const file = e.dataTransfer?.files?.[0];
+        if (file) void handleFileChange(file);
+      }}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11.5px] font-medium text-[#737987] dark:text-[#8E95A4]">
           Group photo

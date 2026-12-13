@@ -190,6 +190,8 @@ export function TaskDetailDrawer({
   // File upload, links & preview state
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const [isDraggingAttachment, setIsDraggingAttachment] = useState(false);
+  const attachmentDragDepthRef = useRef(0);
   const [showAddLinkForm, setShowAddLinkForm] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
   const [linkTitle, setLinkTitle] = useState("");
@@ -199,6 +201,7 @@ export function TaskDetailDrawer({
   const subFileInputRef = useRef<HTMLInputElement>(null);
   const subFileTargetIdRef = useRef<string | null>(null);
   const [uploadingSubFileId, setUploadingSubFileId] = useState<string | null>(null);
+  const [draggingSubtaskId, setDraggingSubtaskId] = useState<string | null>(null);
   const [subLinkTargetId, setSubLinkTargetId] = useState<string | null>(null);
   const [subLinkUrl, setSubLinkUrl] = useState("");
   const [subLinkTitle, setSubLinkTitle] = useState("");
@@ -845,61 +848,70 @@ export function TaskDetailDrawer({
     await loadTask(task.id, { silent: true, preserveDraft: true });
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !task) return;
+  const uploadFilesToTask = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList);
+    if (!files.length || !task || !canAttachToCurrentTask) return;
 
     const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024; // 10 MB
-    if (file.size > MAX_ATTACHMENT_SIZE) {
-      toast.error(
-        `"${file.name}" (${formatFileSize(file.size)}) exceeds the 10 MB file size limit.`
-      );
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      return;
-    }
-
     setUploadingFile(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("taskId", task.id);
+      for (const file of files) {
+        if (file.size > MAX_ATTACHMENT_SIZE) {
+          toast.error(
+            `"${file.name}" (${formatFileSize(file.size)}) exceeds the 10 MB file size limit.`
+          );
+          continue;
+        }
 
-      const res = await fetch("/api/attachments", {
-        method: "POST",
-        body: formData,
-      });
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("taskId", task.id);
 
-      if (res.status === 413) {
-        toast.error(
-          `"${file.name}" exceeds the 10 MB file size limit. Please upload a smaller file.`
-        );
-        return;
-      }
+        const res = await fetch("/api/attachments", {
+          method: "POST",
+          body: formData,
+        });
 
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast.error(json.error || "Failed to upload file");
-        return;
+        if (res.status === 413) {
+          toast.error(
+            `"${file.name}" exceeds the 10 MB file size limit. Please upload a smaller file.`
+          );
+          continue;
+        }
+
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          toast.error(json.error || `Failed to upload ${file.name}`);
+          continue;
+        }
+        toast.success(`Uploaded ${file.name}`);
+        if (json.data) {
+          setTask((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  attachments: [json.data, ...prev.attachments],
+                }
+              : prev
+          );
+        } else {
+          await loadTask(task.id, { silent: true, preserveDraft: true });
+        }
+        needsBoardRefreshRef.current = true;
       }
-      toast.success(`Uploaded ${file.name}`);
-      if (json.data) {
-        setTask((prev) =>
-          prev
-            ? {
-                ...prev,
-                attachments: [json.data, ...prev.attachments],
-              }
-            : prev
-        );
-      } else {
-        await loadTask(task.id, { silent: true, preserveDraft: true });
-      }
-      needsBoardRefreshRef.current = true;
     } catch {
-      toast.error("Failed to upload file. Please check your connection and ensure the file is under 10 MB.");
+      toast.error(
+        "Failed to upload file. Please check your connection and ensure the file is under 10 MB."
+      );
     } finally {
       setUploadingFile(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files?.length) {
+      await uploadFilesToTask(e.target.files);
     }
   };
 
@@ -969,85 +981,85 @@ export function TaskDetailDrawer({
     needsBoardRefreshRef.current = true;
   };
 
-  const handleSubtaskFileUpload = async (
-    e: React.ChangeEvent<HTMLInputElement>
+  const uploadFilesToSubtask = async (
+    targetSubId: string,
+    fileList: FileList | File[]
   ) => {
-    const file = e.target.files?.[0];
-    const targetSubId = subFileTargetIdRef.current;
-    if (!file || !targetSubId || !task) return;
+    const files = Array.from(fileList);
+    if (!files.length || !targetSubId || !task) return;
 
     const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
-    if (file.size > MAX_ATTACHMENT_SIZE) {
-      toast.error(
-        `"${file.name}" (${formatFileSize(file.size)}) exceeds the 10 MB file size limit.`
-      );
-      if (subFileInputRef.current) subFileInputRef.current.value = "";
-      subFileTargetIdRef.current = null;
-      return;
-    }
-
     setUploadingSubFileId(targetSubId);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("taskId", targetSubId);
+      for (const file of files) {
+        if (file.size > MAX_ATTACHMENT_SIZE) {
+          toast.error(
+            `"${file.name}" (${formatFileSize(file.size)}) exceeds the 10 MB file size limit.`
+          );
+          continue;
+        }
 
-      const res = await fetch("/api/attachments", {
-        method: "POST",
-        body: formData,
-      });
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("taskId", targetSubId);
 
-      if (res.status === 413) {
-        toast.error(
-          `"${file.name}" exceeds the 10 MB file size limit. Please upload a smaller file.`
-        );
-        return;
-      }
+        const res = await fetch("/api/attachments", {
+          method: "POST",
+          body: formData,
+        });
 
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast.error(json.error || "Failed to upload file");
-        return;
-      }
+        if (res.status === 413) {
+          toast.error(
+            `"${file.name}" exceeds the 10 MB file size limit. Please upload a smaller file.`
+          );
+          continue;
+        }
 
-      toast.success(`Uploaded ${file.name}`);
-      if (json.data) {
-        const uploaded = json.data;
-        setTask((prev) =>
-          prev
-            ? {
-                ...prev,
-                subtasks: prev.subtasks.map((s) =>
-                  s.id === targetSubId
-                    ? {
-                        ...s,
-                        attachments: [
-                          {
-                            id: uploaded.id,
-                            fileName: uploaded.fileName,
-                            fileUrl: uploaded.fileUrl,
-                            mimeType: uploaded.mimeType,
-                            fileSize: uploaded.fileSize,
-                            uploadedById: currentUserId,
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          toast.error(json.error || `Failed to upload ${file.name}`);
+          continue;
+        }
+
+        toast.success(`Uploaded ${file.name}`);
+        if (json.data) {
+          const uploaded = json.data;
+          setTask((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  subtasks: prev.subtasks.map((s) =>
+                    s.id === targetSubId
+                      ? {
+                          ...s,
+                          attachments: [
+                            {
+                              id: uploaded.id,
+                              fileName: uploaded.fileName,
+                              fileUrl: uploaded.fileUrl,
+                              mimeType: uploaded.mimeType,
+                              fileSize: uploaded.fileSize,
+                              uploadedById: currentUserId,
+                            },
+                            ...(s.attachments || []),
+                          ],
+                          _count: {
+                            subtasks: s._count?.subtasks ?? 0,
+                            comments: s._count?.comments ?? 0,
+                            attachments: (s._count?.attachments ?? 0) + 1,
+                            links: s._count?.links ?? 0,
                           },
-                          ...(s.attachments || []),
-                        ],
-                        _count: {
-                          subtasks: s._count?.subtasks ?? 0,
-                          comments: s._count?.comments ?? 0,
-                          attachments: (s._count?.attachments ?? 0) + 1,
-                          links: s._count?.links ?? 0,
-                        },
-                      }
-                    : s
-                ),
-              }
-            : prev
-        );
-      } else {
-        await loadTask(task.id, { silent: true, preserveDraft: true });
+                        }
+                      : s
+                  ),
+                }
+              : prev
+          );
+        } else {
+          await loadTask(task.id, { silent: true, preserveDraft: true });
+        }
+        needsBoardRefreshRef.current = true;
       }
-      needsBoardRefreshRef.current = true;
     } catch {
       toast.error(
         "Failed to upload file. Please check your connection and ensure the file is under 10 MB."
@@ -1056,6 +1068,15 @@ export function TaskDetailDrawer({
       setUploadingSubFileId(null);
       subFileTargetIdRef.current = null;
       if (subFileInputRef.current) subFileInputRef.current.value = "";
+    }
+  };
+
+  const handleSubtaskFileUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const targetSubId = subFileTargetIdRef.current;
+    if (e.target.files?.length && targetSubId) {
+      await uploadFilesToSubtask(targetSubId, e.target.files);
     }
   };
 
@@ -2292,6 +2313,7 @@ export function TaskDetailDrawer({
                         <input
                           ref={subFileInputRef}
                           type="file"
+                          multiple
                           onChange={handleSubtaskFileUpload}
                           className="hidden"
                         />
@@ -2323,7 +2345,50 @@ export function TaskDetailDrawer({
                             const subAttachments = sub.attachments || [];
                             const isSubLinkFormOpen = subLinkTargetId === sub.id;
                             return (
-                              <div key={sub.id} className="group">
+                              <div
+                                key={sub.id}
+                                className={cn(
+                                  "group transition-colors",
+                                  draggingSubtaskId === sub.id &&
+                                    "bg-[#FBF2EC]/60 ring-2 ring-inset ring-[#B55E27]/60 dark:bg-[#E29763]/10 dark:ring-[#E29763]/60"
+                                )}
+                                onDragOver={(e) => {
+                                  if (
+                                    !canControlThisSub ||
+                                    !e.dataTransfer?.types?.includes("Files")
+                                  ) {
+                                    return;
+                                  }
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  e.dataTransfer.dropEffect = "copy";
+                                  if (draggingSubtaskId !== sub.id) {
+                                    setDraggingSubtaskId(sub.id);
+                                  }
+                                }}
+                                onDragLeave={(e) => {
+                                  if (
+                                    !e.currentTarget.contains(
+                                      e.relatedTarget as Node | null
+                                    )
+                                  ) {
+                                    setDraggingSubtaskId((prev) =>
+                                      prev === sub.id ? null : prev
+                                    );
+                                  }
+                                }}
+                                onDrop={(e) => {
+                                  if (!canControlThisSub) return;
+                                  if (!e.dataTransfer?.files?.length) return;
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  setDraggingSubtaskId(null);
+                                  void uploadFilesToSubtask(
+                                    sub.id,
+                                    e.dataTransfer.files
+                                  );
+                                }}
+                              >
                                 <div className="flex items-start gap-2.5 px-3 py-2.5 hover:bg-[#F7F8FA] transition-colors">
                                   <button
                                     type="button"
@@ -2627,7 +2692,58 @@ export function TaskDetailDrawer({
                 )}
 
                 {/* Links & Attachments Section */}
-                <div className="space-y-2.5">
+                <div
+                  className={cn(
+                    "space-y-2.5 rounded-xl transition-all",
+                    isDraggingAttachment &&
+                      "ring-2 ring-dashed ring-[#B55E27] bg-[#FBF2EC]/50 p-2.5 -mx-2.5 dark:ring-[#E29763] dark:bg-[#E29763]/[0.08]"
+                  )}
+                  onDragEnter={(e) => {
+                    if (
+                      !canAttachToCurrentTask ||
+                      !e.dataTransfer?.types?.includes("Files")
+                    ) {
+                      return;
+                    }
+                    e.preventDefault();
+                    e.stopPropagation();
+                    attachmentDragDepthRef.current += 1;
+                    setIsDraggingAttachment(true);
+                  }}
+                  onDragOver={(e) => {
+                    if (
+                      !canAttachToCurrentTask ||
+                      !e.dataTransfer?.types?.includes("Files")
+                    ) {
+                      return;
+                    }
+                    e.preventDefault();
+                    e.stopPropagation();
+                    e.dataTransfer.dropEffect = "copy";
+                  }}
+                  onDragLeave={(e) => {
+                    if (!canAttachToCurrentTask) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    attachmentDragDepthRef.current = Math.max(
+                      0,
+                      attachmentDragDepthRef.current - 1
+                    );
+                    if (attachmentDragDepthRef.current === 0) {
+                      setIsDraggingAttachment(false);
+                    }
+                  }}
+                  onDrop={(e) => {
+                    if (!canAttachToCurrentTask) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    attachmentDragDepthRef.current = 0;
+                    setIsDraggingAttachment(false);
+                    if (e.dataTransfer?.files?.length) {
+                      void uploadFilesToTask(e.dataTransfer.files);
+                    }
+                  }}
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <h3 className="text-xs font-semibold uppercase tracking-wider text-[#737987]">
@@ -2652,6 +2768,7 @@ export function TaskDetailDrawer({
                         <input
                           ref={fileInputRef}
                           type="file"
+                          multiple
                           onChange={handleFileUpload}
                           className="hidden"
                         />
@@ -2673,6 +2790,13 @@ export function TaskDetailDrawer({
                       </div>
                     )}
                   </div>
+
+                  {isDraggingAttachment && canAttachToCurrentTask && (
+                    <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-[#B55E27] bg-[#FBF2EC]/80 py-3 text-xs font-medium text-[#9E4F1E] dark:border-[#E29763] dark:bg-[#E29763]/15 dark:text-[#F0B489]">
+                      <Upload className="h-4 w-4" />
+                      Drop files here to upload (max 10 MB each)
+                    </div>
+                  )}
 
                   {showAddLinkForm && canAttachToCurrentTask && (
                     <form
@@ -2729,9 +2853,20 @@ export function TaskDetailDrawer({
 
                   {(task.links?.length ?? 0) === 0 &&
                   task.attachments.length === 0 ? (
-                    <div className="rounded-md border border-dashed border-[#E2E6EE] py-4 text-center text-xs text-[#737987]">
-                      No links or files attached yet. Add a spreadsheet link or upload a file (max 10MB).
-                    </div>
+                    <button
+                      type="button"
+                      disabled={!canAttachToCurrentTask || uploadingFile}
+                      onClick={() =>
+                        canAttachToCurrentTask && fileInputRef.current?.click()
+                      }
+                      className="flex w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-[#E2E6EE] py-5 text-center text-xs text-[#737987] transition-colors hover:border-[#B55E27]/50 hover:bg-[#FBF2EC]/30 disabled:cursor-default disabled:hover:border-[#E2E6EE] disabled:hover:bg-transparent dark:border-white/[0.1] dark:hover:border-[#E29763]/45 dark:hover:bg-[#E29763]/[0.05]"
+                    >
+                      <Upload className="h-4 w-4 text-[#9CA3AF]" />
+                      <span>
+                        Drag &amp; drop files here, click to upload (max 10MB),
+                        or add a spreadsheet link.
+                      </span>
+                    </button>
                   ) : (
                     <div className="divide-y divide-[#EAECF0] overflow-hidden rounded-lg border border-[#EAECF0] bg-white">
                       {(task.links || []).map((lnk) => {

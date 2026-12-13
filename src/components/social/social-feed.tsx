@@ -309,6 +309,8 @@ export function SocialFeed({
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const requestVersion = useRef(0);
+  const [dragActive, setDragActive] = useState(false);
+  const dragDepthRef = useRef(0);
 
   async function load(nextCategory: string, more = false) {
     const version = ++requestVersion.current;
@@ -529,13 +531,54 @@ export function SocialFeed({
           if (!busy && !uploading) setCreateOpen(open);
         }}
       >
-        <DialogContent className="max-h-[85dvh] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto p-4 sm:p-6">
+        <DialogContent
+          className={cn(
+            "max-h-[85dvh] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto p-4 sm:p-6 transition-all",
+            dragActive &&
+              "ring-2 ring-dashed ring-[#B55E27] dark:ring-[#E29763]"
+          )}
+          onDragEnter={(event) => {
+            if (!event.dataTransfer?.types?.includes("Files")) return;
+            event.preventDefault();
+            dragDepthRef.current += 1;
+            setDragActive(true);
+          }}
+          onDragOver={(event) => {
+            if (!event.dataTransfer?.types?.includes("Files")) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "copy";
+          }}
+          onDragLeave={(event) => {
+            event.preventDefault();
+            dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+            if (dragDepthRef.current === 0) setDragActive(false);
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            dragDepthRef.current = 0;
+            setDragActive(false);
+            if (
+              !uploading &&
+              uploads.length < 4 &&
+              event.dataTransfer?.files?.length
+            ) {
+              void upload(event.dataTransfer.files);
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle>Create a post</DialogTitle>
             <DialogDescription>
-              Visible to everyone in your workspace.
+              Visible to everyone in your workspace. Drag &amp; drop photos or
+              GIFs anywhere here.
             </DialogDescription>
           </DialogHeader>
+          {dragActive && (
+            <div className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-[#B55E27] bg-[#FBF2EC]/70 py-3 text-xs font-medium text-[#9E4F1E] dark:border-[#E29763] dark:bg-[#E29763]/15 dark:text-[#F0B489]">
+              <ImagePlus className="h-4 w-4" />
+              Drop photos or GIFs to attach (up to 4)
+            </div>
+          )}
           <div className="flex items-center gap-3">
             <UserAvatar name={me.name} avatarUrl={me.avatarUrl} size="lg" />
             <div>
