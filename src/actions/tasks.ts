@@ -10,7 +10,10 @@ import {
   validateTaskStatusTransition,
 } from "@/lib/utils";
 import { invalidateWorkspaceCache } from "@/lib/cache/redis";
-import { emitNotificationSync } from "@/lib/notifications/emitter";
+import {
+  emitNotificationSync,
+  emitTaskRealtimeEvent,
+} from "@/lib/notifications/emitter";
 import {
   deleteTaskFromElastic,
   indexTaskToElastic,
@@ -445,6 +448,14 @@ export async function createTaskAction(values: unknown) {
     revalidatePath("/dashboard");
     revalidatePath("/calendar");
     revalidatePath(`/projects/${data.projectId}`);
+
+    emitTaskRealtimeEvent({
+      action: "created",
+      projectId: task.projectId,
+      taskId: task.id,
+      parentId: task.parentId,
+      actorId: user.id,
+    });
 
     const allSubtasks =
       createdSplitSubtasks.length > 0 ? createdSplitSubtasks : task.subtasks;
@@ -913,6 +924,22 @@ export async function updateTaskAction(values: unknown) {
     }
 
     await invalidateWorkspaceCache();
+    emitTaskRealtimeEvent({
+      action: "updated",
+      projectId: updated.projectId,
+      taskId: updated.id,
+      parentId: updated.parentId,
+      actorId: user.id,
+      patch: {
+        status: updated.status,
+        position: updated.position,
+        priority: updated.priority,
+        progress: updated.progress,
+        title: updated.title,
+        assigneeId: updated.assigneeId,
+        updatedAt: updated.updatedAt.toISOString(),
+      },
+    });
     revalidatePath("/tasks");
     revalidatePath("/my-tasks");
     revalidatePath("/dashboard");
@@ -1000,6 +1027,13 @@ export async function deleteTaskAction(taskId: string) {
     });
 
     await invalidateWorkspaceCache();
+    emitTaskRealtimeEvent({
+      action: "deleted",
+      projectId: task.projectId,
+      taskId: task.id,
+      parentId: task.parentId,
+      actorId: user.id,
+    });
     revalidatePath("/tasks");
     revalidatePath("/my-tasks");
     revalidatePath("/dashboard");
@@ -1142,6 +1176,14 @@ export async function addTaskCommentAction(values: unknown) {
         });
       }
     }
+
+    emitTaskRealtimeEvent({
+      action: "updated",
+      projectId: task.projectId,
+      taskId: task.id,
+      parentId: task.parentId,
+      actorId: user.id,
+    });
 
     revalidatePath("/tasks");
     revalidatePath(`/projects/${task.projectId}`);
@@ -1379,6 +1421,12 @@ export async function deleteAttachmentAction(attachmentId: string) {
     }
 
     await invalidateWorkspaceCache();
+    emitTaskRealtimeEvent({
+      action: "updated",
+      projectId: attachment.task.projectId,
+      taskId: attachment.task.id,
+      actorId: user.id,
+    });
     revalidatePath("/tasks");
     revalidatePath(`/projects/${attachment.task.projectId}`);
     return { success: true };
@@ -1486,6 +1534,13 @@ export async function addTaskLinkAction(input: {
     });
 
     await invalidateWorkspaceCache();
+    emitTaskRealtimeEvent({
+      action: "updated",
+      projectId: task.projectId,
+      taskId: task.id,
+      parentId: task.parentId,
+      actorId: user.id,
+    });
     revalidatePath("/tasks");
     revalidatePath(`/projects/${task.projectId}`);
 
@@ -1556,6 +1611,12 @@ export async function deleteTaskLinkAction(linkId: string) {
     await prisma.taskLink.delete({ where: { id: linkId } });
 
     await invalidateWorkspaceCache();
+    emitTaskRealtimeEvent({
+      action: "updated",
+      projectId: link.task.projectId,
+      taskId: link.task.id,
+      actorId: user.id,
+    });
     revalidatePath("/tasks");
     revalidatePath(`/projects/${link.task.projectId}`);
     return { success: true };
@@ -1648,6 +1709,12 @@ export async function resolveQaBypassFlagAction(
     }
 
     await invalidateWorkspaceCache();
+    emitTaskRealtimeEvent({
+      action: "updated",
+      projectId: existing.projectId,
+      taskId: existing.id,
+      actorId: user.id,
+    });
     revalidatePath("/tasks");
     revalidatePath("/dashboard");
     revalidatePath(`/projects/${existing.projectId}`);
@@ -1854,6 +1921,13 @@ export async function createSubtasksPerMemberAction(values: {
           : Promise.resolve()
       ),
     ]).catch(() => {});
+
+    emitTaskRealtimeEvent({
+      action: "updated",
+      projectId: parent.projectId,
+      taskId: parent.id,
+      actorId: user.id,
+    });
 
     revalidatePath("/tasks");
     revalidatePath("/my-tasks");

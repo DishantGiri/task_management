@@ -471,6 +471,17 @@ export function AppShell({
         }
       });
 
+      es.addEventListener("task", (event) => {
+        try {
+          const taskEvent = JSON.parse((event as MessageEvent).data);
+          window.dispatchEvent(
+            new CustomEvent("meridian:task-event", { detail: taskEvent }),
+          );
+        } catch {
+          // ignore malformed SSE task payload
+        }
+      });
+
       es.onerror = () => {
         if (es?.readyState === EventSource.CLOSED) {
           es.close();

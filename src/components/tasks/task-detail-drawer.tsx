@@ -332,6 +332,40 @@ export function TaskDetailDrawer({
     }
   }, [open, taskId, loadTask]);
 
+  // Live-refresh the open drawer if a teammate updates/deletes this ticket or its subtasks
+  useEffect(() => {
+    if (!open || !task) return;
+    const onTaskEvent = (event: Event) => {
+      const ev = (
+        event as CustomEvent<{
+          action: "created" | "updated" | "deleted";
+          taskId: string;
+          parentId?: string | null;
+          actorId: string;
+        }>
+      ).detail;
+      if (!ev || ev.actorId === currentUserId) return;
+
+      const affectsOpenTask =
+        ev.taskId === task.id ||
+        ev.parentId === task.id ||
+        (task.parentId !== null && ev.taskId === task.parentId);
+
+      if (!affectsOpenTask) return;
+
+      if (ev.action === "deleted" && ev.taskId === task.id) {
+        toast.info("This task was deleted by a teammate");
+        onOpenChange(false);
+        return;
+      }
+
+      void loadTask(task.id, { silent: true, preserveDraft: true });
+    };
+
+    window.addEventListener("meridian:task-event", onTaskEvent);
+    return () => window.removeEventListener("meridian:task-event", onTaskEvent);
+  }, [open, task, currentUserId, loadTask, onOpenChange]);
+
   const isProjectManager = Boolean(
     task &&
       (task.project.managerId === currentUserId || task.project.isProjectLead)

@@ -15,7 +15,7 @@ import {
   Search,
 } from "@/components/icons";
 import { toast } from "sonner";
-import type { Role, TaskStatus } from "@prisma/client";
+import type { Priority, Role, TaskStatus } from "@prisma/client";
 import type {
   PersonalTaskItem,
   TagSummary,
@@ -65,6 +65,72 @@ export function MyTasksClient({
   useEffect(() => {
     setTasks(initialTasks);
   }, [initialTasks]);
+
+  // Real-time delta-patch updates from SSE push (zero polling)
+  useEffect(() => {
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRefresh = () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => router.refresh(), 400);
+    };
+
+    const onTaskEvent = (event: Event) => {
+      const ev = (
+        event as CustomEvent<{
+          action: "created" | "updated" | "deleted";
+          taskId: string;
+          parentId?: string | null;
+          actorId: string;
+          patch?: {
+            status?: TaskStatus;
+            priority?: Priority;
+            progress?: number;
+            title?: string;
+            assigneeId?: string | null;
+            updatedAt?: string;
+          };
+        }>
+      ).detail;
+      if (!ev || ev.actorId === currentUserId) return;
+
+      if (ev.action === "deleted") {
+        setTasks((prev) => prev.filter((t) => t.id !== ev.taskId));
+        return;
+      }
+
+      if (ev.action === "updated" && ev.patch && !ev.parentId) {
+        const p = ev.patch;
+        setTasks((prev) =>
+          prev.map((t) =>
+            t.id === ev.taskId
+              ? {
+                  ...t,
+                  ...(p.status !== undefined ? { status: p.status } : {}),
+                  ...(p.priority !== undefined ? { priority: p.priority } : {}),
+                  ...(p.progress !== undefined ? { progress: p.progress } : {}),
+                  ...(p.title !== undefined ? { title: p.title } : {}),
+                  ...(p.updatedAt !== undefined
+                    ? { updatedAt: p.updatedAt }
+                    : {}),
+                }
+              : t
+          )
+        );
+        if (p.assigneeId !== undefined) {
+          scheduleRefresh();
+        }
+        return;
+      }
+
+      scheduleRefresh();
+    };
+
+    window.addEventListener("meridian:task-event", onTaskEvent);
+    return () => {
+      window.removeEventListener("meridian:task-event", onTaskEvent);
+      if (refreshTimer) clearTimeout(refreshTimer);
+    };
+  }, [currentUserId, router]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

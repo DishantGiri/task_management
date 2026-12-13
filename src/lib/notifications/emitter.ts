@@ -20,8 +20,26 @@ export interface NotificationSyncPayload {
   markAll?: boolean;
 }
 
+export interface TaskRealtimeEvent {
+  action: "created" | "updated" | "deleted";
+  projectId: string;
+  taskId: string;
+  parentId?: string | null;
+  actorId: string;
+  patch?: {
+    status?: string;
+    position?: number;
+    priority?: string;
+    progress?: number;
+    title?: string;
+    assigneeId?: string | null;
+    updatedAt?: string;
+  };
+}
+
 const NOTIF_LIVE_CHANNEL = "taskquay:notif:live";
 const NOTIF_SYNC_CHANNEL = "taskquay:notif:sync";
+const TASK_EVENT_CHANNEL = "taskquay:task:event";
 
 const globalForEmitter = globalThis as unknown as {
   __lakshyaNotifEmitter?: EventEmitter;
@@ -100,13 +118,16 @@ function ensureRedisSubscriber(): void {
         } else if (channel === NOTIF_SYNC_CHANNEL) {
           const p = envelope.payload as NotificationSyncPayload;
           if (p.userId) emitter.emit(`user-sync:${p.userId}`, p);
+        } else if (channel === TASK_EVENT_CHANNEL) {
+          const p = envelope.payload as TaskRealtimeEvent;
+          if (p.projectId && p.taskId) emitter.emit("task:all", p);
         }
       } catch {
         // ignore malformed pubsub message
       }
     });
     void sub
-      .subscribe(NOTIF_LIVE_CHANNEL, NOTIF_SYNC_CHANNEL)
+      .subscribe(NOTIF_LIVE_CHANNEL, NOTIF_SYNC_CHANNEL, TASK_EVENT_CHANNEL)
       .catch(() => {});
     globalForEmitter.__lakshyaNotifSub = sub;
   } catch {
@@ -158,6 +179,22 @@ export function subscribeUserNotificationSync(
   emitter.on(channel, handler);
   return () => {
     emitter.off(channel, handler);
+  };
+}
+
+export function emitTaskRealtimeEvent(event: TaskRealtimeEvent): void {
+  getEmitter().emit("task:all", event);
+  publishToRedis(TASK_EVENT_CHANNEL, event);
+}
+
+export function subscribeTaskRealtimeEvents(
+  handler: (event: TaskRealtimeEvent) => void
+): () => void {
+  ensureRedisSubscriber();
+  const emitter = getEmitter();
+  emitter.on("task:all", handler);
+  return () => {
+    emitter.off("task:all", handler);
   };
 }
 

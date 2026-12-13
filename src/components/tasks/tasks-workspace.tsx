@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Calendar,
   GanttChartSquare,
@@ -89,8 +89,10 @@ export function TasksWorkspace({
   title,
   subtitle,
 }: TasksWorkspaceProps) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [tasks, setTasks] = useState<TaskListItem[]>(initialTasks);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [view, setView] = useState<ViewMode>(() => {
     const pv = searchParams.get("view");
     if (pv === "kanban" || pv === "list" || pv === "calendar" || pv === "timeline") {
@@ -130,6 +132,142 @@ export function TasksWorkspace({
   useEffect(() => {
     setTasks(initialTasks);
   }, [initialTasks]);
+
+  // Real-time Jira/t0ggles-style delta-patch updates from SSE push (zero polling)
+  useEffect(() => {
+    const scheduleRefresh = () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(() => {
+        router.refresh();
+      }, 400);
+    };
+
+    const onTaskEvent = (event: Event) => {
+      const ev = (
+        event as CustomEvent<{
+          action: "created" | "updated" | "deleted";
+          projectId: string;
+          taskId: string;
+          parentId?: string | null;
+          actorId: string;
+          patch?: {
+            status?: TaskStatus;
+            position?: number;
+            priority?: Priority;
+            progress?: number;
+            title?: string;
+            assigneeId?: string | null;
+            updatedAt?: string;
+          };
+        }>
+      ).detail;
+      if (!ev) return;
+      if (fixedProjectId && ev.projectId !== fixedProjectId) return;
+      if (ev.actorId === currentUserId) return;
+
+      if (ev.action === "deleted") {
+        if (!ev.parentId) {
+          setTasks((prev) => prev.filter((t) => t.id !== ev.taskId));
+        } else {
+          setTasks((prev) =>
+            prev.map((t) =>
+              t.id === ev.parentId
+                ? {
+                    ...t,
+                    subtasks: t.subtasks.filter((s) => s.id !== ev.taskId),
+                    _count: {
+                      ...t._count,
+                      subtasks: Math.max(0, t._count.subtasks - 1),
+                    },
+                  }
+                : t
+            )
+          );
+        }
+        return;
+      }
+
+      if (ev.action === "updated" && ev.patch) {
+        const p = ev.patch;
+        if (!ev.parentId) {
+          let matched = false;
+          let assigneeChanged = false;
+          setTasks((prev) =>
+            prev.map((t) => {
+              if (t.id !== ev.taskId) return t;
+              matched = true;
+              if (
+                p.assigneeId !== undefined &&
+                p.assigneeId !== t.assigneeId
+              ) {
+                assigneeChanged = true;
+              }
+              return {
+                ...t,
+                ...(p.status !== undefined ? { status: p.status } : {}),
+                ...(p.position !== undefined ? { position: p.position } : {}),
+                ...(p.priority !== undefined ? { priority: p.priority } : {}),
+                ...(p.progress !== undefined ? { progress: p.progress } : {}),
+                ...(p.title !== undefined ? { title: p.title } : {}),
+                ...(p.assigneeId !== undefined
+                  ? { assigneeId: p.assigneeId }
+                  : {}),
+                ...(p.updatedAt !== undefined
+                  ? { updatedAt: p.updatedAt }
+                  : {}),
+              };
+            })
+          );
+          if (!matched || assigneeChanged) {
+            scheduleRefresh();
+          }
+        } else {
+          setTasks((prev) =>
+            prev.map((t) =>
+              t.id === ev.parentId
+                ? {
+                    ...t,
+                    subtasks: t.subtasks.map((s) =>
+                      s.id === ev.taskId
+                        ? {
+                            ...s,
+                            ...(p.status !== undefined
+                              ? { status: p.status }
+                              : {}),
+                            ...(p.priority !== undefined
+                              ? { priority: p.priority }
+                              : {}),
+                            ...(p.progress !== undefined
+                              ? { progress: p.progress }
+                              : {}),
+                            ...(p.title !== undefined
+                              ? { title: p.title }
+                              : {}),
+                            ...(p.assigneeId !== undefined
+                              ? { assigneeId: p.assigneeId }
+                              : {}),
+                          }
+                        : s
+                    ),
+                  }
+                : t
+            )
+          );
+          scheduleRefresh();
+        }
+        return;
+      }
+
+      // New task created or metadata update (comments/links/attachments)
+      scheduleRefresh();
+    };
+
+    window.addEventListener("meridian:task-event", onTaskEvent);
+    return () => {
+      window.removeEventListener("meridian:task-event", onTaskEvent);
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    };
+  }, [currentUserId, fixedProjectId, router]);
 
   useEffect(() => {
     const paramTaskId = searchParams.get("taskId");

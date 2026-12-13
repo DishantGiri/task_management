@@ -5,6 +5,7 @@ import path from "path";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { invalidateWorkspaceCache } from "@/lib/cache/redis";
+import { emitTaskRealtimeEvent } from "@/lib/notifications/emitter";
 import {
   canAccessProject,
   createActivityLog,
@@ -177,6 +178,13 @@ export async function POST(request: NextRequest) {
     });
 
     await invalidateWorkspaceCache();
+    emitTaskRealtimeEvent({
+      action: "updated",
+      projectId: task.projectId,
+      taskId: task.id,
+      parentId: task.parentId,
+      actorId: user.id,
+    });
     revalidatePath("/tasks");
     revalidatePath(`/projects/${task.projectId}`);
 
