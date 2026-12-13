@@ -6,6 +6,8 @@ export interface WorkStreakDay {
   label: string; // Mo, Tu, ...
   active: boolean;
   isToday: boolean;
+  isHoliday: boolean;
+  holidayName: string | null;
 }
 
 export interface StreakMetrics {
@@ -14,6 +16,8 @@ export interface StreakMetrics {
   completedToday: boolean;
   completedTodayCount: number;
   totalActiveDays: number;
+  isTodayHoliday: boolean;
+  todayHolidayName: string | null;
   last7Days: WorkStreakDay[];
 }
 
@@ -42,6 +46,7 @@ const STREAK_ACTIVITY_ACTIONS = [
   "COMMENT_ADDED",
   "COMMENT_REPLIED",
   "ATTACHMENT_UPLOADED",
+  "LINK_ADDED",
 ];
 
 function toLocalDateKey(date: Date): string {
@@ -51,27 +56,50 @@ function toLocalDateKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-function buildDayMeta(now: Date) {
+function buildDayMeta(now: Date, manualHolidays: Map<string, string>) {
   const dayFormatter = new Intl.DateTimeFormat("en-US", { weekday: "short" });
-  const last7Meta: Array<{ date: string; label: string; isToday: boolean }> = [];
+  const holidayMap = new Map<string, string>();
+  const all366Keys: string[] = [];
+
+  for (let offset = 0; offset <= 365; offset += 1) {
+    const d = subDays(now, offset);
+    const key = toLocalDateKey(d);
+    all366Keys.push(key);
+    if (manualHolidays.has(key)) {
+      holidayMap.set(key, manualHolidays.get(key)!);
+    } else if (d.getDay() === 6) {
+      holidayMap.set(key, "Saturday Holiday");
+    }
+  }
+
+  const last7Meta: Array<{
+    date: string;
+    label: string;
+    isToday: boolean;
+    isHoliday: boolean;
+    holidayName: string | null;
+  }> = [];
   for (let offset = 6; offset >= 0; offset -= 1) {
     const d = subDays(now, offset);
+    const key = toLocalDateKey(d);
+    const holidayName = holidayMap.get(key) ?? null;
     last7Meta.push({
-      date: toLocalDateKey(d),
+      date: key,
       label: dayFormatter.format(d).slice(0, 2),
       isToday: offset === 0,
+      isHoliday: holidayName !== null,
+      holidayName,
     });
   }
 
-  const all366Keys: string[] = [];
-  for (let offset = 0; offset <= 365; offset += 1) {
-    all366Keys.push(toLocalDateKey(subDays(now, offset)));
-  }
-
+  const todayKey = all366Keys[0]!;
   return {
-    todayKey: all366Keys[0]!,
+    todayKey,
     all366Keys,
     last7Meta,
+    holidayMap,
+    isTodayHoliday: holidayMap.has(todayKey),
+    todayHolidayName: holidayMap.get(todayKey) ?? null,
   };
 }
 
@@ -84,6 +112,7 @@ function computeStreakMetrics(
 
   // Start from today if active today, otherwise from yesterday so an active streak
   // isn't zeroed out before the user's first activity of the day.
+  // Saturdays and manual office holidays bridge without breaking or inflating the streak.
   let currentStreak = 0;
   let cursorOffset = completedToday ? 0 : 1;
 
@@ -92,12 +121,14 @@ function computeStreakMetrics(
     if (dayCounts.has(key)) {
       currentStreak += 1;
       cursorOffset += 1;
+    } else if (meta.holidayMap.has(key)) {
+      cursorOffset += 1;
     } else {
       break;
     }
   }
 
-  // Compute longest streak over the past 365 days
+  // Compute longest streak over the past 365 days (preserving across holidays)
   let longestStreak = 0;
   let running = 0;
   for (let offset = 365; offset >= 0; offset -= 1) {
@@ -105,6 +136,8 @@ function computeStreakMetrics(
     if (dayCounts.has(key)) {
       running += 1;
       if (running > longestStreak) longestStreak = running;
+    } else if (meta.holidayMap.has(key)) {
+      continue;
     } else {
       running = 0;
     }
@@ -115,6 +148,8 @@ function computeStreakMetrics(
     label: d.label,
     active: dayCounts.has(d.date),
     isToday: d.isToday,
+    isHoliday: d.isHoliday,
+    holidayName: d.holidayName,
   }));
 
   return {
@@ -123,6 +158,8 @@ function computeStreakMetrics(
     completedToday,
     completedTodayCount,
     totalActiveDays: dayCounts.size,
+    isTodayHoliday: meta.isTodayHoliday,
+    todayHolidayName: meta.todayHolidayName,
     last7Days,
   };
 }
@@ -136,9 +173,8 @@ export async function getUserWorkStreak(
 ): Promise<UserWorkStreak> {
   const now = new Date();
   const lookbackStart = subDays(now, 365);
-  const meta = buildDayMeta(now);
 
-  const [completedTasks, completedPersonalTasks, completedLogs] =
+  const [completedTasks, completedPersonalTasks, completedLogs, officeHolidays] =
     await Promise.all([
       prisma.task.findMany({
         where: {
@@ -173,7 +209,19 @@ export async function getUserWorkStreak(
           projectId: true,
         },
       }),
+      prisma.officeHoliday.findMany({
+        where: {
+          date: {
+            gte: toLocalDateKey(lookbackStart),
+            lte: toLocalDateKey(now),
+          },
+        },
+        select: { date: true, name: true },
+      }),
     ]);
+
+  const manualHolidays = new Map(officeHolidays.map((h) => [h.date, h.name]));
+  const meta = buildDayMeta(now, manualHolidays);
 
   const overallDayCounts = new Map<string, number>();
   const projectDayCounts = new Map<string, Map<string, number>>();
@@ -259,11 +307,10 @@ export async function getEmployeesStreaksForReports(params: {
 
   const now = new Date();
   const lookbackStart = subDays(now, 365);
-  const meta = buildDayMeta(now);
   const userIdSet = new Set(userIds);
   const projectFilter = projectIds !== null ? { in: projectIds } : undefined;
 
-  const [completedTasks, completedPersonalTasks, activityLogs] =
+  const [completedTasks, completedPersonalTasks, activityLogs, officeHolidays] =
     await Promise.all([
       prisma.task.findMany({
         where: {
@@ -306,7 +353,19 @@ export async function getEmployeesStreaksForReports(params: {
           createdAt: true,
         },
       }),
+      prisma.officeHoliday.findMany({
+        where: {
+          date: {
+            gte: toLocalDateKey(lookbackStart),
+            lte: toLocalDateKey(now),
+          },
+        },
+        select: { date: true, name: true },
+      }),
     ]);
+
+  const manualHolidays = new Map(officeHolidays.map((h) => [h.date, h.name]));
+  const meta = buildDayMeta(now, manualHolidays);
 
   const overallByUser = new Map<string, Map<string, number>>();
   const projectByUser = new Map<string, Map<string, Map<string, number>>>();

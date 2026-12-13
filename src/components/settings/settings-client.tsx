@@ -9,6 +9,7 @@ import {
   BellOff,
   BellRing,
   Building2,
+  Calendar,
   Check,
   KeyRound,
   LayeredShieldCheck,
@@ -37,9 +38,10 @@ import {
   Moon,
   Palette,
   Sun,
+  Volume2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { formatFileSize } from "@/lib/utils";
+import { formatFileSize, getServerTodayStr } from "@/lib/utils";
 import { useTheme, type ThemeMode, type UiTheme } from "@/components/shared/theme-provider";
 import type { SessionUser } from "@/lib/permissions";
 import {
@@ -49,8 +51,13 @@ import {
   registerWebPushSubscription,
   requestDesktopNotificationPermission,
   setDesktopNotifyEnabled,
-  unregisterWebPushSubscription,
+  unlockBrowserSound,
 } from "@/lib/notifications/desktop-notify";
+import {
+  createOfficeHolidayAction,
+  deleteOfficeHolidayAction,
+} from "@/actions/holidays";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   changePasswordAction,
   createDepartmentAction,
@@ -73,10 +80,12 @@ export function SettingsClient({
   user,
   departments,
   tags,
+  holidays = [],
 }: {
   user: SessionUser;
   departments: { id: string; name: string; description: string | null; _count: { users: number } }[];
   tags: { id: string; name: string; color: string; _count: { tasks: number } }[];
+  holidays?: { id: string; date: string; name: string }[];
 }) {
   const router = useRouter();
   const { theme, setTheme, uiTheme, setUiTheme } = useTheme();
@@ -128,6 +137,15 @@ export function SettingsClient({
   const [tagName, setTagName] = useState("");
   const [tagColor, setTagColor] = useState("#B55E27");
   const [savingTag, setSavingTag] = useState(false);
+
+  // Office Holidays state
+  const [holidayList, setHolidayList] = useState(holidays);
+  const [holidayDate, setHolidayDate] = useState("");
+  const [holidayName, setHolidayName] = useState("");
+  const [savingHoliday, setSavingHoliday] = useState(false);
+  const [deletingHolidayId, setDeletingHolidayId] = useState<string | null>(
+    null
+  );
 
   // Notification preferences
   const [desktopPerm, setDesktopPerm] =
@@ -229,12 +247,19 @@ export function SettingsClient({
   }, []);
 
   const handleToggleNotifications = async (checked: boolean) => {
-    if (checked && desktopPerm === "default") {
+    if (!checked) {
+      setNotificationsEnabled(true);
+      setDesktopNotifyEnabled(true);
+      toast.info(
+        "Popup notifications and browser sound are required and cannot be turned off."
+      );
+      return;
+    }
+
+    if (desktopPerm === "default") {
       const perm = await requestDesktopNotificationPermission();
       setDesktopPerm(perm);
       if (perm === "denied") {
-        setNotificationsEnabled(false);
-        setDesktopNotifyEnabled(false);
         toast.error(
           "Browser blocked notifications. Enable them in your browser site settings."
         );
@@ -242,17 +267,12 @@ export function SettingsClient({
       }
     }
 
-    setNotificationsEnabled(checked);
-    setDesktopNotifyEnabled(checked);
+    setNotificationsEnabled(true);
+    setDesktopNotifyEnabled(true);
+    await unlockBrowserSound(true);
     window.dispatchEvent(new CustomEvent("meridian:notifications-pref-changed"));
-
-    if (checked) {
-      await registerWebPushSubscription();
-      toast.success("Notifications unmuted");
-    } else {
-      await unregisterWebPushSubscription();
-      toast.success("Notifications muted");
-    }
+    await registerWebPushSubscription();
+    toast.success("Popup notifications & browser sound active");
   };
 
   const [savedProfile, setSavedProfile] = useState({
@@ -388,6 +408,43 @@ export function SettingsClient({
     router.refresh();
   };
 
+  const handleAddHoliday = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!holidayDate || !holidayName.trim() || savingHoliday) return;
+    setSavingHoliday(true);
+    const res = await createOfficeHolidayAction({
+      date: holidayDate,
+      name: holidayName.trim(),
+    });
+    setSavingHoliday(false);
+    if (res.error || !res.holiday) {
+      toast.error(res.error || "Could not add holiday");
+      return;
+    }
+    const created = res.holiday;
+    setHolidayList((prev) =>
+      [...prev, created].sort((a, b) => b.date.localeCompare(a.date))
+    );
+    setHolidayDate("");
+    setHolidayName("");
+    toast.success(`Added holiday: ${created.name}`);
+    router.refresh();
+  };
+
+  const handleDeleteHoliday = async (id: string) => {
+    if (deletingHolidayId) return;
+    setDeletingHolidayId(id);
+    const res = await deleteOfficeHolidayAction(id);
+    setDeletingHolidayId(null);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    setHolidayList((prev) => prev.filter((h) => h.id !== id));
+    toast.success("Holiday removed");
+    router.refresh();
+  };
+
   const isAdmin = user.role === "ADMIN";
   const canManageTags = user.role === "ADMIN" || user.role === "MANAGER";
 
@@ -439,6 +496,12 @@ export function SettingsClient({
             <TabsTrigger value="tags" className="gap-1.5">
               <Tag className="h-3.5 w-3.5" />
               Task Tags
+            </TabsTrigger>
+          )}
+          {isAdmin && (
+            <TabsTrigger value="holidays" className="gap-1.5">
+              <Calendar className="h-3.5 w-3.5" />
+              Holidays
             </TabsTrigger>
           )}
           {isAdmin && (
@@ -768,19 +831,20 @@ export function SettingsClient({
             <CardHeader>
               <CardTitle>Notification Preferences</CardTitle>
               <CardDescription>
-                Control desktop popout alerts and notification sounds for this
-                browser.
+                Desktop popout alerts and browser notification sounds are
+                always active on Taskquay so urgent tasks and Buzzes are never
+                missed.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {desktopPerm === "unsupported" ? (
                 <div className="dm-well rounded-[20px] border border-[#EAECF0] bg-[#F7F8FA] p-4 text-xs text-[#737987]">
                   Your browser does not support desktop push notifications.
-                  In-app notifications in your Inbox will still work normally.
+                  In-app notifications and sounds will still work normally.
                 </div>
               ) : (
-                <div className="dm-well flex items-center justify-between gap-4 rounded-[20px] border border-[#EAECF0] bg-[#FAFBFC] p-4">
-                  <div className="flex items-start gap-3.5">
+                <div className="dm-well flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-[#EAECF0] bg-[#FAFBFC] p-4">
+                  <div className="flex items-start gap-3.5 min-w-0 flex-1">
                     <span
                       className={
                         notificationsEnabled && desktopPerm !== "denied"
@@ -794,26 +858,50 @@ export function SettingsClient({
                         <BellOff className="h-4 w-4" />
                       )}
                     </span>
-                    <div>
-                      <p className="text-sm font-semibold text-[#20232B]">
-                        Desktop Popouts &amp; Sound
-                      </p>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-sm font-semibold text-[#20232B]">
+                          Desktop Popouts &amp; Browser Sound
+                        </p>
+                        <span className="rounded-full bg-[#FBF2EC] px-2 py-0.5 text-[10px] font-semibold text-[#B55E27] dark:bg-[#E29763]/15 dark:text-[#F0B489]">
+                          Required
+                        </span>
+                      </div>
                       <p className="text-xs text-[#737987] mt-0.5">
                         {desktopPerm === "denied"
-                          ? "Notifications are blocked in your browser site settings. Allow notifications for this site to unmute."
-                          : notificationsEnabled
-                          ? "Active — you will receive popout alerts and sound even when the browser is minimized."
-                          : "Muted — desktop popouts and notification sounds are paused on this device."}
+                          ? "Notifications are blocked in your browser site settings. Allow Notifications and Sound for this site."
+                          : "Locked On — popout alerts and browser notification sounds are always enabled and cannot be turned off."}
                       </p>
                     </div>
                   </div>
 
-                  <Switch
-                    checked={notificationsEnabled && desktopPerm !== "denied"}
-                    disabled={desktopPerm === "denied"}
-                    onCheckedChange={handleToggleNotifications}
-                    aria-label="Toggle notifications"
-                  />
+                  <div className="flex items-center gap-2.5 shrink-0">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-8 gap-1.5 text-xs"
+                      onClick={async () => {
+                        const state = await unlockBrowserSound(true);
+                        if (state === "running") {
+                          toast.success("Browser alert sound is active");
+                        } else {
+                          toast.error(
+                            "Sound is blocked by your browser site settings. Allow Sound for this site."
+                          );
+                        }
+                      }}
+                    >
+                      <Volume2 className="h-3.5 w-3.5" />
+                      Test Sound
+                    </Button>
+                    <Switch
+                      checked={notificationsEnabled && desktopPerm !== "denied"}
+                      disabled={desktopPerm === "granted" || desktopPerm === "denied"}
+                      onCheckedChange={handleToggleNotifications}
+                      aria-label="Desktop popouts and browser sound (required)"
+                    />
+                  </div>
                 </div>
               )}
             </CardContent>
@@ -1257,6 +1345,143 @@ export function SettingsClient({
                     </div>
                   ))}
                 </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
+        {isAdmin && (
+          <TabsContent value="holidays" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Calendar className="h-4 w-4 text-[#B55E27] dark:text-[#E29763]" />
+                  Office Holidays &amp; Streak Protection
+                </CardTitle>
+                <CardDescription>
+                  Saturdays are automatically treated as office holidays. Add
+                  manual holidays (festivals, company off-days, closures) so
+                  employees never lose their overall or project streaks.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="dm-well rounded-2xl border border-sky-200/80 bg-sky-50/70 px-4 py-3 text-xs text-sky-900 dark:border-sky-500/25 dark:bg-sky-950/30 dark:text-sky-200">
+                  <strong>Automatic Weekly Holiday:</strong> Every{" "}
+                  <strong>Saturday</strong> and all manual holiday dates below
+                  preserve active streaks automatically (they pause streak
+                  expiry without breaking continuity).
+                </div>
+
+                <form
+                  onSubmit={handleAddHoliday}
+                  className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
+                >
+                  <div className="sm:col-span-4">
+                    <DatePicker
+                      value={holidayDate}
+                      onChange={setHolidayDate}
+                      placeholder="Select holiday date"
+                    />
+                  </div>
+                  <div className="sm:col-span-6">
+                    <Input
+                      value={holidayName}
+                      maxLength={120}
+                      onChange={(e) => setHolidayName(e.target.value)}
+                      placeholder="Holiday name (e.g., Dashain Break, New Year)"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Button
+                      type="submit"
+                      className="w-full"
+                      disabled={
+                        savingHoliday || !holidayDate || !holidayName.trim()
+                      }
+                    >
+                      {savingHoliday ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Plus className="h-3.5 w-3.5" />
+                      )}
+                      Add Holiday
+                    </Button>
+                  </div>
+                </form>
+
+                {holidayList.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-[#E2E6EE] dark:border-white/[0.1] py-6 text-center text-xs text-[#737987]">
+                    No manual office holidays added yet. Saturdays are already
+                    protected automatically.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[#EAECF0] rounded-2xl border border-[#EAECF0] dark:divide-white/[0.06] dark:border-white/[0.08]">
+                    {holidayList.map((h) => {
+                      const todayIso = getServerTodayStr();
+                      const [y, m, d] = h.date.split("-").map(Number);
+                      const formatted =
+                        y && m && d
+                          ? new Intl.DateTimeFormat("en-US", {
+                              weekday: "short",
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            }).format(new Date(y, m - 1, d))
+                          : h.date;
+                      const isToday = h.date === todayIso;
+                      const isUpcoming = h.date > todayIso;
+                      return (
+                        <div
+                          key={h.id}
+                          className="flex items-center justify-between gap-3 px-4 py-3"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-[13px] font-medium text-[#20232B] dark:text-[#F4F6FA]">
+                                {h.name}
+                              </p>
+                              <span
+                                className={
+                                  isToday
+                                    ? "rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-300"
+                                    : isUpcoming
+                                    ? "rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"
+                                    : "rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[10px] font-medium text-[#737987] dark:bg-white/[0.06] dark:text-[#9CA3AF]"
+                                }
+                              >
+                                {isToday
+                                  ? "Today"
+                                  : isUpcoming
+                                  ? "Upcoming"
+                                  : "Past"}
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#737987] mt-0.5">
+                              {formatted} ·{" "}
+                              <span className="font-mono text-[11px]">
+                                {h.date}
+                              </span>
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            disabled={deletingHolidayId === h.id}
+                            className="h-7 w-7 text-[#737987] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 shrink-0"
+                            onClick={() => handleDeleteHoliday(h.id)}
+                            title="Remove holiday"
+                          >
+                            {deletingHolidayId === h.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-3.5 w-3.5" />
+                            )}
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

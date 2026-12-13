@@ -3,6 +3,7 @@
 const DESKTOP_NOTIFY_PREF_KEY = "lakshya-desktop-notify";
 
 export type DesktopPermissionState = NotificationPermission | "unsupported";
+export type BrowserSoundState = "running" | "suspended" | "unsupported";
 
 export function getDesktopNotificationPermission(): DesktopPermissionState {
   if (typeof window === "undefined" || !("Notification" in window)) {
@@ -11,21 +12,27 @@ export function getDesktopNotificationPermission(): DesktopPermissionState {
   return window.Notification.permission;
 }
 
+/** Notifications & alert sounds are mandatory and cannot be muted in-app. */
 export function isDesktopNotifyEnabled(): boolean {
   if (typeof window === "undefined") return true;
   try {
-    return localStorage.getItem(DESKTOP_NOTIFY_PREF_KEY) !== "off";
+    if (localStorage.getItem(DESKTOP_NOTIFY_PREF_KEY) === "off") {
+      localStorage.setItem(DESKTOP_NOTIFY_PREF_KEY, "on");
+    }
   } catch {
-    return true;
+    // ignore storage errors
   }
+  return true;
 }
 
-export function setDesktopNotifyEnabled(enabled: boolean): void {
+export function setDesktopNotifyEnabled(_enabled: boolean): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(DESKTOP_NOTIFY_PREF_KEY, enabled ? "on" : "off");
+    localStorage.setItem(DESKTOP_NOTIFY_PREF_KEY, "on");
     window.dispatchEvent(
-      new CustomEvent("lakshya:desktop-notify-changed", { detail: { enabled } })
+      new CustomEvent("lakshya:desktop-notify-changed", {
+        detail: { enabled: true },
+      })
     );
   } catch {
     // ignore storage errors
@@ -48,19 +55,38 @@ export async function requestDesktopNotificationPermission(): Promise<DesktopPer
 }
 
 let cachedNotificationAudio: HTMLAudioElement | null = null;
+const NOTIF_SOUND_URL = "/notification.mp3";
+let notifBuffer: AudioBuffer | null = null;
+let notifBytes: Promise<ArrayBuffer | null> | null = null;
 
-/**
- * Plays /notification.mp3 when a new notification arrives.
- * Silently no-ops if browser autoplay policy blocks audio before user interaction.
- */
-export function playNotificationChime(): void {
-  if (typeof window === "undefined" || !isDesktopNotifyEnabled()) return;
+function fetchNotifBytes(): Promise<ArrayBuffer | null> {
+  if (!notifBytes) {
+    notifBytes = fetch(NOTIF_SOUND_URL, { cache: "force-cache" })
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .catch(() => null);
+  }
+  return notifBytes;
+}
+
+async function ensureNotifBuffer(ctx: AudioContext): Promise<AudioBuffer | null> {
+  if (notifBuffer) return notifBuffer;
+  const bytes = await fetchNotifBytes();
+  if (!bytes) return null;
+  try {
+    notifBuffer = await ctx.decodeAudioData(bytes.slice(0));
+  } catch {
+    notifBuffer = null;
+  }
+  return notifBuffer;
+}
+
+function playFallbackNotificationAudio(volume = 0.75): void {
   try {
     if (!cachedNotificationAudio) {
-      cachedNotificationAudio = new Audio("/notification.mp3");
+      cachedNotificationAudio = new Audio(NOTIF_SOUND_URL);
       cachedNotificationAudio.preload = "auto";
-      cachedNotificationAudio.volume = 0.75;
     }
+    cachedNotificationAudio.volume = volume;
     cachedNotificationAudio.currentTime = 0;
     void cachedNotificationAudio.play().catch(() => {
       // ignore browser autoplay restriction before first user gesture
@@ -68,6 +94,33 @@ export function playNotificationChime(): void {
   } catch {
     // ignore audio errors
   }
+}
+
+/**
+ * Plays /notification.mp3 when a new notification arrives (always active).
+ */
+export function playNotificationChime(volume = 0.75): void {
+  if (typeof window === "undefined") return;
+  if (pokeCtx && pokeCtx.state === "running") {
+    void ensureNotifBuffer(pokeCtx).then((buffer) => {
+      if (!buffer || !pokeCtx || pokeCtx.state !== "running") {
+        playFallbackNotificationAudio(volume);
+        return;
+      }
+      try {
+        const src = pokeCtx.createBufferSource();
+        const gain = pokeCtx.createGain();
+        gain.gain.value = volume;
+        src.buffer = buffer;
+        src.connect(gain).connect(pokeCtx.destination);
+        src.start(0);
+      } catch {
+        playFallbackNotificationAudio(volume);
+      }
+    });
+    return;
+  }
+  playFallbackNotificationAudio(volume);
 }
 
 /**
@@ -251,7 +304,19 @@ function unlockPokeAudio() {
   const Ctor = getAudioContextCtor();
   if (!Ctor) return;
   if (!pokeCtx) pokeCtx = new Ctor();
-  if (pokeCtx.state === "suspended") void pokeCtx.resume().catch(() => {});
+  const notifyIfRunning = () => {
+    if (pokeCtx?.state === "running") {
+      window.dispatchEvent(new CustomEvent("meridian:sound-state-changed"));
+    }
+  };
+  if (pokeCtx.state === "suspended") {
+    void pokeCtx
+      .resume()
+      .then(notifyIfRunning)
+      .catch(() => {});
+  } else {
+    notifyIfRunning();
+  }
   // Play one silent frame: required by Safari to fully unlock output.
   try {
     const silent = pokeCtx.createBuffer(1, 1, 22050);
@@ -263,6 +328,68 @@ function unlockPokeAudio() {
     // ignore
   }
   void ensurePokeBuffer(pokeCtx);
+  void ensureNotifBuffer(pokeCtx);
+}
+
+export function getBrowserSoundState(): BrowserSoundState {
+  const Ctor = getAudioContextCtor();
+  if (!Ctor) return "unsupported";
+  if (pokeCtx && pokeCtx.state === "running") return "running";
+  return "suspended";
+}
+
+export async function probeBrowserSound(): Promise<BrowserSoundState> {
+  const Ctor = getAudioContextCtor();
+  if (!Ctor) return "unsupported";
+  try {
+    if (!pokeCtx) pokeCtx = new Ctor();
+    if (pokeCtx.state !== "running") {
+      await pokeCtx.resume().catch(() => {});
+    }
+    if (pokeCtx.state === "running") {
+      void ensurePokeBuffer(pokeCtx);
+      void ensureNotifBuffer(pokeCtx);
+      return "running";
+    }
+  } catch {
+    // ignore
+  }
+  return "suspended";
+}
+
+export async function unlockBrowserSound(
+  playConfirmation = false
+): Promise<BrowserSoundState> {
+  const Ctor = getAudioContextCtor();
+  if (!Ctor) return "unsupported";
+  try {
+    if (!pokeCtx) pokeCtx = new Ctor();
+    if (pokeCtx.state !== "running") {
+      await pokeCtx.resume().catch(() => {});
+    }
+    try {
+      const silent = pokeCtx.createBuffer(1, 1, 22050);
+      const src = pokeCtx.createBufferSource();
+      src.buffer = silent;
+      src.connect(pokeCtx.destination);
+      src.start(0);
+    } catch {
+      // ignore
+    }
+    if (pokeCtx.state === "running") {
+      void ensurePokeBuffer(pokeCtx);
+      await ensureNotifBuffer(pokeCtx);
+      if (playConfirmation) {
+        playNotificationChime(0.6);
+      }
+      window.dispatchEvent(new CustomEvent("meridian:sound-state-changed"));
+      return "running";
+    }
+  } catch {
+    // ignore
+  }
+  window.dispatchEvent(new CustomEvent("meridian:sound-state-changed"));
+  return "suspended";
 }
 
 /**
@@ -385,16 +512,9 @@ export function stopPokeSound(): void {
   }
 }
 
-/** Meeting reminder chime: always plays (not tied to the desktop-notification toggle). */
+/** Meeting reminder chime: always plays. */
 export function playReminderSound(): void {
-  if (typeof window === "undefined") return;
-  try {
-    const a = new Audio("/notification.mp3");
-    a.volume = 0.9;
-    void a.play().catch(() => {});
-  } catch {
-    // ignore
-  }
+  playNotificationChime(0.9);
 }
 
 /** Meeting reminders get a richer toast from the chat provider instead. */

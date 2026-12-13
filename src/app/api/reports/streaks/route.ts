@@ -136,6 +136,8 @@ export async function GET(request: NextRequest) {
       completedToday: false,
       completedTodayCount: 0,
       totalActiveDays: 0,
+      isTodayHoliday: streaks[0]?.overall.isTodayHoliday ?? false,
+      todayHolidayName: streaks[0]?.overall.todayHolidayName ?? null,
       last7Days: emptyLast7,
     };
 
@@ -248,6 +250,8 @@ export async function GET(request: NextRequest) {
     completedToday: false,
     completedTodayCount: 0,
     totalActiveDays: 0,
+    isTodayHoliday: streaks[0]?.overall.isTodayHoliday ?? false,
+    todayHolidayName: streaks[0]?.overall.todayHolidayName ?? null,
     last7Days: emptyLast7,
   };
 
@@ -300,7 +304,11 @@ export async function GET(request: NextRequest) {
     .filter((row) => {
       if (statusFilter === "ACTIVE") return row.metrics.currentStreak > 0;
       if (statusFilter === "AT_RISK") {
-        return row.metrics.currentStreak > 0 && !row.metrics.completedToday;
+        return (
+          row.metrics.currentStreak > 0 &&
+          !row.metrics.completedToday &&
+          !row.metrics.isTodayHoliday
+        );
       }
       return row.metrics.currentStreak === 0;
     })

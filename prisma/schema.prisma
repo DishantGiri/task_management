@@ -152,6 +152,7 @@ model User {
   sharedNotes            PersonalNoteShare[]
   stickyNotes            StickyNote[]
   createdMilestones      Milestone[]         @relation("MilestoneCreator")
+  createdHolidays        OfficeHoliday[]     @relation("HolidayCreator")
   projectPosts           ProjectPost[]
   chatMemberships        ChatMember[]
   chatMessages           ChatMessage[]
@@ -813,4 +814,16 @@ model ChatMeetingRsvp {
   user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([meetingId, userId])
+}
+
+model OfficeHoliday {
+  id          String   @id @default(cuid())
+  date        String   @unique @db.VarChar(10)
+  name        String   @db.VarChar(120)
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  createdBy User? @relation("HolidayCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([date])
 }

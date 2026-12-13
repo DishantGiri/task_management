@@ -2323,6 +2323,11 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
                           <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
                             Active today
                           </span>
+                        ) : row.metrics.isTodayHoliday &&
+                          row.metrics.currentStreak > 0 ? (
+                          <span className="inline-flex items-center rounded-full bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:text-sky-400">
+                            Holiday · Safe
+                          </span>
                         ) : row.metrics.currentStreak > 0 ? (
                           <span className="inline-flex items-center rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
                             Log today
@@ -2344,12 +2349,20 @@ export function ReportsClient({ dataset }: { dataset: ReportsDataset }) {
                             <div
                               key={day.date}
                               title={`${day.date} (${day.label}): ${
-                                day.active ? "Active" : "No activity"
+                                day.active
+                                  ? day.isHoliday
+                                    ? `Active on ${day.holidayName || "Holiday"}`
+                                    : "Active"
+                                  : day.isHoliday
+                                  ? `${day.holidayName || "Holiday"} (streak protected)`
+                                  : "No activity"
                               }`}
                               className={cn(
                                 "w-2 rounded-full transition-all",
                                 day.active
                                   ? "h-5 bg-gradient-to-t from-[#B55E27] to-[#E29763]"
+                                  : day.isHoliday
+                                  ? "h-3 border border-dashed border-sky-400/60 bg-sky-500/20"
                                   : day.isToday
                                   ? "h-2.5 bg-[#B55E27]/25 dark:bg-[#E29763]/25"
                                   : "h-1.5 bg-[#E2E8F0] dark:bg-white/[0.10]"

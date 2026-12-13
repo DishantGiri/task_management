@@ -27,16 +27,22 @@ export function WorkStreakCard({
     longestStreak,
     completedToday,
     completedTodayCount,
+    isTodayHoliday,
+    todayHolidayName,
     last7Days,
   } = activeMetrics;
 
   const activeDaysCount = last7Days.filter((d) => d.active).length;
+  const holidaysInLast7 = last7Days.filter((d) => d.isHoliday).length;
+  const workdaysInLast7 = Math.max(1, 7 - holidaysInLast7);
 
   const scopeLabel = activeProject ? activeProject.projectName : null;
 
   const encouragement =
     currentStreak === 0
-      ? scopeLabel
+      ? isTodayHoliday
+        ? `Enjoy ${todayHolidayName || "the holiday"} — streaks pause on office holidays.`
+        : scopeLabel
         ? `Log work in ${scopeLabel} today to start its streak.`
         : "Complete a task today to ignite your streak."
       : completedToday
@@ -51,6 +57,8 @@ export function WorkStreakCard({
         : scopeLabel
         ? `Momentum locked in on ${scopeLabel} today.`
         : "Momentum locked in — completed work logged today."
+      : isTodayHoliday
+      ? `${todayHolidayName || "Holiday"} — your ${currentStreak}-day streak is protected today.`
       : `Keep your ${currentStreak}-day${
           scopeLabel ? ` ${activeProject?.projectCode}` : ""
         } streak alive before day end.`;
@@ -104,6 +112,8 @@ export function WorkStreakCard({
               "text-[11.5px] font-semibold",
               completedToday
                 ? "text-emerald-600 dark:text-emerald-400"
+                : isTodayHoliday
+                ? "text-sky-600 dark:text-sky-400"
                 : currentStreak > 0
                 ? "text-[#B55E27] dark:text-[#E8A677]"
                 : "text-[#737987] dark:text-[#8E95A4]"
@@ -111,6 +121,8 @@ export function WorkStreakCard({
           >
             {completedToday
               ? "Active today"
+              : isTodayHoliday
+              ? "Holiday · Safe"
               : currentStreak > 0
               ? "Log today"
               : "Start today"}
@@ -179,7 +191,9 @@ export function WorkStreakCard({
               : "7-day consistency"}
           </span>
           <span className="font-semibold tabular-nums text-[#20232B] dark:text-[#E5E8F0]">
-            {activeDaysCount} of 7 days
+            {holidaysInLast7 > 0 && activeDaysCount <= workdaysInLast7
+              ? `${activeDaysCount} of ${workdaysInLast7} workdays`
+              : `${activeDaysCount} of 7 days`}
           </span>
         </div>
 
@@ -188,7 +202,13 @@ export function WorkStreakCard({
             <div
               key={day.date}
               title={`${day.date}${
-                day.active ? " — Completed activity" : " — No completed activity"
+                day.active
+                  ? day.isHoliday
+                    ? ` — Active on ${day.holidayName || "Holiday"}`
+                    : " — Completed activity"
+                  : day.isHoliday
+                  ? ` — ${day.holidayName || "Holiday"} (streak protected)`
+                  : " — No completed activity"
               }`}
               className="flex flex-col items-center gap-2.5"
             >
@@ -198,6 +218,8 @@ export function WorkStreakCard({
                     "w-full max-w-[28px] rounded-full transition-all duration-300",
                     day.active
                       ? "h-full bg-gradient-to-t from-[#B55E27] to-[#E29763] shadow-[0_8px_20px_-6px_rgba(226,151,99,0.55)]"
+                      : day.isHoliday
+                      ? "h-10 border border-dashed border-sky-400/50 bg-sky-500/15 dark:border-sky-400/40 dark:bg-sky-400/15"
                       : day.isToday
                       ? "h-8 bg-[#B55E27]/25 dark:bg-[#E29763]/25"
                       : "h-3 bg-[#E2E8F0] dark:bg-white/[0.08]"
@@ -209,6 +231,8 @@ export function WorkStreakCard({
                   "text-[11px] font-medium",
                   day.isToday
                     ? "text-[#B55E27] dark:text-[#E8A677] font-semibold"
+                    : day.isHoliday
+                    ? "text-sky-600 dark:text-sky-400"
                     : "text-[#737987] dark:text-[#7B8394]"
                 )}
               >
