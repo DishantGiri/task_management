@@ -2,354 +2,387 @@
 
 import { forwardRef } from "react";
 import type { ComponentType } from "react";
-import type { KubaiIconProps } from "kubai-icons-react";
+import type { LucideProps } from "lucide-react";
 import {
-  Activity as KActivity,
-  ArrowDown as KArrowDown,
-  ArrowLeft as KArrowLeft,
-  ArrowRight as KArrowRight,
-  ArrowUp as KArrowUp,
-  AtSign as KAtSign,
-  Ban as KBan,
-  Bell as KBell,
-  BellOff as KBellOff,
-  BellRing as KBellRing,
-  Bold as KBold,
-  Bookmark as KBookmark,
-  BookmarkCheck as KBookmarkCheck,
-  Briefcase as KBriefcase,
-  Building as KBuilding,
-  Calendar as KCalendar,
-  CalendarClock as KCalendarClock,
-  CalendarDays as KCalendarDays,
-  ChartArea as KChartArea,
-  ChartBar as KChartBar,
-  ChartColumnIncreasing as KChartColumnIncreasing,
-  ChartGantt as KChartGantt,
-  Check as KCheck,
-  Checkbox as KCheckbox,
-  CheckCheck as KCheckCheck,
-  ChevronDown as KChevronDown,
-  ChevronLeft as KChevronLeft,
-  ChevronRight as KChevronRight,
-  Circle as KCircle,
-  CircleAlert as KCircleAlert,
-  CircleCheck as KCircleCheck,
-  Clock as KClock,
-  Code as KCode,
-  Columns as KColumns,
-  CornerDownRight as KCornerDownRight,
-  Download as KDownload,
-  ExternalLink as KExternalLink,
-  Eye as KEye,
-  FileText as KFileText,
-  Filter as KFilter,
-  Flag as KFlag,
-  Flame as KFlame,
-  FolderKanban as KFolderKanban,
-  GitBranch as KGitBranch,
-  Grid as KGrid,
-  GripVertical as KGripVertical,
-  Hash as KHash,
-  Heading1 as KHeading1,
-  Heading2 as KHeading2,
-  Heading3 as KHeading3,
-  Highlighter as KHighlighter,
-  Image as KImage,
-  Inbox as KInbox,
-  Italic as KItalic,
-  Kanban as KKanban,
-  KeyRound as KKeyRound,
-  Layers as KLayers,
-  LayoutDashboard as KLayoutDashboard,
-  LayoutGrid as KLayoutGrid,
-  Lightbulb as KLightbulb,
-  Link as KLink,
-  Link2 as KLink2,
-  List as KList,
-  ListChecks as KListChecks,
-  ListOrdered as KListOrdered,
-  ListTodo as KListTodo,
-  LoaderCircle as KLoaderCircle,
-  Lock as KLock,
-  LogOut as KLogOut,
-  Megaphone as KMegaphone,
-  Menu as KMenu,
-  MessageSquare as KMessageSquare,
-  Minus as KMinus,
-  Monitor as KMonitor,
-  Moon as KMoon,
-  MoreHorizontal as KMoreHorizontal,
-  NotebookPen as KNotebookPen,
-  Paperclip as KPaperclip,
-  Pencil as KPencil,
-  Pin as KPin,
-  Plus as KPlus,
-  Power as KPower,
-  Quote as KQuote,
-  Redo as KRedo,
-  RotateCcw as KRotateCcw,
-  RotateCw as KRotateCw,
-  Search as KSearch,
-  Send as KSend,
-  Settings as KSettings,
-  Share2 as KShare2,
-  ShieldAlert as KShieldAlert,
-  ShieldCheck as KShieldCheck,
-  Sliders as KSliders,
-  SquareCode as KSquareCode,
-  StickyNote as KStickyNote,
-  Strikethrough as KStrikethrough,
-  Sun as KSun,
-  Table as KTable,
-  Tag as KTag,
-  Trash as KTrash,
-  TriangleAlert as KTriangleAlert,
-  Type as KType,
-  Trophy as KTrophy,
-  Underline as KUnderline,
-  Undo as KUndo,
-  Upload as KUpload,
-  User as KUser,
-  UserCheck as KUserCheck,
-  UserMinus as KUserMinus,
-  UserPlus as KUserPlus,
-  Users as KUsers,
-  WifiOff as KWifiOff,
-  X as KX,
-  Info as KInfoLine,
-  Maximize as KMaximizeLine,
-  MessageCircle as KMessageCircleLine,
-  MessagesSquare as KMessagesSquareLine,
-  PanelRight as KPanelRightLine,
-  Crown as KCrownLine,
-  Hand as KHandLine,
-  PinOff as KPinOffLine,
-  Video as KVideoLine,
-  MailOpen as KMailOpenLine,
-  MessageSquarePlus as KMessageSquarePlusLine,
-  CalendarPlus as KCalendarPlusLine,
-  CircleHelp as KCircleHelpLine,
-  Copy as KCopyLine,
-  Smile as KSmileLine,
-  ImagePlus as KImagePlusLine,
-  SendHorizontal as KSendHorizontalLine,
-  CornerUpLeft as KCornerUpLeftLine,
-  Zap as KZapLine,
-  File as KFileLine,
-  FileSpreadsheet as KFileSpreadsheetLine,
-  FileImage as KFileImageLine,
-  FileVideo as KFileVideoLine,
-  FileAudio as KFileAudioLine,
-  FileArchive as KFileArchiveLine,
-  FileCode as KFileCodeLine,
-  Presentation as KPresentationLine,
-  ZoomIn as KZoomInLine,
-  ZoomOut as KZoomOutLine,
-  Sparkles as KSparklesLine,
-  Sticker as KStickerLine,
-  Film as KFilmLine,
-} from "kubai-icons-react/line";
+  Activity as LActivity,
+  AlertCircle as LAlertCircle,
+  AlertTriangle as LAlertTriangle,
+  ArrowDown as LArrowDown,
+  ArrowLeft as LArrowLeft,
+  ArrowRight as LArrowRight,
+  ArrowUp as LArrowUp,
+  AtSign as LAtSign,
+  Ban as LBan,
+  BarChart3 as LBarChart3,
+  Bell as LBell,
+  BellOff as LBellOff,
+  BellRing as LBellRing,
+  Bold as LBold,
+  Bookmark as LBookmark,
+  BookmarkCheck as LBookmarkCheck,
+  Briefcase as LBriefcase,
+  Building2 as LBuilding2,
+  Calendar as LCalendar,
+  CalendarClock as LCalendarClock,
+  CalendarDays as LCalendarDays,
+  CalendarPlus as LCalendarPlus,
+  ChartArea as LChartArea,
+  ChartColumn as LChartColumn,
+  Check as LCheck,
+  CheckCheck as LCheckCheck,
+  CheckCircle2 as LCheckCircle2,
+  CheckSquare as LCheckSquare,
+  ChevronDown as LChevronDown,
+  ChevronLeft as LChevronLeft,
+  ChevronRight as LChevronRight,
+  Circle as LCircle,
+  Clock as LClock,
+  Code as LCode,
+  Code2 as LCode2,
+  Columns3 as LColumns3,
+  Copy as LCopy,
+  CornerDownRight as LCornerDownRight,
+  CornerUpLeft as LCornerUpLeft,
+  Crown as LCrown,
+  Download as LDownload,
+  ExternalLink as LExternalLink,
+  Eye as LEye,
+  File as LFile,
+  FileArchive as LFileArchive,
+  FileAudio as LFileAudio,
+  FileCode as LFileCode,
+  FileImage as LFileImage,
+  FileSpreadsheet as LFileSpreadsheet,
+  FileText as LFileText,
+  FileVideo as LFileVideo,
+  Film as LFilm,
+  Flag as LFlag,
+  Flame as LFlame,
+  FolderKanban as LFolderKanban,
+  GanttChartSquare as LGanttChartSquare,
+  GitBranch as LGitBranch,
+  Grid as LGrid,
+  GripVertical as LGripVertical,
+  Hand as LHand,
+  Hash as LHash,
+  Heading1 as LHeading1,
+  Heading2 as LHeading2,
+  Heading3 as LHeading3,
+  HelpCircle as LHelpCircle,
+  Highlighter as LHighlighter,
+  Image as LImage,
+  ImagePlus as LImagePlus,
+  Inbox as LInbox,
+  Info as LInfo,
+  Italic as LItalic,
+  Kanban as LKanban,
+  KeyRound as LKeyRound,
+  Layers as LLayers,
+  LayoutDashboard as LLayoutDashboard,
+  LayoutGrid as LLayoutGrid,
+  Lightbulb as LLightbulb,
+  Link as LLink,
+  Link2 as LLink2,
+  List as LList,
+  ListChecks as LListChecks,
+  ListFilter as LListFilter,
+  ListOrdered as LListOrdered,
+  ListTodo as LListTodo,
+  Loader2 as LLoader2,
+  Lock as LLock,
+  LogOut as LLogOut,
+  MailOpen as LMailOpen,
+  Maximize2 as LMaximize2,
+  Megaphone as LMegaphone,
+  Menu as LMenu,
+  MessageCircle as LMessageCircle,
+  MessageSquare as LMessageSquare,
+  MessageSquarePlus as LMessageSquarePlus,
+  MessagesSquare as LMessagesSquare,
+  Mic as LMic,
+  MicOff as LMicOff,
+  Minimize2 as LMinimize2,
+  Minus as LMinus,
+  Monitor as LMonitor,
+  Moon as LMoon,
+  MoreHorizontal as LMoreHorizontal,
+  NotebookPen as LNotebookPen,
+  PanelRight as LPanelRight,
+  Paperclip as LPaperclip,
+  Pencil as LPencil,
+  Phone as LPhone,
+  PhoneCall as LPhoneCall,
+  PhoneOff as LPhoneOff,
+  Pin as LPin,
+  PinOff as LPinOff,
+  Plus as LPlus,
+  Power as LPower,
+  Presentation as LPresentation,
+  Quote as LQuote,
+  Redo as LRedo,
+  RefreshCw as LRefreshCw,
+  RotateCcw as LRotateCcw,
+  ScreenShare as LScreenShare,
+  ScreenShareOff as LScreenShareOff,
+  Search as LSearch,
+  Send as LSend,
+  SendHorizontal as LSendHorizontal,
+  Settings as LSettings,
+  Share2 as LShare2,
+  ShieldAlert as LShieldAlert,
+  ShieldCheck as LShieldCheck,
+  SlidersHorizontal as LSlidersHorizontal,
+  Smile as LSmile,
+  SmilePlus as LSmilePlus,
+  Sparkles as LSparkles,
+  Sticker as LSticker,
+  StickyNote as LStickyNote,
+  Strikethrough as LStrikethrough,
+  Sun as LSun,
+  Table2 as LTable2,
+  Tag as LTag,
+  Trash2 as LTrash2,
+  Trophy as LTrophy,
+  Type as LType,
+  Underline as LUnderline,
+  Undo as LUndo,
+  Upload as LUpload,
+  User as LUser,
+  UserCheck as LUserCheck,
+  UserMinus as LUserMinus,
+  UserPlus as LUserPlus,
+  Users as LUsers,
+  Video as LVideo,
+  VideoOff as LVideoOff,
+  WifiOff as LWifiOff,
+  X as LX,
+  Zap as LZap,
+  ZoomIn as LZoomIn,
+  ZoomOut as LZoomOut,
+} from "lucide-react";
 
-export type AnimatedIconProps = KubaiIconProps;
+export type AnimatedIconProps = LucideProps & {
+  variant?: string;
+  trigger?: string;
+  hover?: boolean;
+};
 
-function createLineIcon(
-  Icon: ComponentType<KubaiIconProps & { ref?: React.Ref<SVGSVGElement> }>,
+function createIcon(
+  Icon: ComponentType<LucideProps & { ref?: React.Ref<SVGSVGElement> }>,
   displayName: string,
-  defaults: {
-    variant?: KubaiIconProps["variant"];
-    strokeWidth?: number;
-    trigger?: KubaiIconProps["trigger"];
-  } = {}
+  defaultStrokeWidth = 1.75
 ) {
-  const {
-    variant: defaultVariant = "solid-tint",
-    strokeWidth: defaultStrokeWidth = 1.85,
-    trigger: defaultTrigger = "parent",
-  } = defaults;
-
-  const Wrapped = forwardRef<SVGSVGElement, KubaiIconProps>(function WrappedIcon(
-    {
-      variant = defaultVariant,
-      strokeWidth = defaultStrokeWidth,
-      trigger = defaultTrigger,
-      ...props
-    },
-    ref
-  ) {
-    return (
-      <Icon
-        ref={ref}
-        variant={variant}
-        strokeWidth={strokeWidth}
-        trigger={trigger}
-        {...props}
-      />
-    );
-  });
+  const Wrapped = forwardRef<SVGSVGElement, AnimatedIconProps>(
+    function WrappedIcon(
+      {
+        strokeWidth = defaultStrokeWidth,
+        // Strip legacy Kubai props if passed anywhere
+        variant: _variant,
+        trigger: _trigger,
+        hover: _hover,
+        ...props
+      },
+      ref
+    ) {
+      void _variant;
+      void _trigger;
+      void _hover;
+      return <Icon ref={ref} strokeWidth={strokeWidth} {...props} />;
+    }
+  );
   Wrapped.displayName = displayName;
   return Wrapped;
 }
 
-const OUTLINE = { variant: "outline" as const, strokeWidth: 1.9 };
-const SPINNER = {
-  variant: "outline" as const,
-  strokeWidth: 2,
-  trigger: "none" as const,
-};
+// Semantic & UI icons (crisp Lucide stroke icons)
+export const Activity = createIcon(LActivity, "Activity");
+export const AlertCircle = createIcon(LAlertCircle, "AlertCircle");
+export const AlertTriangle = createIcon(LAlertTriangle, "AlertTriangle");
+export const AtSign = createIcon(LAtSign, "AtSign");
+export const Ban = createIcon(LBan, "Ban");
+export const BarChart3 = createIcon(LBarChart3, "BarChart3");
+export const Bell = createIcon(LBell, "Bell");
+export const BellOff = createIcon(LBellOff, "BellOff");
+export const BellRing = createIcon(LBellRing, "BellRing");
+export const Bookmark = createIcon(LBookmark, "Bookmark");
+export const BookmarkCheck = createIcon(LBookmarkCheck, "BookmarkCheck");
+export const Briefcase = createIcon(LBriefcase, "Briefcase");
+export const Building2 = createIcon(LBuilding2, "Building2");
+export const Calendar = createIcon(LCalendar, "Calendar");
+export const CalendarClock = createIcon(LCalendarClock, "CalendarClock");
+export const CalendarDays = createIcon(LCalendarDays, "CalendarDays");
+export const CheckCircle2 = createIcon(LCheckCircle2, "CheckCircle2");
+export const CheckSquare = createIcon(LCheckSquare, "CheckSquare");
+export const Clock = createIcon(LClock, "Clock");
+export const Code2 = createIcon(LCode2, "Code2");
+export const Columns3 = createIcon(LColumns3, "Columns3");
+export const Download = createIcon(LDownload, "Download");
+export const ExternalLink = createIcon(LExternalLink, "ExternalLink");
+export const Eye = createIcon(LEye, "Eye");
+export const FileText = createIcon(LFileText, "FileText");
+export const Flag = createIcon(LFlag, "Flag");
+export const FolderKanban = createIcon(LFolderKanban, "FolderKanban");
+export const GanttChartSquare = createIcon(LGanttChartSquare, "GanttChartSquare");
+export const GitBranch = createIcon(LGitBranch, "GitBranch");
+export const Grid = createIcon(LGrid, "Grid");
+export const Highlighter = createIcon(LHighlighter, "Highlighter");
+export const Image = createIcon(LImage, "Image");
+export const Inbox = createIcon(LInbox, "Inbox");
+export const Kanban = createIcon(LKanban, "Kanban");
+export const KeyRound = createIcon(LKeyRound, "KeyRound");
+export const Layers = createIcon(LLayers, "Layers");
+export const LayoutDashboard = createIcon(LLayoutDashboard, "LayoutDashboard");
+export const LayoutGrid = createIcon(LLayoutGrid, "LayoutGrid");
+export const Lightbulb = createIcon(LLightbulb, "Lightbulb");
+export const Link = createIcon(LLink, "Link");
+export const Link2 = createIcon(LLink2, "Link2");
+export const ListChecks = createIcon(LListChecks, "ListChecks");
+export const ListFilter = createIcon(LListFilter, "ListFilter");
+export const ListTodo = createIcon(LListTodo, "ListTodo");
+export const Lock = createIcon(LLock, "Lock");
+export const LogOut = createIcon(LLogOut, "LogOut");
+export const Megaphone = createIcon(LMegaphone, "Megaphone");
+export const MessageSquare = createIcon(LMessageSquare, "MessageSquare");
+export const Mic = createIcon(LMic, "Mic");
+export const MicOff = createIcon(LMicOff, "MicOff");
+export const Minimize2 = createIcon(LMinimize2, "Minimize2");
+export const Monitor = createIcon(LMonitor, "Monitor");
+export const Moon = createIcon(LMoon, "Moon");
+export const NotebookPen = createIcon(LNotebookPen, "NotebookPen");
+export const Paperclip = createIcon(LPaperclip, "Paperclip");
+export const Pencil = createIcon(LPencil, "Pencil");
+export const Phone = createIcon(LPhone, "Phone");
+export const PhoneCall = createIcon(LPhoneCall, "PhoneCall");
+export const PhoneOff = createIcon(LPhoneOff, "PhoneOff");
 
-// Semantic & object icons (solid-tint: subtle theme-tinted interior + rounded animated stroke)
-export const Activity = createLineIcon(KActivity, "Activity");
-export const AlertCircle = createLineIcon(KCircleAlert, "AlertCircle");
-export const AlertTriangle = createLineIcon(KTriangleAlert, "AlertTriangle");
-export const AtSign = createLineIcon(KAtSign, "AtSign");
-export const Ban = createLineIcon(KBan, "Ban");
-export const BarChart3 = createLineIcon(KChartBar, "BarChart3");
-export const Bell = createLineIcon(KBell, "Bell");
-export const BellOff = createLineIcon(KBellOff, "BellOff");
-export const BellRing = createLineIcon(KBellRing, "BellRing");
-export const Bookmark = createLineIcon(KBookmark, "Bookmark");
-export const BookmarkCheck = createLineIcon(KBookmarkCheck, "BookmarkCheck");
-export const Briefcase = createLineIcon(KBriefcase, "Briefcase");
-export const Building2 = createLineIcon(KBuilding, "Building2");
-export const Calendar = createLineIcon(KCalendar, "Calendar");
-export const CalendarClock = createLineIcon(KCalendarClock, "CalendarClock");
-export const CalendarDays = createLineIcon(KCalendarDays, "CalendarDays");
-export const CheckCircle2 = createLineIcon(KCircleCheck, "CheckCircle2");
-export const CheckSquare = createLineIcon(KCheckbox, "CheckSquare");
-export const Clock = createLineIcon(KClock, "Clock");
-export const Code2 = createLineIcon(KSquareCode, "Code2");
-export const Columns3 = createLineIcon(KColumns, "Columns3");
-export const Download = createLineIcon(KDownload, "Download");
-export const ExternalLink = createLineIcon(KExternalLink, "ExternalLink");
-export const Eye = createLineIcon(KEye, "Eye");
-export const FileText = createLineIcon(KFileText, "FileText");
-export const Flag = createLineIcon(KFlag, "Flag");
-export const FolderKanban = createLineIcon(KFolderKanban, "FolderKanban");
-export const GanttChartSquare = createLineIcon(KChartGantt, "GanttChartSquare");
-export const GitBranch = createLineIcon(KGitBranch, "GitBranch");
-export const Grid = createLineIcon(KGrid, "Grid");
-export const Highlighter = createLineIcon(KHighlighter, "Highlighter");
-export const Image = createLineIcon(KImage, "Image");
-export const Inbox = createLineIcon(KInbox, "Inbox");
-export const Kanban = createLineIcon(KKanban, "Kanban");
-export const KeyRound = createLineIcon(KKeyRound, "KeyRound");
-export const Layers = createLineIcon(KLayers, "Layers");
-export const LayoutDashboard = createLineIcon(KLayoutDashboard, "LayoutDashboard");
-export const LayoutGrid = createLineIcon(KLayoutGrid, "LayoutGrid");
-export const Lightbulb = createLineIcon(KLightbulb, "Lightbulb");
-export const Link = createLineIcon(KLink, "Link");
-export const Link2 = createLineIcon(KLink2, "Link2");
-export const ListChecks = createLineIcon(KListChecks, "ListChecks");
-export const ListFilter = createLineIcon(KFilter, "ListFilter");
-export const ListTodo = createLineIcon(KListTodo, "ListTodo");
-export const Lock = createLineIcon(KLock, "Lock");
-export const LogOut = createLineIcon(KLogOut, "LogOut");
-export const Megaphone = createLineIcon(KMegaphone, "Megaphone");
-export const MessageSquare = createLineIcon(KMessageSquare, "MessageSquare");
-export const Monitor = createLineIcon(KMonitor, "Monitor");
-export const Moon = createLineIcon(KMoon, "Moon");
-export const NotebookPen = createLineIcon(KNotebookPen, "NotebookPen");
-export const Paperclip = createLineIcon(KPaperclip, "Paperclip");
-export const Pencil = createLineIcon(KPencil, "Pencil");
-export const Pin = createLineIcon(KPin, "Pin");
-export const Power = createLineIcon(KPower, "Power");
-export const Quote = createLineIcon(KQuote, "Quote");
-export const RefreshCw = createLineIcon(KRotateCw, "RefreshCw");
-export const RotateCcw = createLineIcon(KRotateCcw, "RotateCcw");
-export const Search = createLineIcon(KSearch, "Search");
-export const Send = createLineIcon(KSend, "Send");
-export const Settings = createLineIcon(KSettings, "Settings");
-export const Share2 = createLineIcon(KShare2, "Share2");
-export const ShieldAlert = createLineIcon(KShieldAlert, "ShieldAlert");
-export const ShieldCheck = createLineIcon(KShieldCheck, "ShieldCheck");
-export const SlidersHorizontal = createLineIcon(KSliders, "SlidersHorizontal");
-export const StickyNote = createLineIcon(KStickyNote, "StickyNote");
-export const Sun = createLineIcon(KSun, "Sun");
-export const Table2 = createLineIcon(KTable, "Table2");
-export const Tag = createLineIcon(KTag, "Tag");
-export const Trash2 = createLineIcon(KTrash, "Trash2");
-export const Trophy = createLineIcon(KTrophy, "Trophy");
-export const ChartArea = createLineIcon(KChartArea, "ChartArea");
-export const ChartColumn = createLineIcon(KChartColumnIncreasing, "ChartColumn");
-export const Flame = createLineIcon(KFlame, "Flame");
-export const Upload = createLineIcon(KUpload, "Upload");
-export const User = createLineIcon(KUser, "User");
-export const UserCheck = createLineIcon(KUserCheck, "UserCheck");
-export const UserMinus = createLineIcon(KUserMinus, "UserMinus");
-export const UserPlus = createLineIcon(KUserPlus, "UserPlus");
-export const Users = createLineIcon(KUsers, "Users");
-export const WifiOff = createLineIcon(KWifiOff, "WifiOff");
+export const PhoneHangUp = forwardRef<SVGSVGElement, AnimatedIconProps>(
+  function PhoneHangUp(
+    {
+      strokeWidth = 1.85,
+      className,
+      variant: _variant,
+      trigger: _trigger,
+      hover: _hover,
+      ...props
+    },
+    ref
+  ) {
+    void _variant;
+    void _trigger;
+    void _hover;
+    return (
+      <LPhone
+        ref={ref}
+        strokeWidth={strokeWidth}
+        className={className ? `rotate-[135deg] ${className}` : "rotate-[135deg]"}
+        {...props}
+      />
+    );
+  }
+);
+PhoneHangUp.displayName = "PhoneHangUp";
 
-// Micro structural, directional, and formatting glyphs (crisp animated outline)
-export const ArrowDown = createLineIcon(KArrowDown, "ArrowDown", OUTLINE);
-export const ArrowLeft = createLineIcon(KArrowLeft, "ArrowLeft", OUTLINE);
-export const ArrowRight = createLineIcon(KArrowRight, "ArrowRight", OUTLINE);
-export const ArrowUp = createLineIcon(KArrowUp, "ArrowUp", OUTLINE);
-export const Bold = createLineIcon(KBold, "Bold", OUTLINE);
-export const Check = createLineIcon(KCheck, "Check", OUTLINE);
-export const CheckCheck = createLineIcon(KCheckCheck, "CheckCheck", OUTLINE);
-export const ChevronDown = createLineIcon(KChevronDown, "ChevronDown", OUTLINE);
-export const ChevronLeft = createLineIcon(KChevronLeft, "ChevronLeft", OUTLINE);
-export const ChevronRight = createLineIcon(KChevronRight, "ChevronRight", OUTLINE);
-export const Circle = createLineIcon(KCircle, "Circle", OUTLINE);
-export const Code = createLineIcon(KCode, "Code", OUTLINE);
-export const CornerDownRight = createLineIcon(KCornerDownRight, "CornerDownRight", OUTLINE);
-export const GripVertical = createLineIcon(KGripVertical, "GripVertical", OUTLINE);
-export const Hash = createLineIcon(KHash, "Hash", OUTLINE);
-export const Heading1 = createLineIcon(KHeading1, "Heading1", OUTLINE);
-export const Heading2 = createLineIcon(KHeading2, "Heading2", OUTLINE);
-export const Heading3 = createLineIcon(KHeading3, "Heading3", OUTLINE);
-export const Italic = createLineIcon(KItalic, "Italic", OUTLINE);
-export const List = createLineIcon(KList, "List", OUTLINE);
-export const ListOrdered = createLineIcon(KListOrdered, "ListOrdered", OUTLINE);
-export const Menu = createLineIcon(KMenu, "Menu", OUTLINE);
-export const Minus = createLineIcon(KMinus, "Minus", OUTLINE);
-export const MoreHorizontal = createLineIcon(KMoreHorizontal, "MoreHorizontal", OUTLINE);
-export const Plus = createLineIcon(KPlus, "Plus", OUTLINE);
-export const Redo = createLineIcon(KRedo, "Redo", OUTLINE);
-export const Strikethrough = createLineIcon(KStrikethrough, "Strikethrough", OUTLINE);
-export const Type = createLineIcon(KType, "Type", OUTLINE);
-export const Underline = createLineIcon(KUnderline, "Underline", OUTLINE);
-export const Undo = createLineIcon(KUndo, "Undo", OUTLINE);
-export const X = createLineIcon(KX, "X", OUTLINE);
+export const Pin = createIcon(LPin, "Pin");
+export const ScreenShare = createIcon(LScreenShare, "ScreenShare");
+export const ScreenShareOff = createIcon(LScreenShareOff, "ScreenShareOff");
+export const VideoOff = createIcon(LVideoOff, "VideoOff");
+export const Power = createIcon(LPower, "Power");
+export const Quote = createIcon(LQuote, "Quote");
+export const RefreshCw = createIcon(LRefreshCw, "RefreshCw");
+export const RotateCcw = createIcon(LRotateCcw, "RotateCcw");
+export const Search = createIcon(LSearch, "Search");
+export const Send = createIcon(LSend, "Send");
+export const Settings = createIcon(LSettings, "Settings");
+export const Share2 = createIcon(LShare2, "Share2");
+export const ShieldAlert = createIcon(LShieldAlert, "ShieldAlert");
+export const ShieldCheck = createIcon(LShieldCheck, "ShieldCheck");
+export const SlidersHorizontal = createIcon(LSlidersHorizontal, "SlidersHorizontal");
+export const StickyNote = createIcon(LStickyNote, "StickyNote");
+export const Sun = createIcon(LSun, "Sun");
+export const Table2 = createIcon(LTable2, "Table2");
+export const Tag = createIcon(LTag, "Tag");
+export const Trash2 = createIcon(LTrash2, "Trash2");
+export const Trophy = createIcon(LTrophy, "Trophy");
+export const ChartArea = createIcon(LChartArea, "ChartArea");
+export const ChartColumn = createIcon(LChartColumn, "ChartColumn");
+export const Flame = createIcon(LFlame, "Flame");
+export const Upload = createIcon(LUpload, "Upload");
+export const User = createIcon(LUser, "User");
+export const UserCheck = createIcon(LUserCheck, "UserCheck");
+export const UserMinus = createIcon(LUserMinus, "UserMinus");
+export const UserPlus = createIcon(LUserPlus, "UserPlus");
+export const Users = createIcon(LUsers, "Users");
+export const WifiOff = createIcon(LWifiOff, "WifiOff");
+
+// Micro structural, directional, and formatting glyphs
+export const ArrowDown = createIcon(LArrowDown, "ArrowDown", 1.85);
+export const ArrowLeft = createIcon(LArrowLeft, "ArrowLeft", 1.85);
+export const ArrowRight = createIcon(LArrowRight, "ArrowRight", 1.85);
+export const ArrowUp = createIcon(LArrowUp, "ArrowUp", 1.85);
+export const Bold = createIcon(LBold, "Bold", 1.85);
+export const Check = createIcon(LCheck, "Check", 2);
+export const CheckCheck = createIcon(LCheckCheck, "CheckCheck", 1.85);
+export const ChevronDown = createIcon(LChevronDown, "ChevronDown", 1.85);
+export const ChevronLeft = createIcon(LChevronLeft, "ChevronLeft", 1.85);
+export const ChevronRight = createIcon(LChevronRight, "ChevronRight", 1.85);
+export const Circle = createIcon(LCircle, "Circle", 1.85);
+export const Code = createIcon(LCode, "Code", 1.85);
+export const CornerDownRight = createIcon(LCornerDownRight, "CornerDownRight", 1.85);
+export const GripVertical = createIcon(LGripVertical, "GripVertical", 1.85);
+export const Hash = createIcon(LHash, "Hash", 1.85);
+export const Heading1 = createIcon(LHeading1, "Heading1", 1.85);
+export const Heading2 = createIcon(LHeading2, "Heading2", 1.85);
+export const Heading3 = createIcon(LHeading3, "Heading3", 1.85);
+export const Italic = createIcon(LItalic, "Italic", 1.85);
+export const List = createIcon(LList, "List", 1.85);
+export const ListOrdered = createIcon(LListOrdered, "ListOrdered", 1.85);
+export const Menu = createIcon(LMenu, "Menu", 1.85);
+export const Minus = createIcon(LMinus, "Minus", 1.85);
+export const MoreHorizontal = createIcon(LMoreHorizontal, "MoreHorizontal", 1.85);
+export const Plus = createIcon(LPlus, "Plus", 1.85);
+export const Redo = createIcon(LRedo, "Redo", 1.85);
+export const Strikethrough = createIcon(LStrikethrough, "Strikethrough", 1.85);
+export const Type = createIcon(LType, "Type", 1.85);
+export const Underline = createIcon(LUnderline, "Underline", 1.85);
+export const Undo = createIcon(LUndo, "Undo", 1.85);
+export const X = createIcon(LX, "X", 1.85);
 
 // Spinner
-export const Loader2 = createLineIcon(KLoaderCircle, "Loader2", SPINNER);
+export const Loader2 = createIcon(LLoader2, "Loader2", 2);
 
-/* Chat + file-type icons (Kubai line set) */
-export const Info = createLineIcon(KInfoLine, "Info");
-export const Maximize2 = createLineIcon(KMaximizeLine, "Maximize2");
-export const MessageCircle = createLineIcon(KMessageCircleLine, "MessageCircle");
-export const MessagesSquare = createLineIcon(KMessagesSquareLine, "MessagesSquare");
-export const PanelRight = createLineIcon(KPanelRightLine, "PanelRight");
-export const Crown = createLineIcon(KCrownLine, "Crown");
-export const Hand = createLineIcon(KHandLine, "Hand");
-export const PinOff = createLineIcon(KPinOffLine, "PinOff");
-export const Video = createLineIcon(KVideoLine, "Video");
-export const MailOpen = createLineIcon(KMailOpenLine, "MailOpen");
-export const MessageSquarePlus = createLineIcon(KMessageSquarePlusLine, "MessageSquarePlus");
-export const CalendarPlus = createLineIcon(KCalendarPlusLine, "CalendarPlus");
-export const HelpCircle = createLineIcon(KCircleHelpLine, "HelpCircle");
-export const Copy = createLineIcon(KCopyLine, "Copy");
-export const Smile = createLineIcon(KSmileLine, "Smile");
-export const SmilePlus = createLineIcon(KSmileLine, "SmilePlus");
-export const ImagePlus = createLineIcon(KImagePlusLine, "ImagePlus");
-export const SendHorizontal = createLineIcon(KSendHorizontalLine, "SendHorizontal");
-export const CornerUpLeft = createLineIcon(KCornerUpLeftLine, "CornerUpLeft");
-export const Zap = createLineIcon(KZapLine, "Zap");
-export const File = createLineIcon(KFileLine, "File");
-export const FileSpreadsheet = createLineIcon(KFileSpreadsheetLine, "FileSpreadsheet");
-export const FileImage = createLineIcon(KFileImageLine, "FileImage");
-export const FileVideo = createLineIcon(KFileVideoLine, "FileVideo");
-export const FileAudio = createLineIcon(KFileAudioLine, "FileAudio");
-export const FileArchive = createLineIcon(KFileArchiveLine, "FileArchive");
-export const FileCode = createLineIcon(KFileCodeLine, "FileCode");
-export const Presentation = createLineIcon(KPresentationLine, "Presentation");
-export const ZoomIn = createLineIcon(KZoomInLine, "ZoomIn");
-export const ZoomOut = createLineIcon(KZoomOutLine, "ZoomOut");
-export const Sparkles = createLineIcon(KSparklesLine, "Sparkles");
-export const Sticker = createLineIcon(KStickerLine, "Sticker");
-export const Film = createLineIcon(KFilmLine, "Film");
+// Chat + file-type icons
+export const Info = createIcon(LInfo, "Info");
+export const Maximize2 = createIcon(LMaximize2, "Maximize2");
+export const MessageCircle = createIcon(LMessageCircle, "MessageCircle");
+export const MessagesSquare = createIcon(LMessagesSquare, "MessagesSquare");
+export const PanelRight = createIcon(LPanelRight, "PanelRight");
+export const Crown = createIcon(LCrown, "Crown");
+export const Hand = createIcon(LHand, "Hand");
+export const PinOff = createIcon(LPinOff, "PinOff");
+export const Video = createIcon(LVideo, "Video");
+export const MailOpen = createIcon(LMailOpen, "MailOpen");
+export const MessageSquarePlus = createIcon(LMessageSquarePlus, "MessageSquarePlus");
+export const CalendarPlus = createIcon(LCalendarPlus, "CalendarPlus");
+export const HelpCircle = createIcon(LHelpCircle, "HelpCircle");
+export const Copy = createIcon(LCopy, "Copy");
+export const Smile = createIcon(LSmile, "Smile");
+export const SmilePlus = createIcon(LSmilePlus, "SmilePlus");
+export const ImagePlus = createIcon(LImagePlus, "ImagePlus");
+export const SendHorizontal = createIcon(LSendHorizontal, "SendHorizontal");
+export const CornerUpLeft = createIcon(LCornerUpLeft, "CornerUpLeft");
+export const Zap = createIcon(LZap, "Zap");
+export const File = createIcon(LFile, "File");
+export const FileSpreadsheet = createIcon(LFileSpreadsheet, "FileSpreadsheet");
+export const FileImage = createIcon(LFileImage, "FileImage");
+export const FileVideo = createIcon(LFileVideo, "FileVideo");
+export const FileAudio = createIcon(LFileAudio, "FileAudio");
+export const FileArchive = createIcon(LFileArchive, "FileArchive");
+export const FileCode = createIcon(LFileCode, "FileCode");
+export const Presentation = createIcon(LPresentation, "Presentation");
+export const ZoomIn = createIcon(LZoomIn, "ZoomIn");
+export const ZoomOut = createIcon(LZoomOut, "ZoomOut");
+export const Sparkles = createIcon(LSparkles, "Sparkles");
+export const Sticker = createIcon(LSticker, "Sticker");
+export const Film = createIcon(LFilm, "Film");
 
 export * from "./layered";

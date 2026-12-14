@@ -72,6 +72,7 @@ import {
   validateTaskStatusTransition,
 } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { ContextMeetingsBar } from "@/components/meetings/context-meetings-bar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -1384,6 +1385,16 @@ export function TaskDetailDrawer({
                     <X className="h-4 w-4" />
                   </Button>
                 </div>
+              </div>
+
+              {/* Linked Task Meetings Launcher & Artifacts */}
+              <div className="border-b border-[#EAECF0] px-6 py-2.5 shrink-0 dark:border-white/[0.06]">
+                <ContextMeetingsBar
+                  projectId={task.projectId}
+                  taskId={task.id}
+                  defaultTitle={`${task.taskKey}: ${task.title}`}
+                  compact
+                />
               </div>
 
               {/* QA Bypass Audit Alert Banner */}

@@ -62,6 +62,7 @@ import { ProjectMilestonesTab } from "@/components/projects/project-milestones-t
 import { ProjectPostsTab } from "@/components/projects/project-posts-tab";
 import { ProjectCustomFieldsTab } from "@/components/projects/project-custom-fields-tab";
 import { RecentActivityCard } from "@/components/dashboard/recent-activity-card";
+import { ContextMeetingsBar } from "@/components/meetings/context-meetings-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface ProjectActivityItem {
@@ -368,6 +369,14 @@ export function ProjectWorkspaceClient({
               <Progress value={project.taskStats.progress} className="h-2" />
             </div>
           </div>
+        </div>
+
+        {/* Project Meetings Launcher & Artifacts */}
+        <div className="mt-4">
+          <ContextMeetingsBar
+            projectId={project.id}
+            defaultTitle={`${project.name} Sync`}
+          />
         </div>
 
         {/* Completed -> Archive Prompt Banner */}

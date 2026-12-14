@@ -15,6 +15,7 @@ import {
   FolderKanban,
   Inbox,
   LayeredBookmarkCheck,
+  LayeredCalendarClock,
   LayeredChartBar,
   LayeredFolder,
   LayeredBell,
@@ -87,6 +88,7 @@ import {
   StickyNote as LucideStickyNote,
   Trophy as LucideTrophy,
   Users as LucideUsers,
+  Video as LucideVideo,
   type LucideIcon,
 } from "lucide-react";
 import { CreateTaskDialog } from "@/components/tasks/create-task-dialog";
@@ -172,6 +174,14 @@ const NAV_SECTIONS: NavSection[] = [
         classicIcon: LucideMessagesSquare,
         iconColor: "text-[#B55E27] dark:text-[#E29763]",
         chatBadge: true,
+      },
+      {
+        label: "Meetings",
+        href: "/meetings",
+        icon: LayeredCalendarClock,
+        classicIcon: LucideVideo,
+        iconColor: "text-[#2A8C82] dark:text-[#44B3A8]",
+        matchPrefixes: ["/meetings", "/meet"],
       },
       {
         label: "Social feed",

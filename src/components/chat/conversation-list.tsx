@@ -36,7 +36,7 @@ function previewText(conv: ChatConversationDTO, meId: string): string {
   const m = conv.lastMessage;
   if (!m) return conv.type === "GROUP" ? "Group created" : "Say hello 👋";
   if (m.deletedAt) return "Message deleted";
-  if (m.type === "SYSTEM") return m.content;
+  if (m.type === "SYSTEM") return messagePreview(m, 200);
   const body = messagePreview(m, 200);
   const prefix =
     m.senderId === meId

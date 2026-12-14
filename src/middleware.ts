@@ -42,8 +42,9 @@ export default auth((req) => {
     pathname.startsWith("/google-popup") ||
     pathname.startsWith("/popup-complete");
   const isApiRoute = pathname.startsWith("/api");
+  const isPublicMeetRoute = pathname.startsWith("/meet/");
 
-  if (isApiRoute || isPopupAuthRoute) {
+  if (isApiRoute || isPopupAuthRoute || isPublicMeetRoute) {
     return clearLegacyCookies(NextResponse.next());
   }
 

@@ -7,6 +7,10 @@ import {
 } from "@/components/icons";
 import { UserAvatar } from "@/components/ui/avatar";
 import { plainText } from "@/components/chat/rich-text";
+import {
+  formatCallDurationShort,
+  parseCallLogToken,
+} from "@/lib/chat/call-log";
 import { cn } from "@/lib/utils";
 import type {
   ChatConversationDTO,
@@ -83,6 +87,26 @@ export function messagePreview(
 ): string {
   if (msg.deletedAt) return "Message deleted";
   if (msg.type === "MEETING") return `📅 ${msg.meeting?.title ?? msg.content}`;
+  const callLog = parseCallLogToken(msg.content);
+  if (callLog) {
+    const label = callLog.mode === "video" ? "Video call" : "Audio call";
+    if (callLog.status === "live") {
+      return `Ongoing ${label.toLowerCase()}`;
+    }
+    if (callLog.status === "declined") {
+      return callLog.declinedByName
+        ? `Call declined by ${callLog.declinedByName}`
+        : `Declined ${label.toLowerCase()}`;
+    }
+    if (callLog.status === "missed") {
+      return `Missed ${label.toLowerCase()}`;
+    }
+    const dur =
+      callLog.durationSec && callLog.durationSec > 0
+        ? ` · ${formatCallDurationShort(callLog.durationSec)}`
+        : "";
+    return `${label}${dur}`;
+  }
   const shared = parseSharedPost(msg.content);
   if (shared?.share) {
     const label = shared.note ? `Shared a post: ${plainText(shared.note)}` : "Shared a post";

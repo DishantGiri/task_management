@@ -20,6 +20,7 @@ import {
   ExternalLink,
   HelpCircle,
   Loader2,
+  Phone,
   Video,
   X,
 } from "@/components/icons";
@@ -254,7 +255,8 @@ export function MeetingCard({
   canManage: boolean;
   compact?: boolean;
 }) {
-  const { me, rsvpMeeting, cancelMeeting } = useChat();
+  const { me, rsvpMeeting, cancelMeeting, activeCalls, currentCall, joinCall } =
+    useChat();
   const now = useNow(10_000);
   const status = meetingStatus(meeting, now);
   const mine = meeting.rsvps.find((r) => r.userId === me.id)?.response ?? null;
@@ -265,6 +267,10 @@ export function MeetingCard({
   const [calMenuOpen, setCalMenuOpen] = useState(false);
   const inactive = status.key === "cancelled" || status.key === "ended";
   const hasStarted = now >= new Date(meeting.startsAt).getTime();
+  const callRoomId = `meeting:${meeting.id}`;
+  const liveRoom = activeCalls[callRoomId];
+  const liveCount = liveRoom?.participants.length ?? 0;
+  const inThisCall = currentCall?.roomId === callRoomId;
 
   return (
     <div
@@ -290,9 +296,6 @@ export function MeetingCard({
                 : "text-[#8B919E]"
             )}
           >
-            {status.key === "live" && (
-              <span className="mr-1.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-current align-middle" />
-            )}
             {status.label}
           </p>
           <p
@@ -321,22 +324,74 @@ export function MeetingCard({
         </div>
       </div>
 
-      {!inactive && meeting.link && (
-        <div className="px-3.5 pb-3">
-          <a
-            href={meeting.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(
-              "flex w-full items-center justify-center gap-1.5 rounded-full py-2 text-[12.5px] font-semibold transition-colors",
-              status.key === "live" || status.key === "soon"
-                ? "bg-[#B55E27] text-white hover:bg-[#9E4F1E] dark:bg-[#E29763] dark:text-[#1A120C] dark:hover:bg-[#EBA77A]"
-                : "border border-[#EAECF0] text-[#20232B] hover:bg-[#F7F8FA] dark:border-white/[0.09] dark:text-[#E6E8EE] dark:hover:bg-white/[0.04]"
-            )}
-          >
-            <Video className="h-3.5 w-3.5" />
-            Join meeting
-          </a>
+      {!inactive && (
+        <div className="flex items-center gap-1.5 px-3.5 pb-3">
+          {meeting.link ? (
+            <a
+              href={meeting.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(
+                "flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-[12.5px] font-semibold transition-colors",
+                status.key === "live" || status.key === "soon"
+                  ? "bg-[#B55E27] text-white hover:bg-[#9E4F1E] dark:bg-[#E29763] dark:text-[#1A120C] dark:hover:bg-[#EBA77A]"
+                  : "border border-[#EAECF0] text-[#20232B] hover:bg-[#F7F8FA] dark:border-white/[0.09] dark:text-[#E6E8EE] dark:hover:bg-white/[0.04]"
+              )}
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Join meeting
+            </a>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={inThisCall}
+                onClick={() =>
+                  joinCall({
+                    roomId: callRoomId,
+                    conversationId: meeting.conversationId,
+                    meetingId: meeting.id,
+                    title: meeting.title,
+                    initialVideo: true,
+                  })
+                }
+                className={cn(
+                  "flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-[12.5px] font-semibold transition-colors",
+                  inThisCall
+                    ? "cursor-default bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+                    : liveCount > 0 || status.key === "live" || status.key === "soon"
+                    ? "bg-[#B55E27] text-white hover:bg-[#9E4F1E] dark:bg-[#E29763] dark:text-[#1A120C] dark:hover:bg-[#EBA77A]"
+                    : "border border-[#EAECF0] text-[#20232B] hover:bg-[#F7F8FA] dark:border-white/[0.09] dark:text-[#E6E8EE] dark:hover:bg-white/[0.04]"
+                )}
+              >
+                <Video className="h-3.5 w-3.5" />
+                {inThisCall
+                  ? "In call"
+                  : liveCount > 0
+                  ? `Join video call · ${liveCount} live`
+                  : "Join video call"}
+              </button>
+              {!inThisCall && (
+                <button
+                  type="button"
+                  title="Join with audio only"
+                  aria-label="Join with audio only"
+                  onClick={() =>
+                    joinCall({
+                      roomId: callRoomId,
+                      conversationId: meeting.conversationId,
+                      meetingId: meeting.id,
+                      title: meeting.title,
+                      initialVideo: false,
+                    })
+                  }
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#EAECF0] text-[#525866] transition-colors hover:bg-[#F7F8FA] hover:text-[#20232B] dark:border-white/[0.09] dark:text-[#9AA1AD] dark:hover:bg-white/[0.05] dark:hover:text-white"
+                >
+                  <Phone className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </>
+          )}
         </div>
       )}
 
@@ -651,14 +706,21 @@ export function ScheduleMeetingDialog({
               </select>
             </label>
           </div>
-          <input
-            value={link}
-            onChange={(e) => setLink(e.target.value)}
-            placeholder="Meeting link (Google Meet, Zoom…) — optional"
-            aria-label="Meeting link"
-            inputMode="url"
-            className={fieldClass}
-          />
+          <div className="space-y-1">
+            <input
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              placeholder="External link (Google Meet, Zoom…) — optional"
+              aria-label="Meeting link"
+              inputMode="url"
+              className={fieldClass}
+            />
+            {!link.trim() && (
+              <p className="px-1 text-[11px] text-[#8B919E]">
+                Leave blank to use built-in Taskquay Video Call.
+              </p>
+            )}
+          </div>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}

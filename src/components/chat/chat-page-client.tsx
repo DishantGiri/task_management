@@ -9,8 +9,10 @@ import {
   MessageCircle,
   MessagesSquare,
   PanelRight,
+  Phone,
   Plus,
   Users,
+  Video,
 } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "@/components/ui/avatar";
@@ -51,6 +53,9 @@ export function ChatPageClient() {
     bubbleOpen,
     bubbleConversationId,
     setBubbleOpen,
+    activeCalls,
+    currentCall,
+    joinCall,
   } = useChat();
 
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -91,6 +96,15 @@ export function ChatPageClient() {
     () => conversations.find((c) => c.id === selectedId) ?? null,
     [conversations, selectedId]
   );
+
+  const liveCall = useMemo(() => {
+    if (!selected) return null;
+    return (
+      Object.values(activeCalls).find(
+        (r) => r.conversationId === selected.id && r.participants.length > 0
+      ) ?? null
+    );
+  }, [activeCalls, selected]);
 
   // If the selected conversation disappears (left / removed), clear it.
   useEffect(() => {
@@ -216,6 +230,81 @@ export function ChatPageClient() {
                   </span>
                 </button>
                 <div className="ml-auto flex items-center gap-1">
+                  {liveCall ? (
+                    <button
+                      type="button"
+                      disabled={currentCall?.roomId === liveCall.roomId}
+                      onClick={() =>
+                        joinCall({
+                          roomId: liveCall.roomId,
+                          conversationId: liveCall.conversationId,
+                          meetingId: liveCall.meetingId,
+                          title: liveCall.title,
+                          initialVideo: true,
+                        })
+                      }
+                      className={cn(
+                        "mr-1 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors",
+                        currentCall?.roomId === liveCall.roomId
+                          ? "cursor-default bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+                          : "bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#071A10] dark:hover:bg-emerald-400"
+                      )}
+                    >
+                      <Video className="h-3.5 w-3.5" />
+                      {currentCall?.roomId === liveCall.roomId
+                        ? "In call"
+                        : `Join call · ${liveCall.participants.length}`}
+                    </button>
+                  ) : (
+                    <>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label="Start audio call"
+                            onClick={() =>
+                              joinCall({
+                                roomId: `conv:${selected.id}`,
+                                conversationId: selected.id,
+                                meetingId: null,
+                                title: conversationTitle(selected, me.id),
+                                initialVideo: false,
+                              })
+                            }
+                            className="rounded-full p-2 text-[#737987] transition-colors hover:bg-[#F3F4F6] hover:text-[#20232B] dark:text-[#8B919E] dark:hover:bg-white/[0.06] dark:hover:text-white"
+                          >
+                            <Phone className="h-4 w-4" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent className="text-[12px]">
+                          Audio call
+                        </TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label="Start video call"
+                            onClick={() =>
+                              joinCall({
+                                roomId: `conv:${selected.id}`,
+                                conversationId: selected.id,
+                                meetingId: null,
+                                title: conversationTitle(selected, me.id),
+                                initialVideo: true,
+                              })
+                            }
+                            className="rounded-full p-2 text-[#737987] transition-colors hover:bg-[#F3F4F6] hover:text-[#20232B] dark:text-[#8B919E] dark:hover:bg-white/[0.06] dark:hover:text-white"
+                          >
+                            <Video className="h-4 w-4" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent className="text-[12px]">
+                          Video call
+                        </TooltipContent>
+                      </Tooltip>
+                    </>
+                  )}
                   {other && <PokeButton userId={other.id} name={other.name} />}
                   {selected.type === "GROUP" && (
                     <PokeButton

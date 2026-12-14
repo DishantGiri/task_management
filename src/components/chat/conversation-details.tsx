@@ -6,6 +6,7 @@ import {
   BellOff,
   CalendarClock,
   Crown,
+  ExternalLink,
   Hand,
   LogOut,
   MessageCircle,
@@ -503,7 +504,7 @@ export function ConversationDetails({
 
 function UpcomingMeetings({ conversationId }: { conversationId: string }) {
   const [meetings, setMeetings] = useState<ChatMeetingDTO[] | null>(null);
-  const { threads } = useChat();
+  const { threads, activeCalls, joinCall } = useChat();
   // Refetch when new messages (e.g. a meeting card, RSVP or cancel) land in this thread.
   const version = threads[conversationId]?.items.length ?? 0;
 
@@ -528,6 +529,8 @@ function UpcomingMeetings({ conversationId }: { conversationId: string }) {
         {meetings.map((m) => {
           const start = new Date(m.startsAt);
           const live = Date.now() >= start.getTime();
+          const liveRoom = activeCalls[`meeting:${m.id}`];
+          const liveCount = liveRoom?.participants.length ?? 0;
           return (
             <li
               key={m.id}
@@ -536,7 +539,9 @@ function UpcomingMeetings({ conversationId }: { conversationId: string }) {
               <CalendarClock
                 className={cn(
                   "h-3.5 w-3.5 shrink-0",
-                  live ? "text-[#B55E27] dark:text-[#E29763]" : "text-[#9CA3AF]"
+                  live || liveCount > 0
+                    ? "text-[#B55E27] dark:text-[#E29763]"
+                    : "text-[#9CA3AF]"
                 )}
               />
               <span className="min-w-0 flex-1">
@@ -544,7 +549,9 @@ function UpcomingMeetings({ conversationId }: { conversationId: string }) {
                   {m.title}
                 </span>
                 <span className="block text-[11px] text-[#8B919E]">
-                  {live
+                  {liveCount > 0
+                    ? `${liveCount} in call now`
+                    : live
                     ? "Happening now"
                     : start.toLocaleString(undefined, {
                         weekday: "short",
@@ -555,17 +562,44 @@ function UpcomingMeetings({ conversationId }: { conversationId: string }) {
                       })}
                 </span>
               </span>
-              {m.link && (
-                <a
-                  href={m.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Join ${m.title}`}
-                  className="rounded-full p-1.5 text-[#B55E27] hover:bg-[#FBF2EC] dark:text-[#E29763] dark:hover:bg-[#2A1E17]"
-                >
-                  <Video className="h-3.5 w-3.5" />
-                </a>
-              )}
+              <div className="flex shrink-0 items-center gap-1">
+                {m.link ? (
+                  <a
+                    href={m.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Join ${m.title}`}
+                    title="Open meeting link"
+                    className="rounded-full p-1.5 text-[#B55E27] hover:bg-[#FBF2EC] dark:text-[#E29763] dark:hover:bg-[#2A1E17]"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      joinCall({
+                        roomId: `meeting:${m.id}`,
+                        conversationId: m.conversationId,
+                        meetingId: m.id,
+                        title: m.title,
+                        initialVideo: true,
+                      })
+                    }
+                    aria-label={`Join video call for ${m.title}`}
+                    title="Join Taskquay video call"
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full p-1.5 transition-colors",
+                      liveCount > 0
+                        ? "bg-emerald-500/15 px-2 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300"
+                        : "text-[#B55E27] hover:bg-[#FBF2EC] dark:text-[#E29763] dark:hover:bg-[#2A1E17]"
+                    )}
+                  >
+                    <Video className="h-3.5 w-3.5" />
+                    {liveCount > 0 && <span>Join</span>}
+                  </button>
+                )}
+              </div>
             </li>
           );
         })}
