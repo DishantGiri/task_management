@@ -198,12 +198,16 @@ model SocialComment {
   content   String                  @db.Text
   postId    String
   authorId  String
+  parentId  String?
   createdAt DateTime                @default(now())
   post      SocialPost              @relation(fields: [postId], references: [id], onDelete: Cascade)
   author    User                    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent    SocialComment?          @relation("SocialCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   SocialComment[]         @relation("SocialCommentReplies")
   reactions SocialCommentReaction[]
 
-  @@index([postId, createdAt, id])
+  @@index([postId, parentId, createdAt, id])
+  @@index([parentId, createdAt])
   @@index([authorId])
 }
 

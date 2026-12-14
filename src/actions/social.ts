@@ -190,19 +190,27 @@ export async function reactToSocialPost(postId: string, emoji: string | null) {
 
 const ALLOWED_REACTIONS = ["👍", "❤️", "😂", "🎉", "🔥", "👏"];
 
+const commentSelectInclude = {
+  author: { select: author },
+  reactions: {
+    select: {
+      userId: true,
+      emoji: true,
+      user: { select: { name: true, avatarUrl: true } },
+    },
+    orderBy: { createdAt: "asc" as const },
+  },
+} as const;
+
 export async function getSocialComments(postId: string, cursor?: string) {
   await requireAuth();
   const rows = await prisma.socialComment.findMany({
-    where: { postId },
+    where: { postId, parentId: null },
     include: {
-      author: { select: author },
-      reactions: {
-        select: {
-          userId: true,
-          emoji: true,
-          user: { select: { name: true, avatarUrl: true } },
-        },
-        orderBy: { createdAt: "asc" },
+      ...commentSelectInclude,
+      replies: {
+        include: commentSelectInclude,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       },
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -210,14 +218,23 @@ export async function getSocialComments(postId: string, cursor?: string) {
     take: 31,
   });
   return {
-    comments: rows
-      .slice(0, 30)
-      .map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
+    comments: rows.slice(0, 30).map((row) => ({
+      ...row,
+      createdAt: row.createdAt.toISOString(),
+      replies: row.replies.map((reply) => ({
+        ...reply,
+        createdAt: reply.createdAt.toISOString(),
+      })),
+    })),
     hasMore: rows.length > 30,
   };
 }
 
-export async function commentOnSocialPost(postId: string, content: string) {
+export async function commentOnSocialPost(
+  postId: string,
+  content: string,
+  parentId?: string | null,
+) {
   const user = await requireAuth();
   const parsed = z.string().trim().min(1).max(3000).safeParse(content);
   if (!parsed.success)
@@ -227,20 +244,64 @@ export async function commentOnSocialPost(postId: string, content: string) {
     select: { authorId: true },
   });
   if (!post) return { error: "Post unavailable." };
+
+  let resolvedParentId: string | null = null;
+  let replyAuthorId: string | null = null;
+  if (parentId) {
+    const parent = await prisma.socialComment.findFirst({
+      where: { id: parentId, postId },
+      select: { id: true, parentId: true, authorId: true },
+    });
+    if (!parent) return { error: "Comment unavailable." };
+    // Keep threads 2 levels deep so replies never indent off-screen
+    resolvedParentId = parent.parentId ?? parent.id;
+    replyAuthorId = parent.authorId;
+  }
+
   await prisma.socialComment.create({
-    data: { postId, authorId: user.id, content: parsed.data },
+    data: {
+      postId,
+      authorId: user.id,
+      parentId: resolvedParentId,
+      content: parsed.data,
+    },
   });
-  await Promise.allSettled([
+
+  const notifications: Promise<unknown>[] = [
     notifyMentions(parsed.data, postId, user.id, user.name),
-    createNotification({
-      userId: post.authorId,
-      actorId: user.id,
-      type: "COMMENT_ADDED",
-      title: "New comment on your post",
-      message: `${user.name} commented on your post.`,
-      link: `/feed?post=${postId}`,
-    }),
-  ]);
+  ];
+
+  if (replyAuthorId && replyAuthorId !== user.id) {
+    notifications.push(
+      createNotification({
+        userId: replyAuthorId,
+        actorId: user.id,
+        type: "COMMENT_ADDED",
+        title: "New reply to your comment",
+        message: `${user.name} replied to your comment.`,
+        link: `/feed?post=${postId}`,
+      }),
+    );
+  }
+
+  if (post.authorId !== user.id && post.authorId !== replyAuthorId) {
+    notifications.push(
+      createNotification({
+        userId: post.authorId,
+        actorId: user.id,
+        type: "COMMENT_ADDED",
+        title: resolvedParentId
+          ? "New reply on your post"
+          : "New comment on your post",
+        message: resolvedParentId
+          ? `${user.name} replied to a comment on your post.`
+          : `${user.name} commented on your post.`,
+        link: `/feed?post=${postId}`,
+      }),
+    );
+  }
+
+  await Promise.allSettled(notifications);
   revalidatePath("/feed");
   return { success: true };
 }
