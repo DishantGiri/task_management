@@ -100,6 +100,36 @@ export interface ChatConversationDTO {
   myRole: "ADMIN" | "MEMBER";
 }
 
+export interface CallParticipantDTO {
+  peerId: string;
+  userId: string;
+  name: string;
+  avatarUrl: string | null;
+  micOn: boolean;
+  camOn: boolean;
+  screenOn: boolean;
+  handRaised?: boolean;
+  joinedAt: string;
+}
+
+export interface CallRoomSummaryDTO {
+  roomId: string;
+  conversationId: string;
+  meetingId: string | null;
+  title: string;
+  startedAt: string;
+  startedById: string;
+  participants: CallParticipantDTO[];
+}
+
+export type CallSignalType = "offer" | "answer" | "ice";
+
+export interface IceServerConfig {
+  urls: string | string[];
+  username?: string;
+  credential?: string;
+}
+
 export type ChatStreamEvent =
   | { kind: "message"; message: ChatMessageDTO }
   | { kind: "message-updated"; message: ChatMessageDTO }
@@ -129,4 +159,46 @@ export type ChatStreamEvent =
       kind: "typing";
       conversationId: string;
       user: { id: string; name: string };
+    }
+  | {
+      kind: "call-room-update";
+      roomId: string;
+      conversationId: string;
+      room: CallRoomSummaryDTO | null;
+    }
+  | {
+      kind: "call-incoming";
+      room: CallRoomSummaryDTO;
+      from: { id: string; name: string; avatarUrl: string | null };
+      audioOnly: boolean;
+    }
+  | {
+      kind: "call-peer-joined";
+      roomId: string;
+      peer: CallParticipantDTO;
+    }
+  | {
+      kind: "call-peer-left";
+      roomId: string;
+      peerId: string;
+    }
+  | {
+      kind: "call-peer-updated";
+      roomId: string;
+      peer: CallParticipantDTO;
+    }
+  | {
+      kind: "call-signal";
+      roomId: string;
+      fromPeerId: string;
+      toPeerId: string;
+      signalType: CallSignalType;
+      payload: unknown;
+    }
+  | {
+      kind: "call-declined";
+      roomId: string;
+      conversationId: string;
+      declinedBy: { id: string; name: string };
+      endedCall: boolean;
     };

@@ -512,6 +512,17 @@ export function stopPokeSound(): void {
   }
 }
 
+/** Shared gesture-unlocked AudioContext for call tones and chimes. */
+export async function getSharedAudioContext(): Promise<AudioContext | null> {
+  const Ctor = getAudioContextCtor();
+  if (!Ctor) return null;
+  if (!pokeCtx) pokeCtx = new Ctor();
+  if (pokeCtx.state !== "running") {
+    await pokeCtx.resume().catch(() => {});
+  }
+  return pokeCtx.state === "running" ? pokeCtx : null;
+}
+
 /** Meeting reminder chime: always plays. */
 export function playReminderSound(): void {
   playNotificationChime(0.9);

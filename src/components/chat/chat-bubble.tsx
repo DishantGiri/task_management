@@ -11,8 +11,10 @@ import {
   Maximize2,
   MessageCircle,
   MessagesSquare,
+  Phone,
   Plus,
   Users,
+  Video,
   X,
 } from "@/components/icons";
 import { cn } from "@/lib/utils";
@@ -69,6 +71,9 @@ export function ChatBubble() {
     bubbleConversationId: activeId,
     setBubbleConversationId: setActiveId,
     pokeSignal,
+    activeCalls,
+    currentCall,
+    joinCall,
   } = useChat();
   const [nudging, setNudging] = useState(false);
   useEffect(() => {
@@ -87,6 +92,15 @@ export function ChatBubble() {
     () => conversations.find((c) => c.id === activeId) ?? null,
     [activeId, conversations]
   );
+
+  const liveCall = useMemo(() => {
+    if (!active) return null;
+    return (
+      Object.values(activeCalls).find(
+        (r) => r.conversationId === active.id && r.participants.length > 0
+      ) ?? null
+    );
+  }, [active, activeCalls]);
 
   useEffect(() => setShowDetails(false), [activeId]);
 
@@ -170,6 +184,63 @@ export function ChatBubble() {
                       </span>
                     </span>
                   </button>
+                  {liveCall ? (
+                    <button
+                      type="button"
+                      disabled={currentCall?.roomId === liveCall.roomId}
+                      onClick={() =>
+                        joinCall({
+                          roomId: liveCall.roomId,
+                          conversationId: liveCall.conversationId,
+                          meetingId: liveCall.meetingId,
+                          title: liveCall.title,
+                          initialVideo: true,
+                        })
+                      }
+                      className={cn(
+                        "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
+                        currentCall?.roomId === liveCall.roomId
+                          ? "cursor-default bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+                          : "bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#071A10] dark:hover:bg-emerald-400"
+                      )}
+                    >
+                      <Video className="h-3 w-3" />
+                      {currentCall?.roomId === liveCall.roomId
+                        ? "In call"
+                        : `Join (${liveCall.participants.length})`}
+                    </button>
+                  ) : (
+                    <>
+                      <HeaderIcon
+                        label="Audio call"
+                        onClick={() =>
+                          joinCall({
+                            roomId: `conv:${active.id}`,
+                            conversationId: active.id,
+                            meetingId: null,
+                            title: conversationTitle(active, me.id),
+                            initialVideo: false,
+                          })
+                        }
+                      >
+                        <Phone className="h-4 w-4" />
+                      </HeaderIcon>
+                      <HeaderIcon
+                        label="Video call"
+                        onClick={() =>
+                          joinCall({
+                            roomId: `conv:${active.id}`,
+                            conversationId: active.id,
+                            meetingId: null,
+                            title: conversationTitle(active, me.id),
+                            initialVideo: true,
+                          })
+                        }
+                      >
+                        <Video className="h-4 w-4" />
+                      </HeaderIcon>
+                    </>
+                  )}
                   {other && <PokeButton userId={other.id} name={other.name} />}
                   {active.type === "GROUP" && (
                     <PokeButton conversationId={active.id} name={active.name ?? "the group"} />

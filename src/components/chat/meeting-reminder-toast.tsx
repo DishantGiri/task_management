@@ -3,6 +3,7 @@
 import { format } from "date-fns";
 import {
   CalendarClock,
+  ExternalLink,
   Video,
   X,
 } from "@/components/icons";
@@ -13,12 +14,14 @@ export function MeetingReminderToast({
   phase,
   conversationTitle,
   onOpenChat,
+  onJoinCall,
   onDismiss,
 }: {
   meeting: ChatMeetingDTO;
   phase: "soon" | "now";
   conversationTitle: string;
   onOpenChat: () => void;
+  onJoinCall?: () => void;
   onDismiss: () => void;
 }) {
   const start = new Date(meeting.startsAt);
@@ -73,7 +76,7 @@ export function MeetingReminderToast({
         >
           Open chat
         </button>
-        {meeting.link && (
+        {meeting.link ? (
           <a
             href={meeting.link}
             target="_blank"
@@ -81,10 +84,22 @@ export function MeetingReminderToast({
             onClick={onDismiss}
             className="inline-flex items-center gap-1.5 rounded-full bg-[#B55E27] px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#9E4F1E] dark:bg-[#E29763] dark:text-[#1A120C] dark:hover:bg-[#EBA77A]"
           >
-            <Video className="h-3.5 w-3.5" />
-            Join
+            <ExternalLink className="h-3.5 w-3.5" />
+            Join meeting
           </a>
-        )}
+        ) : onJoinCall ? (
+          <button
+            type="button"
+            onClick={() => {
+              onJoinCall();
+              onDismiss();
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#B55E27] px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#9E4F1E] dark:bg-[#E29763] dark:text-[#1A120C] dark:hover:bg-[#EBA77A]"
+          >
+            <Video className="h-3.5 w-3.5" />
+            Join video call
+          </button>
+        ) : null}
       </div>
     </div>
   );

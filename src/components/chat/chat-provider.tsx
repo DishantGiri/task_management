@@ -18,9 +18,19 @@ import {
   showDesktopPopoutNotification,
   stopPokeSound,
 } from "@/lib/notifications/desktop-notify";
+import {
+  startIncomingCallRingtone,
+  stopIncomingCallRingtone,
+} from "@/lib/notifications/call-sounds";
 import { PokeToast } from "@/components/chat/poke-toast";
 import { MeetingReminderToast } from "@/components/chat/meeting-reminder-toast";
+import { IncomingCallToast } from "@/components/chat/incoming-call-toast";
+import {
+  CallRoomOverlay,
+  type ActiveCallSession,
+} from "@/components/chat/call-room-overlay";
 import type {
+  CallRoomSummaryDTO,
   ChatAttachmentDTO,
   ChatConversationDTO,
   ChatMeetingDTO,
@@ -132,6 +142,12 @@ interface ChatContextValue {
   setBubbleOpen: (open: boolean) => void;
   bubbleConversationId: string | null;
   setBubbleConversationId: (id: string | null) => void;
+  /** Active WebRTC video/audio call rooms keyed by roomId. */
+  activeCalls: Record<string, CallRoomSummaryDTO>;
+  /** Currently joined WebRTC call session, if any. */
+  currentCall: ActiveCallSession | null;
+  joinCall: (session: ActiveCallSession) => void;
+  leaveCall: () => void;
 }
 
 const ChatContext = createContext<ChatContextValue | null>(null);
@@ -206,6 +222,31 @@ export function ChatProvider({
   const [bubbleConversationId, setBubbleConversationId] = useState<string | null>(
     null
   );
+  const [activeCalls, setActiveCalls] = useState<Record<string, CallRoomSummaryDTO>>({});
+  const [currentCall, setCurrentCall] = useState<ActiveCallSession | null>(null);
+  const currentCallRef = useRef<ActiveCallSession | null>(null);
+  currentCallRef.current = currentCall;
+  const callListenersRef = useRef<Set<(ev: ChatStreamEvent) => void>>(new Set());
+
+  const subscribeCallEvents = useCallback(
+    (handler: (ev: ChatStreamEvent) => void) => {
+      callListenersRef.current.add(handler);
+      return () => {
+        callListenersRef.current.delete(handler);
+      };
+    },
+    []
+  );
+
+  const joinCall = useCallback((session: ActiveCallSession) => {
+    stopIncomingCallRingtone();
+    toast.dismiss(`call-incoming-${session.roomId}`);
+    setCurrentCall(session);
+  }, []);
+
+  const leaveCall = useCallback(() => {
+    setCurrentCall(null);
+  }, []);
 
   const conversationsRef = useRef(conversations);
   conversationsRef.current = conversations;
@@ -280,6 +321,17 @@ export function ChatProvider({
   const loadPresence = useCallback(async () => {
     const res = await jsonFetch<string[]>("/api/chat/presence");
     if (res.ok && res.data) setOnlineUserIds(new Set(res.data));
+  }, []);
+
+  const loadActiveCalls = useCallback(async () => {
+    const res = await jsonFetch<{ rooms: CallRoomSummaryDTO[] }>("/api/chat/calls");
+    if (res.ok && res.data?.rooms) {
+      const next: Record<string, CallRoomSummaryDTO> = {};
+      for (const room of res.data.rooms) {
+        if (room.participants.length > 0) next[room.roomId] = room;
+      }
+      setActiveCalls(next);
+    }
   }, []);
 
   const loadDirectory = useCallback(async () => {
@@ -542,6 +594,15 @@ export function ChatProvider({
                   setBubbleConversationId(meeting.conversationId);
                   setBubbleOpen(true);
                 }}
+                onJoinCall={() =>
+                  joinCall({
+                    roomId: `meeting:${meeting.id}`,
+                    conversationId: meeting.conversationId,
+                    meetingId: meeting.id,
+                    title: meeting.title,
+                    initialVideo: true,
+                  })
+                }
                 onDismiss={() => toast.dismiss(t)}
               />
             ),
@@ -580,9 +641,118 @@ export function ChatProvider({
           }));
           break;
         }
+        case "call-room-update": {
+          if (!event.room || event.room.participants.length === 0) {
+            stopIncomingCallRingtone();
+            toast.dismiss(`call-incoming-${event.roomId}`);
+          }
+          setActiveCalls((prev) => {
+            const next = { ...prev };
+            if (!event.room || event.room.participants.length === 0) {
+              delete next[event.roomId];
+            } else {
+              next[event.roomId] = event.room;
+            }
+            return next;
+          });
+          break;
+        }
+        case "call-incoming": {
+          if (event.from.id === me.id) break;
+          if (currentCallRef.current?.roomId === event.room.roomId) break;
+          startIncomingCallRingtone();
+          const { room, from, audioOnly } = event;
+          toast.custom(
+            (t) => (
+              <IncomingCallToast
+                room={room}
+                from={from}
+                audioOnly={audioOnly}
+                onJoinVideo={() => {
+                  stopIncomingCallRingtone();
+                  toast.dismiss(t);
+                  joinCall({
+                    roomId: room.roomId,
+                    conversationId: room.conversationId,
+                    meetingId: room.meetingId,
+                    title: room.title,
+                    initialVideo: true,
+                  });
+                }}
+                onJoinAudio={() => {
+                  stopIncomingCallRingtone();
+                  toast.dismiss(t);
+                  joinCall({
+                    roomId: room.roomId,
+                    conversationId: room.conversationId,
+                    meetingId: room.meetingId,
+                    title: room.title,
+                    initialVideo: false,
+                  });
+                }}
+                onDecline={() => {
+                  stopIncomingCallRingtone();
+                  toast.dismiss(t);
+                  void fetch("/api/chat/calls", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      action: "decline",
+                      roomId: room.roomId,
+                      conversationId: room.conversationId,
+                    }),
+                  }).catch(() => {});
+                }}
+              />
+            ),
+            {
+              id: `call-incoming-${room.roomId}`,
+              duration: 30_000,
+              onDismiss: () => stopIncomingCallRingtone(),
+              onAutoClose: () => stopIncomingCallRingtone(),
+              unstyled: true,
+              style: {
+                background: "transparent",
+                border: "none",
+                boxShadow: "none",
+                padding: 0,
+                width: "auto",
+              },
+            }
+          );
+          if (document.hidden) {
+            showDesktopPopoutNotification({
+              id: `call-incoming-${room.roomId}`,
+              title: audioOnly
+                ? `${from.name} started an audio call`
+                : `${from.name} started a video call`,
+              body: room.title,
+            });
+          }
+          break;
+        }
+        case "call-peer-joined":
+        case "call-peer-left":
+        case "call-peer-updated":
+        case "call-signal":
+        case "call-declined": {
+          for (const listener of callListenersRef.current) {
+            listener(event);
+          }
+          break;
+        }
       }
     },
-    [fetchConversation, isViewing, markRead, me.id, me.name, patchThread, upsertConversation]
+    [
+      fetchConversation,
+      isViewing,
+      joinCall,
+      markRead,
+      me.id,
+      me.name,
+      patchThread,
+      upsertConversation,
+    ]
   );
 
   const handleEventRef = useRef(handleEvent);
@@ -591,6 +761,7 @@ export function ChatProvider({
   useEffect(() => {
     void loadConversations();
     void loadPresence();
+    void loadActiveCalls();
 
     let es: EventSource | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -609,6 +780,7 @@ export function ChatProvider({
       es.addEventListener("connected", () => {
         // Catch up on anything missed while disconnected.
         void loadConversations();
+        void loadActiveCalls();
       });
       es.onerror = () => {
         if (es?.readyState === EventSource.CLOSED) {
@@ -640,7 +812,7 @@ export function ChatProvider({
       clearInterval(reconcileTimer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [loadConversations, loadPresence, markRead]);
+  }, [loadActiveCalls, loadConversations, loadPresence, markRead]);
 
   // Preload the poke sound and unlock audio on the first interaction.
   useEffect(() => preparePokeSound(), []);
@@ -1176,6 +1348,10 @@ export function ChatProvider({
       setBubbleOpen,
       bubbleConversationId,
       setBubbleConversationId,
+      activeCalls,
+      currentCall,
+      joinCall,
+      leaveCall,
     }),
     [
       me,
@@ -1217,8 +1393,25 @@ export function ChatProvider({
       pokeSignal,
       bubbleOpen,
       bubbleConversationId,
+      activeCalls,
+      currentCall,
+      joinCall,
+      leaveCall,
     ]
   );
 
-  return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
+  return (
+    <ChatContext.Provider value={value}>
+      {children}
+      {currentCall && (
+        <CallRoomOverlay
+          key={currentCall.roomId}
+          session={currentCall}
+          me={me}
+          subscribeCallEvents={subscribeCallEvents}
+          onEnded={leaveCall}
+        />
+      )}
+    </ChatContext.Provider>
+  );
 }

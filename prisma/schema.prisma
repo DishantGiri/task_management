@@ -113,7 +113,8 @@ model Department {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  users User[]
+  users    User[]
+  meetings Meeting[]
 }
 
 model User {
@@ -167,6 +168,10 @@ model User {
   socialCommentReactions SocialCommentReaction[]
   socialReactions        SocialReaction[]
   socialUploads          SocialUpload[]
+  hostedMeetings         Meeting[]             @relation("MeetingHost")
+  meetingParticipants    MeetingParticipant[]
+  meetingInvitesCreated  MeetingInvite[]       @relation("MeetingInviteCreator")
+  meetingInvitesReceived MeetingInvite[]       @relation("MeetingInviteUser")
 
   @@index([departmentId])
   @@index([role, status])
@@ -339,6 +344,7 @@ model Project {
   posts        ProjectPost[]
   customFields ProjectCustomField[]
   activityLogs ActivityLog[]
+  meetings     Meeting[]
 
   @@index([managerId])
   @@index([status])
@@ -406,6 +412,7 @@ model Task {
   customFieldValues TaskCustomFieldValue[]
   notifications     Notification[]
   activityLogs      ActivityLog[]
+  meetings          Meeting[]
 
   @@index([projectId, status])
   @@index([assigneeId, status])
@@ -826,4 +833,380 @@ model OfficeHoliday {
   createdBy User? @relation("HolidayCreator", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([date])
+}
+
+/* ============================================================================
+ * TASKQUAY MEETINGS (Production Video Meetings, Collaboration, Recording & AI)
+ * ========================================================================== */
+
+enum MeetingAccessPolicy {
+  WORKSPACE_ONLY
+  INVITED_ONLY
+  GUEST_ALLOWED
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  LIVE
+  ENDED
+  CANCELLED
+}
+
+enum MeetingRecurrence {
+  NONE
+  DAILY
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+}
+
+enum MeetingParticipantRole {
+  HOST
+  CO_HOST
+  PARTICIPANT
+  GUEST
+  VIEW_ONLY
+}
+
+enum MeetingParticipantStatus {
+  WAITING
+  ADMITTED
+  DENIED
+  REMOVED
+  LEFT
+}
+
+enum MeetingEncryptionMode {
+  STANDARD_DTLS
+  E2EE
+}
+
+enum MeetingRecordingStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+  DELETED
+}
+
+enum MeetingBroadcastStatus {
+  IDLE
+  STARTING
+  LIVE
+  STOPPED
+  FAILED
+}
+
+model Meeting {
+  id                       String                 @id @default(cuid())
+  code                     String                 @unique @db.VarChar(32)
+  title                    String                 @db.VarChar(200)
+  description              String?                @db.Text
+  hostId                   String
+  projectId                String?
+  taskId                   String?
+  departmentId             String?
+  status                   MeetingStatus          @default(SCHEDULED)
+  startsAt                 DateTime
+  endsAt                   DateTime?
+  durationMin              Int                    @default(45)
+  timezone                 String                 @default("UTC") @db.VarChar(64)
+  recurrence               MeetingRecurrence      @default(NONE)
+  recurrenceRule           String?                @db.VarChar(255)
+  recurrenceEndAt          DateTime?
+  remindMinutes            Int                    @default(10)
+  reminderSentAt           DateTime?
+  startedAt                DateTime?
+  endedAt                  DateTime?
+  cancelledAt              DateTime?
+  accessPolicy             MeetingAccessPolicy    @default(WORKSPACE_ONLY)
+  waitingRoomEnabled       Boolean                @default(true)
+  isLocked                 Boolean                @default(false)
+  encryptionMode           MeetingEncryptionMode  @default(STANDARD_DTLS)
+  retentionDays            Int                    @default(90)
+  allowChat                Boolean                @default(true)
+  allowScreenShare         Boolean                @default(true)
+  allowReactions           Boolean                @default(true)
+  allowPolls               Boolean                @default(true)
+  allowQa                  Boolean                @default(true)
+  allowMic                 Boolean                @default(true)
+  allowCamera              Boolean                @default(true)
+  allowGuestChat           Boolean                @default(true)
+  allowGuestHistory        Boolean                @default(false)
+  autoRecord               Boolean                @default(false)
+  autoTranscribe           Boolean                @default(false)
+  allowAiNotes             Boolean                @default(true)
+  mediaProvider            String                 @default("auto") @db.VarChar(32)
+  livekitRoomName          String?                @db.VarChar(128)
+  spotlightPeerId          String?                @db.VarChar(128)
+  broadcastStatus          MeetingBroadcastStatus @default(IDLE)
+  broadcastUrl             String?                @db.VarChar(500)
+  broadcastEgressId        String?                @db.VarChar(128)
+  externalCalendarProvider String?                @db.VarChar(32)
+  externalCalendarEventId  String?                @db.VarChar(255)
+  sipPin                   String?                @db.VarChar(16)
+  createdAt                DateTime               @default(now())
+  updatedAt                DateTime               @updatedAt
+
+  host               User                       @relation("MeetingHost", fields: [hostId], references: [id], onDelete: Cascade)
+  project            Project?                   @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  task               Task?                      @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  department         Department?                @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  invites            MeetingInvite[]
+  participants       MeetingParticipant[]
+  chatMessages       MeetingChatMessage[]
+  breakoutRooms      MeetingBreakoutRoom[]
+  polls              MeetingPoll[]
+  qaItems            MeetingQaItem[]
+  recordings         MeetingRecording[]
+  transcriptSegments MeetingTranscriptSegment[]
+  aiNotes            MeetingAiNote[]
+  auditEvents        MeetingAuditEvent[]
+
+  @@index([hostId, startsAt])
+  @@index([projectId, startsAt])
+  @@index([taskId, startsAt])
+  @@index([departmentId, startsAt])
+  @@index([status, startsAt])
+}
+
+model MeetingInvite {
+  id          String                 @id @default(cuid())
+  meetingId   String
+  token       String                 @unique @db.VarChar(96)
+  email       String?                @db.VarChar(191)
+  userId      String?
+  role        MeetingParticipantRole @default(PARTICIPANT)
+  maxUses     Int?
+  useCount    Int                    @default(0)
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  rsvpStatus  ChatMeetingResponse?
+  createdById String
+  createdAt   DateTime               @default(now())
+
+  meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user      User?   @relation("MeetingInviteUser", fields: [userId], references: [id], onDelete: SetNull)
+  createdBy User    @relation("MeetingInviteCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([meetingId])
+  @@index([userId])
+  @@index([email])
+}
+
+model MeetingParticipant {
+  id               String                   @id @default(cuid())
+  meetingId        String
+  userId           String?
+  guestTokenHash   String?                  @db.VarChar(128)
+  displayName      String                   @db.VarChar(120)
+  email            String?                  @db.VarChar(191)
+  role             MeetingParticipantRole   @default(PARTICIPANT)
+  status           MeetingParticipantStatus @default(WAITING)
+  isCompanion      Boolean                  @default(false)
+  isBlocked        Boolean                  @default(false)
+  canPublishAudio  Boolean                  @default(true)
+  canPublishVideo  Boolean                  @default(true)
+  canShareScreen   Boolean                  @default(true)
+  canChat          Boolean                  @default(true)
+  handRaisedAt     DateTime?
+  breakoutRoomId   String?
+  joinedAt         DateTime?
+  leftAt           DateTime?
+  totalDurationSec Int                      @default(0)
+  lastSeenAt       DateTime                 @default(now())
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+
+  meeting      Meeting              @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user         User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  breakoutRoom MeetingBreakoutRoom? @relation(fields: [breakoutRoomId], references: [id], onDelete: SetNull)
+
+  @@index([meetingId, status])
+  @@index([meetingId, userId])
+  @@index([meetingId, guestTokenHash])
+  @@index([breakoutRoomId])
+}
+
+model MeetingBreakoutRoom {
+  id              String    @id @default(cuid())
+  meetingId       String
+  name            String    @db.VarChar(100)
+  isOpen          Boolean   @default(true)
+  endsAt          DateTime?
+  helpRequestedAt DateTime?
+  announcement    String?   @db.Text
+  createdAt       DateTime  @default(now())
+
+  meeting      Meeting              @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  participants MeetingParticipant[]
+  chatMessages MeetingChatMessage[]
+
+  @@index([meetingId])
+}
+
+model MeetingChatMessage {
+  id              String   @id @default(cuid())
+  meetingId       String
+  breakoutRoomId  String?
+  participantId   String?
+  senderUserId    String?
+  senderName      String   @db.VarChar(120)
+  isGuest         Boolean  @default(false)
+  content         String   @db.Text
+  visibleToGuests Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  meeting      Meeting              @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  breakoutRoom MeetingBreakoutRoom? @relation(fields: [breakoutRoomId], references: [id], onDelete: SetNull)
+
+  @@index([meetingId, breakoutRoomId, createdAt])
+}
+
+model MeetingPoll {
+  id          String   @id @default(cuid())
+  meetingId   String
+  createdById String
+  question    String   @db.VarChar(300)
+  options     Json
+  isAnonymous Boolean  @default(false)
+  isClosed    Boolean  @default(false)
+  showResults Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  meeting Meeting           @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  votes   MeetingPollVote[]
+
+  @@index([meetingId, createdAt])
+}
+
+model MeetingPollVote {
+  id          String   @id @default(cuid())
+  pollId      String
+  voterKey    String   @db.VarChar(128)
+  voterName   String   @db.VarChar(120)
+  optionIndex Int
+  createdAt   DateTime @default(now())
+
+  poll MeetingPoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, voterKey])
+  @@index([pollId])
+}
+
+model MeetingQaItem {
+  id                  String   @id @default(cuid())
+  meetingId           String
+  authorParticipantId String?
+  authorUserId        String?
+  authorName          String   @db.VarChar(120)
+  question            String   @db.Text
+  answer              String?  @db.Text
+  isAnswered          Boolean  @default(false)
+  isPinned            Boolean  @default(false)
+  isHidden            Boolean  @default(false)
+  upvoteCount         Int      @default(0)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  meeting Meeting           @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  upvotes MeetingQaUpvote[]
+
+  @@index([meetingId, createdAt])
+}
+
+model MeetingQaUpvote {
+  id        String   @id @default(cuid())
+  qaItemId  String
+  voterKey  String   @db.VarChar(128)
+  createdAt DateTime @default(now())
+
+  qaItem MeetingQaItem @relation(fields: [qaItemId], references: [id], onDelete: Cascade)
+
+  @@unique([qaItemId, voterKey])
+  @@index([qaItemId])
+}
+
+model MeetingRecording {
+  id               String                 @id @default(cuid())
+  meetingId        String
+  provider         String                 @default("local") @db.VarChar(32)
+  providerEgressId String?                @unique @db.VarChar(128)
+  status           MeetingRecordingStatus @default(PENDING)
+  storagePath      String?                @db.VarChar(512)
+  externalUrl      String?                @db.VarChar(1000)
+  mimeType         String?                @db.VarChar(128)
+  fileSize         Int?
+  durationSec      Int?
+  startedById      String?
+  startedAt        DateTime               @default(now())
+  completedAt      DateTime?
+  expiresAt        DateTime?
+  deletedAt        DateTime?
+  errorMessage     String?                @db.Text
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId, status])
+  @@index([expiresAt])
+}
+
+model MeetingTranscriptSegment {
+  id             String   @id @default(cuid())
+  meetingId      String
+  speakerName    String   @db.VarChar(120)
+  speakerUserId  String?
+  language       String   @default("en") @db.VarChar(16)
+  text           String   @db.Text
+  translatedText String?  @db.Text
+  translatedLang String?  @db.VarChar(16)
+  offsetSec      Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId, offsetSec, createdAt])
+}
+
+model MeetingAiNote {
+  id            String   @id @default(cuid())
+  meetingId     String
+  summary       String   @db.LongText
+  decisions     Json
+  actionItems   Json
+  provider      String   @db.VarChar(64)
+  generatedById String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId, createdAt])
+}
+
+model MeetingAuditEvent {
+  id          String   @id @default(cuid())
+  meetingId   String
+  actorUserId String?
+  actorName   String   @db.VarChar(120)
+  action      String   @db.VarChar(64)
+  targetId    String?  @db.VarChar(128)
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId, createdAt])
+  @@index([action])
+}
+
+model MeetingWebhookEvent {
+  id          String   @id @default(cuid())
+  provider    String   @db.VarChar(32)
+  eventId     String   @unique @db.VarChar(191)
+  eventType   String   @db.VarChar(64)
+  payload     Json
+  processedAt DateTime @default(now())
+
+  @@index([provider, processedAt])
 }

@@ -21,8 +21,12 @@ import {
   ImagePlus,
   Loader2,
   Paperclip,
+  Phone,
+  PhoneOff,
   Pin,
   SendHorizontal,
+  Video,
+  VideoOff,
   X,
 } from "@/components/icons";
 import { toast } from "sonner";
@@ -42,6 +46,7 @@ import { SharedPostCard } from "@/components/chat/shared-post-card";
 import { FileKindIcon, getFileKind } from "@/components/chat/file-kind";
 import {
   PersonAvatar,
+  conversationTitle,
   extractMediaTokens,
   feedPostHref,
   formatBytes,
@@ -53,11 +58,17 @@ import {
   shouldGroupWith,
 } from "@/components/chat/chat-utils";
 import {
+  formatCallDurationShort,
+  parseCallLogToken,
+  type CallLogPayload,
+} from "@/lib/chat/call-log";
+import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type {
+  CallRoomSummaryDTO,
   ChatAttachmentDTO,
   ChatConversationDTO,
   ChatMessageDTO,
@@ -100,6 +111,9 @@ export function MessageThread({
     focusTarget,
     openDirect,
     setBubbleConversationId,
+    activeCalls,
+    currentCall,
+    joinCall,
   } = useChat();
   const router = useRouter();
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -107,6 +121,18 @@ export function MessageThread({
   const conversationId = conversation.id;
   const thread = threads[conversationId];
   const items = useMemo(() => thread?.items ?? [], [thread?.items]);
+
+  // Track only the single most recent call log message per roomId so past cards
+  // can never display as "in progress" even if a previous server instance crashed mid-call.
+  const latestCallMsgIdByRoom = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const item of items) {
+      if (item.type !== "SYSTEM") continue;
+      const parsed = parseCallLogToken(item.content);
+      if (parsed) map[parsed.roomId] = item.id;
+    }
+    return map;
+  }, [items]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
@@ -390,12 +416,43 @@ export function MessageThread({
                     </div>
                   )}
                   {m.type === "SYSTEM" ? (
-                    <p className="my-2 text-center text-[11.5px] text-[#8B919E]">
-                      {m.content}
-                      <span className="ml-1.5 text-[#B5BAC4] dark:text-[#5D6370]">
-                        {formatMessageTime(m.createdAt)}
-                      </span>
-                    </p>
+                    (() => {
+                      const callLog = parseCallLogToken(m.content);
+                      if (callLog) {
+                        return (
+                          <CallHistoryCard
+                            message={m}
+                            callLog={callLog}
+                            meId={me.id}
+                            conversation={conversation}
+                            liveRoom={activeCalls[callLog.roomId] ?? null}
+                            isLatestForRoom={
+                              latestCallMsgIdByRoom[callLog.roomId] === m.id
+                            }
+                            inThisCall={currentCall?.roomId === callLog.roomId}
+                            onJoin={(video) =>
+                              joinCall({
+                                roomId: callLog.roomId,
+                                conversationId: conversation.id,
+                                meetingId: callLog.meetingId ?? null,
+                                title:
+                                  callLog.title ||
+                                  conversationTitle(conversation, me.id),
+                                initialVideo: video,
+                              })
+                            }
+                          />
+                        );
+                      }
+                      return (
+                        <p className="my-2 text-center text-[11.5px] text-[#8B919E]">
+                          {m.content}
+                          <span className="ml-1.5 text-[#B5BAC4] dark:text-[#5D6370]">
+                            {formatMessageTime(m.createdAt)}
+                          </span>
+                        </p>
+                      );
+                    })()
                   ) : (
                     <MessageRow
                       message={m}
@@ -1641,6 +1698,164 @@ function AttachmentBlock({
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function CallHistoryCard({
+  message,
+  callLog,
+  meId,
+  conversation,
+  liveRoom,
+  isLatestForRoom,
+  inThisCall,
+  onJoin,
+}: {
+  message: ChatMessageDTO;
+  callLog: CallLogPayload;
+  meId: string;
+  conversation: ChatConversationDTO;
+  liveRoom: CallRoomSummaryDTO | null;
+  isLatestForRoom: boolean;
+  inThisCall: boolean;
+  onJoin: (video: boolean) => void;
+}) {
+  const isVideo = callLog.mode === "video";
+  const isCaller = message.senderId === meId;
+  const callerFirst = message.sender.name.split(" ")[0] || "Someone";
+  const ageMs = Date.now() - new Date(message.createdAt).getTime();
+  // Only the single latest call message for this room with status === "live" can show as in-progress.
+  const isLive =
+    isLatestForRoom &&
+    callLog.status === "live" &&
+    (Boolean(liveRoom && liveRoom.participants.length > 0) || ageMs < 15_000);
+  const isDeclined = !isLive && callLog.status === "declined";
+  const isMissed = !isLive && (callLog.status === "missed" || isDeclined);
+  const liveCount =
+    liveRoom?.participants.length ?? callLog.participantsCount ?? 1;
+
+  const heading = isLive
+    ? isVideo
+      ? "Video call in progress"
+      : "Audio call in progress"
+    : isDeclined
+    ? isVideo
+      ? "Video call declined"
+      : "Audio call declined"
+    : isMissed
+    ? isCaller
+      ? isVideo
+        ? "Video call · No answer"
+        : "Audio call · No answer"
+      : isVideo
+      ? "Missed video call"
+      : "Missed audio call"
+    : isVideo
+    ? "Video call"
+    : "Audio call";
+
+  const subtitleParts: string[] = [];
+  if (isLive) {
+    subtitleParts.push(
+      conversation.type === "GROUP"
+        ? `${callerFirst} started · ${liveCount} in call`
+        : `${liveCount} in call`
+    );
+  } else if (isDeclined) {
+    if (callLog.declinedById === meId) {
+      subtitleParts.push("You declined");
+    } else if (callLog.declinedByName) {
+      subtitleParts.push(`Declined by ${callLog.declinedByName}`);
+    } else {
+      subtitleParts.push("Declined");
+    }
+  } else if (isMissed) {
+    subtitleParts.push(isCaller ? "Unanswered" : `From ${callerFirst}`);
+  } else {
+    if (callLog.durationSec && callLog.durationSec > 0) {
+      subtitleParts.push(formatCallDurationShort(callLog.durationSec));
+    } else {
+      subtitleParts.push("Ended");
+    }
+    if (
+      conversation.type === "GROUP" &&
+      callLog.participantsCount &&
+      callLog.participantsCount >= 2
+    ) {
+      subtitleParts.push(`${callLog.participantsCount} joined`);
+    }
+  }
+  subtitleParts.push(formatMessageTime(message.createdAt));
+
+  return (
+    <div className="my-2.5 flex justify-center">
+      <div
+        className={cn(
+          "flex w-full max-w-[348px] items-center gap-3 rounded-2xl border px-3.5 py-2.5 transition-colors",
+          isLive
+            ? "border-emerald-500/30 bg-emerald-500/[0.07] dark:border-emerald-500/30 dark:bg-emerald-500/[0.08]"
+            : isMissed
+            ? "border-rose-500/20 bg-white dark:border-rose-500/20 dark:bg-[#17181E]"
+            : "border-[#EAECF0] bg-white dark:border-white/[0.07] dark:bg-[#17181E]"
+        )}
+      >
+        <span
+          className={cn(
+            "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
+            isLive
+              ? "bg-emerald-500/15 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400"
+              : isMissed
+              ? "bg-rose-500/12 text-rose-600 dark:bg-rose-500/15 dark:text-rose-400"
+              : "bg-[#F3F4F6] text-[#525866] dark:bg-white/[0.07] dark:text-[#C4C9D4]"
+          )}
+        >
+          {isMissed ? (
+            isVideo ? (
+              <VideoOff className="h-4 w-4" />
+            ) : (
+              <PhoneOff className="h-4 w-4" />
+            )
+          ) : isVideo ? (
+            <Video className="h-4 w-4" />
+          ) : (
+            <Phone className="h-4 w-4" />
+          )}
+        </span>
+
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-semibold text-[#20232B] dark:text-[#F4F6FA]">
+            {heading}
+          </p>
+          <p className="truncate text-[11.5px] text-[#737987] dark:text-[#969DA9]">
+            {subtitleParts.join(" · ")}
+          </p>
+        </div>
+
+        {isLive ? (
+          <button
+            type="button"
+            disabled={inThisCall}
+            onClick={() => onJoin(isVideo)}
+            className={cn(
+              "shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors",
+              inThisCall
+                ? "cursor-default bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                : "bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-[#071A10] dark:hover:bg-emerald-400"
+            )}
+          >
+            {inThisCall ? "In call" : "Join"}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onJoin(isVideo)}
+            className="shrink-0 rounded-full border border-[#E2E5EC] px-2.5 py-1 text-[11.5px] font-medium text-[#374151] transition-colors hover:bg-[#F5F6F8] dark:border-white/[0.10] dark:text-[#D5DAE4] dark:hover:bg-white/[0.06]"
+          >
+            {isMissed && !isCaller ? "Call back" : "Call again"}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
