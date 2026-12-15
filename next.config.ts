@@ -69,8 +69,9 @@ const nextConfig: NextConfig = {
       "@dnd-kit/sortable",
       "@dnd-kit/utilities",
     ],
+    middlewareClientMaxBodySize: "100mb",
     serverActions: {
-      bodySizeLimit: "10mb",
+      bodySizeLimit: "100mb",
       allowedOrigins: [
         "taskquay.com",
         "www.taskquay.com",

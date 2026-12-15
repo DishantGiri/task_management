@@ -339,7 +339,7 @@ export function MessageThread({
           <p className="mt-2 text-[13.5px] font-semibold text-[#20232B] dark:text-[#F4F6FA]">
             Drop to attach
           </p>
-          <p className="text-[12px] text-[#8B919E]">Images and files up to 10 MB</p>
+          <p className="text-[12px] text-[#8B919E]">Images and files up to 100 MB</p>
         </div>
       )}
       {viewer && (
@@ -1113,7 +1113,7 @@ interface PendingUpload {
   dto?: ChatAttachmentDTO;
 }
 
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 const MAX_FILES_PER_MESSAGE = 10;
 
 const MENTION_TRIGGER_RE = /(^|\s)@([^\s@]{0,30})$/;
@@ -1177,7 +1177,7 @@ const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Compose
     const accepted: PendingUpload[] = [];
     for (const file of files.slice(0, room)) {
       if (file.size > MAX_UPLOAD_BYTES) {
-        toast.error(`${file.name} is over 10 MB`);
+        toast.error(`${file.name} is over 100 MB`);
         continue;
       }
       accepted.push({
