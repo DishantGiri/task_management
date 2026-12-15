@@ -5,20 +5,32 @@ import {
   Bell,
   BellOff,
   Loader2,
+  LogOut,
   MailOpen,
   MessageSquarePlus,
   MoreHorizontal,
   Pin,
   PinOff,
   Search,
+  Trash2,
   Users,
 } from "@/components/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useChat } from "@/components/chat/chat-provider";
 import {
@@ -69,11 +81,15 @@ export function ConversationList({
     setConversationPinned,
     markUnreadFrom,
     updateConversation,
+    leaveConversation,
+    deleteConversation,
   } = useChat();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [hits, setHits] = useState<ChatMessageDTO[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<ChatConversationDTO | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Message search (debounced) once the query is 2+ characters.
   useEffect(() => {
@@ -340,6 +356,30 @@ export function ConversationList({
                           )}
                           {c.isMuted ? "Unmute" : "Mute"}
                         </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        {c.type === "GROUP" && (
+                          <DropdownMenuItem
+                            className="text-red-600 focus:text-red-600 dark:text-red-400"
+                            onClick={() => void leaveConversation(c.id)}
+                          >
+                            <LogOut className="h-3.5 w-3.5" />
+                            Leave group
+                          </DropdownMenuItem>
+                        )}
+                        {(c.type === "DIRECT" ||
+                          c.members.some(
+                            (m) => m.userId === me.id && m.role === "ADMIN"
+                          )) && (
+                          <DropdownMenuItem
+                            className="text-red-600 focus:text-red-600 dark:text-red-400"
+                            onClick={() => setPendingDelete(c)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            {c.type === "GROUP"
+                              ? "Delete group"
+                              : "Delete conversation"}
+                          </DropdownMenuItem>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </li>
@@ -410,6 +450,52 @@ export function ConversationList({
           </>
         )}
       </div>
+      <Dialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setPendingDelete(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {pendingDelete?.type === "GROUP"
+                ? "Delete group conversation?"
+                : "Delete conversation?"}
+            </DialogTitle>
+            <DialogDescription>
+              {pendingDelete
+                ? `This will permanently delete "${conversationTitle(pendingDelete, me.id)}" along with all messages, shared files, and conversation history for everyone in this chat. This cannot be undone.`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deleting}
+              onClick={() => setPendingDelete(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleting}
+              onClick={async () => {
+                if (!pendingDelete) return;
+                setDeleting(true);
+                const ok = await deleteConversation(pendingDelete.id);
+                setDeleting(false);
+                if (ok) setPendingDelete(null);
+              }}
+            >
+              {deleting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              Delete permanently
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

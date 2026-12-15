@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { unlink } from "fs/promises";
+import path from "path";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/permissions";
@@ -230,8 +232,19 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
   return NextResponse.json({ data: serializeConversation(fresh, user.id, unread) });
 }
 
-/** Leave a group chat. The last person out deletes it. */
-export async function DELETE(_req: NextRequest, { params }: Ctx) {
+function resolveUploadPath(storagePath: string): string | null {
+  const resolved = path.resolve(process.cwd(), storagePath);
+  const root = path.resolve(process.cwd(), "uploads");
+  return resolved.startsWith(root + path.sep) ? resolved : null;
+}
+
+/**
+ * Leave a group chat, OR permanently delete the entire conversation (`?mode=delete`).
+ * - Direct messages: either participant can permanently delete the conversation.
+ * - Group chats: default leaves the group (last person out deletes it);
+ *   `?mode=delete` permanently deletes the group for all members (group ADMIN or workspace ADMIN).
+ */
+export async function DELETE(request: NextRequest, { params }: Ctx) {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -241,20 +254,66 @@ export async function DELETE(_req: NextRequest, { params }: Ctx) {
   if (!row) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  if (row.type !== "GROUP") {
-    return NextResponse.json(
-      { error: "Direct messages can't be left" },
-      { status: 400 }
+
+  const mode = request.nextUrl.searchParams.get("mode");
+  const me = row.members.find((m) => m.userId === user.id)!;
+  const allMemberIds = row.members.map((m) => m.userId);
+  const wantsFullDelete = mode === "delete" || row.type === "DIRECT";
+
+  if (wantsFullDelete) {
+    if (
+      row.type === "GROUP" &&
+      me.role !== "ADMIN" &&
+      user.role !== "ADMIN"
+    ) {
+      return NextResponse.json(
+        { error: "Only group admins can delete the entire group" },
+        { status: 403 }
+      );
+    }
+
+    const attachments = await prisma.chatAttachment.findMany({
+      where: { conversationId: id },
+      select: { storagePath: true },
+    });
+
+    await prisma.chatConversation.delete({ where: { id } });
+
+    // Best-effort cleanup of uploaded chat files on disk
+    void Promise.all(
+      attachments.map(async (att) => {
+        const filePath = resolveUploadPath(att.storagePath);
+        if (filePath) {
+          await unlink(filePath).catch(() => {});
+        }
+      })
     );
+
+    emitToMembers(allMemberIds, {
+      kind: "conversation-removed",
+      conversationId: id,
+    });
+    return NextResponse.json({ ok: true, deleted: true });
   }
 
-  const me = row.members.find((m) => m.userId === user.id)!;
   const remaining = row.members.filter((m) => m.userId !== user.id);
 
   if (remaining.length === 0) {
+    const attachments = await prisma.chatAttachment.findMany({
+      where: { conversationId: id },
+      select: { storagePath: true },
+    });
     await prisma.chatConversation.delete({ where: { id } });
+    void Promise.all(
+      attachments.map(async (att) => {
+        const filePath = resolveUploadPath(att.storagePath);
+        if (filePath) {
+          await unlink(filePath).catch(() => {});
+        }
+      })
+    );
     emitToMembers([user.id], { kind: "conversation-removed", conversationId: id });
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, deleted: true });
   }
 
   await prisma.chatMember.delete({ where: { id: me.id } });

@@ -9,7 +9,8 @@ const execFileAsync = promisify(execFile);
 const gzipAsync = promisify(zlib.gzip);
 
 export const BACKUPS_DIR = path.join(process.cwd(), "backups");
-export const AUTO_BACKUP_RETENTION_COUNT = 14;
+// 0 = keep all daily auto-backups indefinitely (no automatic pruning)
+export const AUTO_BACKUP_RETENTION_COUNT = 0;
 export const BACKUP_FILENAME_REGEX =
   /^backup-(manual|auto)-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.sql\.gz$/;
 
@@ -199,6 +200,7 @@ export async function listBackups(): Promise<BackupFileInfo[]> {
 }
 
 async function pruneOldAutoBackups(): Promise<void> {
+  if (AUTO_BACKUP_RETENTION_COUNT <= 0) return;
   const all = await listBackups();
   const autos = all.filter((b) => b.type === "auto");
   if (autos.length <= AUTO_BACKUP_RETENTION_COUNT) return;

@@ -112,6 +112,7 @@ interface ChatContextValue {
     patch: ConversationPatch
   ) => Promise<boolean>;
   leaveConversation: (conversationId: string) => Promise<boolean>;
+  deleteConversation: (conversationId: string) => Promise<boolean>;
   /** Mark a conversation as on-screen so new messages are auto-read. */
   setViewing: (conversationId: string, viewing: boolean) => void;
   /** Pinned messages per conversation (loaded on demand). */
@@ -1108,6 +1109,35 @@ export function ChatProvider({
     return true;
   }, []);
 
+  const deleteConversation = useCallback(async (conversationId: string) => {
+    const res = await jsonFetch(
+      `/api/chat/conversations/${conversationId}?mode=delete`,
+      {
+        method: "DELETE",
+      }
+    );
+    if (!res.ok) {
+      toast.error(res.error || "Couldn't delete the conversation");
+      return false;
+    }
+    setConversations((prev) => prev.filter((c) => c.id !== conversationId));
+    setThreads((prev) => {
+      if (!(conversationId in prev)) return prev;
+      const next = { ...prev };
+      delete next[conversationId];
+      return next;
+    });
+    setPins((prev) => {
+      if (!(conversationId in prev)) return prev;
+      const next = { ...prev };
+      delete next[conversationId];
+      return next;
+    });
+    setBubbleConversationId((cur) => (cur === conversationId ? null : cur));
+    toast.success("Conversation deleted");
+    return true;
+  }, []);
+
   const replaceMessage = useCallback(
     (msg: ChatMessageDTO) => {
       patchThread(msg.conversationId, (t) => ({
@@ -1328,6 +1358,7 @@ export function ChatProvider({
       createGroup,
       updateConversation,
       leaveConversation,
+      deleteConversation,
       setViewing,
       pins,
       loadPins,
@@ -1375,6 +1406,7 @@ export function ChatProvider({
       createGroup,
       updateConversation,
       leaveConversation,
+      deleteConversation,
       setViewing,
       pins,
       loadPins,

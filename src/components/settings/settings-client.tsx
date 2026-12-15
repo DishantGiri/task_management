@@ -575,9 +575,10 @@ export function SettingsClient({
                         </span>
                       </div>
                       <p className="mt-0.5 text-[11.5px] text-[#737987] dark:text-[#9CA3AF]">
-                        Compressed <code className="font-mono">.sql.gz</code>{" "}
-                        snapshots stored securely on the server (keeps the
-                        latest 14 daily auto-backups).
+                        Complete database{" "}
+                        <code className="font-mono">.sql.gz</code> snapshots
+                        stored securely on the server (all daily auto-backups
+                        are retained until manually deleted).
                       </p>
                     </div>
                   </div>

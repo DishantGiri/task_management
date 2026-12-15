@@ -15,6 +15,7 @@ import {
   Pin,
   PinOff,
   ShieldCheck,
+  Trash2,
   Upload,
   UserMinus,
   UserPlus,
@@ -56,6 +57,7 @@ export function ConversationDetails({
     onlineUserIds,
     updateConversation,
     leaveConversation,
+    deleteConversation,
     openDirect,
     poke,
     pins,
@@ -71,6 +73,8 @@ export function ConversationDetails({
   const [adding, setAdding] = useState(false);
   const [toAdd, setToAdd] = useState<string[]>([]);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     setEditing(false);
@@ -78,6 +82,7 @@ export function ConversationDetails({
     setAdding(false);
     setToAdd([]);
     setConfirmLeave(false);
+    setConfirmDelete(false);
   }, [conv.id]);
 
   useEffect(() => {
@@ -474,13 +479,14 @@ export function ConversationDetails({
         )}
       </div>
 
-      {isGroup && (
-        <div className="shrink-0 border-t border-[#EAECF0] p-3 dark:border-white/[0.06]">
+      <div className="shrink-0 space-y-1.5 border-t border-[#EAECF0] p-3 dark:border-white/[0.06]">
+        {isGroup && (
           <button
             type="button"
             onClick={async () => {
               if (!confirmLeave) {
                 setConfirmLeave(true);
+                setConfirmDelete(false);
                 return;
               }
               await leaveConversation(conv.id);
@@ -496,8 +502,41 @@ export function ConversationDetails({
             <LogOut className="h-3.5 w-3.5" />
             {confirmLeave ? "Click again to leave" : "Leave group"}
           </button>
-        </div>
-      )}
+        )}
+        {(!isGroup || isAdmin) && (
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={async () => {
+              if (!confirmDelete) {
+                setConfirmDelete(true);
+                setConfirmLeave(false);
+                return;
+              }
+              setDeleting(true);
+              await deleteConversation(conv.id);
+              setDeleting(false);
+              setConfirmDelete(false);
+            }}
+            onBlur={() => setConfirmDelete(false)}
+            className={cn(
+              "flex w-full items-center justify-center gap-2 rounded-full py-2 text-[12.5px] font-medium transition-colors disabled:opacity-50",
+              confirmDelete
+                ? "bg-red-600 text-white hover:bg-red-700"
+                : "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+            )}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            {deleting
+              ? "Deleting..."
+              : confirmDelete
+                ? "Click again to delete permanently"
+                : isGroup
+                  ? "Delete group"
+                  : "Delete conversation"}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
