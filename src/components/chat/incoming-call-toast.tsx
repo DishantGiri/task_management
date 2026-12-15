@@ -20,7 +20,11 @@ export function IncomingCallToast({
   onDecline: () => void;
 }) {
   return (
-    <div className="w-[364px] max-w-[calc(100vw-2rem)] rounded-[22px] border border-[#D5DCE6] bg-white p-3.5 shadow-[0_20px_48px_-16px_rgba(15,23,42,0.45)] dark:border-[#E29763]/30 dark:bg-[#14161B] dark:shadow-[0_22px_50px_-14px_rgba(0,0,0,0.9)]">
+    <div
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      className="pointer-events-auto w-[364px] max-w-[calc(100vw-2rem)] rounded-[22px] border border-[#D5DCE6] bg-white p-3.5 shadow-[0_20px_48px_-16px_rgba(15,23,42,0.45)] dark:border-[#E29763]/30 dark:bg-[#14161B] dark:shadow-[0_22px_50px_-14px_rgba(0,0,0,0.9)]"
+    >
       <div className="flex items-center gap-3">
         <div className="relative shrink-0">
           <span

@@ -1658,3 +1658,11 @@ html[data-ui-theme="classic"] .brand-logo-classic {
 @media (prefers-reduced-motion: reduce) {
   [class*="animate-[poke-"] { animation: none !important; }
 }
+
+/* Keep Sonner toasts (buzz, meeting reminders, incoming calls) interactive even while
+   Radix modal Sheets/Dialogs set pointer-events: none on document.body */
+[data-sonner-toaster],
+[data-sonner-toast] {
+  pointer-events: auto !important;
+  z-index: 99999 !important;
+}

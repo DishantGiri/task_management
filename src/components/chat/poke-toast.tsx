@@ -24,7 +24,11 @@ export function PokeToast({
   const first = from.name.replace(/\s*\(.*\)\s*$/, "").split(" ")[0];
 
   return (
-    <div className="flex w-[356px] max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl border border-[#EAECF0] bg-white p-3 pr-2.5 shadow-[0_18px_40px_-18px_rgba(15,23,42,0.45)] dark:border-white/[0.08] dark:bg-[#17191E] dark:shadow-[0_20px_44px_-18px_rgba(0,0,0,0.85)]">
+    <div
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      className="pointer-events-auto flex w-[356px] max-w-[calc(100vw-2rem)] items-center gap-3 rounded-2xl border border-[#EAECF0] bg-white p-3 pr-2.5 shadow-[0_18px_40px_-18px_rgba(15,23,42,0.45)] dark:border-white/[0.08] dark:bg-[#17191E] dark:shadow-[0_20px_44px_-18px_rgba(0,0,0,0.85)]"
+    >
       <span className="relative shrink-0">
         <UserAvatar
           name={from.name}

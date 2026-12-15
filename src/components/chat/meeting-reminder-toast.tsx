@@ -34,7 +34,11 @@ export function MeetingReminderToast({
       : `Starts in ${mins} min`;
 
   return (
-    <div className="w-[356px] max-w-[calc(100vw-2rem)] rounded-2xl border border-[#EAECF0] bg-white p-3 shadow-[0_18px_40px_-18px_rgba(15,23,42,0.45)] dark:border-white/[0.08] dark:bg-[#17191E] dark:shadow-[0_20px_44px_-18px_rgba(0,0,0,0.85)]">
+    <div
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      className="pointer-events-auto w-[356px] max-w-[calc(100vw-2rem)] rounded-2xl border border-[#EAECF0] bg-white p-3 shadow-[0_18px_40px_-18px_rgba(15,23,42,0.45)] dark:border-white/[0.08] dark:bg-[#17191E] dark:shadow-[0_20px_44px_-18px_rgba(0,0,0,0.85)]"
+    >
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#B55E27] text-white dark:bg-[#E29763] dark:text-[#1A120C]">
           <CalendarClock className="h-5 w-5" />
