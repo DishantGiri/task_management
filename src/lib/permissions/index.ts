@@ -1,5 +1,7 @@
 import { cache } from "react";
+import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
+import { verifyAccessToken } from "@/lib/mobile/tokens";
 import { SUPER_ADMIN_EMAIL } from "@/lib/auth/auth.config";
 import { prisma } from "@/lib/prisma";
 import { isQaOrTester } from "@/lib/utils";
@@ -29,26 +31,75 @@ export interface SessionUser {
   departmentName: string | null;
 }
 
+/**
+ * Native mobile clients send `Authorization: Bearer <access token>` instead of
+ * the NextAuth cookie. Returns the user id of a valid, unrevoked mobile
+ * session; null when there is no Bearer header or it is invalid.
+ * A request that carries a Bearer header is never also authenticated by
+ * cookie, so a bad token cannot fall back to an ambient browser session.
+ */
+async function getBearerUserId(): Promise<
+  { present: false } | { present: true; userId: string | null }
+> {
+  let authorization: string | null = null;
+  try {
+    authorization = (await headers()).get("authorization");
+  } catch {
+    // Outside a request scope (scripts, cron helpers): no Bearer auth.
+    return { present: false };
+  }
+  if (!authorization || !/^Bearer\s+/i.test(authorization)) {
+    return { present: false };
+  }
+  const token = authorization.replace(/^Bearer\s+/i, "").trim();
+  const verified = token ? await verifyAccessToken(token) : null;
+  return { present: true, userId: verified?.userId ?? null };
+}
+
+const AUTH_USER_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  status: true,
+  designation: true,
+  avatarUrl: true,
+  googleAvatarUrl: true,
+  departmentId: true,
+  department: { select: { name: true } },
+} as const;
+
 export const getAuthenticatedUser = cache(
   async (): Promise<SessionUser | null> => {
+    const bearer = await getBearerUserId();
+    if (bearer.present) {
+      if (!bearer.userId) return null;
+      const mobileUser = await prisma.user.findUnique({
+        where: { id: bearer.userId },
+        select: AUTH_USER_SELECT,
+      });
+      if (!mobileUser) return null;
+      return {
+        id: mobileUser.id,
+        name: mobileUser.name,
+        email: mobileUser.email,
+        role: mobileUser.role,
+        status: mobileUser.status,
+        designation: mobileUser.designation,
+        avatarUrl: mobileUser.avatarUrl,
+        googleAvatarUrl: mobileUser.googleAvatarUrl,
+        departmentId: mobileUser.departmentId,
+        departmentName: mobileUser.department?.name ?? null,
+      };
+    }
+
     const session = await auth();
     const sessionId = session?.user?.id;
     const sessionEmail = session?.user?.email?.toLowerCase().trim();
 
     if (!sessionId && !sessionEmail) return null;
 
-    const userSelect = {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      status: true,
-      designation: true,
-      avatarUrl: true,
-      googleAvatarUrl: true,
-      departmentId: true,
-      department: { select: { name: true } },
-    } as const;
+    const userSelect = AUTH_USER_SELECT;
 
     let dbUser = await prisma.user.findFirst({
       where: sessionId

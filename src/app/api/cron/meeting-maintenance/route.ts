@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
         message: `Your Taskquay meeting starts in ~${m.remindMinutes} min.`,
         link: `/meet/${m.code}`,
         taskId: m.taskId ?? undefined,
-      }).catch(() => {});
+      }).catch(() => { });
     }
     remindersSent += 1;
   }
@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
     if (rec.storagePath) {
       await fs
         .unlink(path.join(RECORDINGS_DIR, path.basename(rec.storagePath)))
-        .catch(() => {});
+        .catch(() => { });
     }
     await prisma.meetingRecording.update({
       where: { id: rec.id },

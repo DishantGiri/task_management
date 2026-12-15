@@ -122,6 +122,187 @@ try {
   // Ignore if unsupported in edge runtime
 }
 
+export interface GoogleIdentity {
+  /** Verified Google account email. */
+  email: string;
+  name?: string | null;
+  picture?: string | null;
+  /** Google OAuth access token, when available (used to detect placeholder avatars). */
+  accessToken?: string | null;
+}
+
+/**
+ * Creates or updates the Taskquay user for a verified Google identity,
+ * applying HRMS auto-approval and the ADMIN approval hold. Shared by the
+ * NextAuth web sign-in and the native mobile Google sign-in so both follow
+ * exactly the same account rules. Returns the user id.
+ */
+export async function provisionGoogleUser(input: GoogleIdentity): Promise<string> {
+  let userId = "";
+
+  const email = input.email.toLowerCase().trim();
+  const isSuperAdmin = email === SUPER_ADMIN_EMAIL;
+  const googleAvatar = await resolveGoogleAvatar(
+    input.picture,
+    input.accessToken
+  );
+
+  const existing = await prisma.user.findUnique({
+    where: { email },
+  });
+
+  if (isSuperAdmin) {
+    const superAdminName = existing?.name || input.name || "Dishant Giri";
+    const adminUser = await prisma.user.upsert({
+      where: { email },
+      update: {
+        role: "ADMIN",
+        status: "ACTIVE",
+        name: superAdminName,
+        avatarUrl:
+          existing?.avatarUrl ||
+          googleAvatar ||
+          getDiceBearAvatarUrl(superAdminName),
+        ...(googleAvatar ? { googleAvatarUrl: googleAvatar } : {}),
+      },
+      create: {
+        name: input.name || "Dishant Giri",
+        email,
+        passwordHash: "",
+        avatarUrl:
+          googleAvatar ||
+          getDiceBearAvatarUrl(input.name || "Dishant Giri"),
+        googleAvatarUrl: googleAvatar || null,
+        role: "ADMIN",
+        status: "ACTIVE",
+        designation: "Company Administrator",
+      },
+    });
+    userId = adminUser.id;
+    await invalidateWorkspaceCache();
+    return userId;
+  }
+
+  if (!existing) {
+    // Auto-approve immediately if the employee exists in Fishtail HRMS
+    const hrmsMatch = await findMatchingHrmsEmployee({
+      email,
+      name: input.name,
+      googleAvatar,
+    });
+
+    const displayName =
+      input.name?.trim() || hrmsMatch?.name?.trim() || email.split("@")[0];
+    const isPreApproved = Boolean(hrmsMatch);
+    const mappedDepartmentId = hrmsMatch?.profession
+      ? await resolveOrCreateDepartmentId(prisma, hrmsMatch.profession)
+      : null;
+
+    const created = await prisma.user.create({
+      data: {
+        name: displayName,
+        email,
+        passwordHash: "",
+        avatarUrl:
+          googleAvatar ||
+          hrmsMatch?.pictureUrl ||
+          getDiceBearAvatarUrl(displayName),
+        googleAvatarUrl: googleAvatar || hrmsMatch?.pictureUrl || null,
+        role: "EMPLOYEE",
+        status: isPreApproved ? "ACTIVE" : "PENDING",
+        designation: isPreApproved
+          ? hrmsMatch?.profession || "Team Member"
+          : "Awaiting Admin Approval",
+        departmentId: mappedDepartmentId,
+      },
+    });
+    userId = created.id;
+
+    if (!isPreApproved) {
+      // Notify all active Admins that a non-HRMS sign-in is on hold awaiting role & approval
+      const admins = await prisma.user.findMany({
+        where: { role: "ADMIN", status: "ACTIVE" },
+        select: { id: true },
+      });
+      if (admins.length > 0) {
+        await prisma.notification.createMany({
+          data: admins.map((adm) => ({
+            userId: adm.id,
+            actorId: created.id,
+            type: "PROJECT_ADDED",
+            title: `Approval needed: ${displayName}`,
+            message: `${displayName} (${email}) signed in with Google and is on hold awaiting role assignment and approval.`,
+            link: "/team?status=PENDING",
+          })),
+        });
+      }
+    }
+  } else {
+    // If user was previously on hold (PENDING/INVITED) or has no department yet, check HRMS
+    let shouldAutoApprove = false;
+    let hrmsProfession: string | null = null;
+    let hrmsPic: string | null = null;
+    let mappedDepartmentId: string | null = null;
+
+    if (
+      existing.status === "PENDING" ||
+      existing.status === "INVITED" ||
+      !existing.departmentId
+    ) {
+      const hrmsMatch = await findMatchingHrmsEmployee({
+        email,
+        name: existing.name || input.name,
+        googleAvatar,
+      });
+      if (hrmsMatch) {
+        if (existing.status === "PENDING" || existing.status === "INVITED") {
+          shouldAutoApprove = true;
+        }
+        hrmsProfession = hrmsMatch.profession || null;
+        hrmsPic = hrmsMatch.pictureUrl || null;
+        if (!existing.departmentId && hrmsMatch.profession) {
+          mappedDepartmentId = await resolveOrCreateDepartmentId(
+            prisma,
+            hrmsMatch.profession
+          );
+        }
+      }
+    }
+
+    const resolvedName =
+      existing.name || input.name || email.split("@")[0];
+    const updated = await prisma.user.update({
+      where: { id: existing.id },
+      data: {
+        avatarUrl:
+          existing.avatarUrl ||
+          googleAvatar ||
+          hrmsPic ||
+          getDiceBearAvatarUrl(resolvedName),
+        ...(googleAvatar || hrmsPic
+          ? { googleAvatarUrl: googleAvatar || hrmsPic }
+          : {}),
+        name: resolvedName,
+        ...(mappedDepartmentId ? { departmentId: mappedDepartmentId } : {}),
+        ...(shouldAutoApprove
+          ? {
+              status: "ACTIVE",
+              designation:
+                !existing.designation ||
+                existing.designation === "Awaiting Admin Approval"
+                  ? hrmsProfession || "Team Member"
+                  : existing.designation,
+            }
+          : {}),
+      },
+    });
+    userId = updated.id;
+  }
+
+  await invalidateWorkspaceCache();
+  return userId;
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   providers: [
@@ -150,170 +331,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return false;
       }
 
-      const email = user.email.toLowerCase().trim();
-      const isSuperAdmin = email === SUPER_ADMIN_EMAIL;
       const rawGoogleAvatar =
         (profile as { picture?: string } | undefined)?.picture ||
         user.image ||
         null;
-      const googleAvatar = await resolveGoogleAvatar(
-        rawGoogleAvatar,
-        account.access_token
-      );
-
-      const existing = await prisma.user.findUnique({
-        where: { email },
+      user.id = await provisionGoogleUser({
+        email: user.email,
+        name: user.name,
+        picture: rawGoogleAvatar,
+        accessToken: account.access_token,
       });
-
-      if (isSuperAdmin) {
-        const superAdminName = existing?.name || user.name || "Dishant Giri";
-        const adminUser = await prisma.user.upsert({
-          where: { email },
-          update: {
-            role: "ADMIN",
-            status: "ACTIVE",
-            name: superAdminName,
-            avatarUrl:
-              existing?.avatarUrl ||
-              googleAvatar ||
-              getDiceBearAvatarUrl(superAdminName),
-            ...(googleAvatar ? { googleAvatarUrl: googleAvatar } : {}),
-          },
-          create: {
-            name: user.name || "Dishant Giri",
-            email,
-            passwordHash: "",
-            avatarUrl:
-              googleAvatar ||
-              getDiceBearAvatarUrl(user.name || "Dishant Giri"),
-            googleAvatarUrl: googleAvatar || null,
-            role: "ADMIN",
-            status: "ACTIVE",
-            designation: "Company Administrator",
-          },
-        });
-        user.id = adminUser.id;
-        await invalidateWorkspaceCache();
-        return true;
-      }
-
-      if (!existing) {
-        // Auto-approve immediately if the employee exists in Fishtail HRMS
-        const hrmsMatch = await findMatchingHrmsEmployee({
-          email,
-          name: user.name,
-          googleAvatar,
-        });
-
-        const displayName =
-          user.name?.trim() || hrmsMatch?.name?.trim() || email.split("@")[0];
-        const isPreApproved = Boolean(hrmsMatch);
-        const mappedDepartmentId = hrmsMatch?.profession
-          ? await resolveOrCreateDepartmentId(prisma, hrmsMatch.profession)
-          : null;
-
-        const created = await prisma.user.create({
-          data: {
-            name: displayName,
-            email,
-            passwordHash: "",
-            avatarUrl:
-              googleAvatar ||
-              hrmsMatch?.pictureUrl ||
-              getDiceBearAvatarUrl(displayName),
-            googleAvatarUrl: googleAvatar || hrmsMatch?.pictureUrl || null,
-            role: "EMPLOYEE",
-            status: isPreApproved ? "ACTIVE" : "PENDING",
-            designation: isPreApproved
-              ? hrmsMatch?.profession || "Team Member"
-              : "Awaiting Admin Approval",
-            departmentId: mappedDepartmentId,
-          },
-        });
-        user.id = created.id;
-
-        if (!isPreApproved) {
-          // Notify all active Admins that a non-HRMS sign-in is on hold awaiting role & approval
-          const admins = await prisma.user.findMany({
-            where: { role: "ADMIN", status: "ACTIVE" },
-            select: { id: true },
-          });
-          if (admins.length > 0) {
-            await prisma.notification.createMany({
-              data: admins.map((adm) => ({
-                userId: adm.id,
-                actorId: created.id,
-                type: "PROJECT_ADDED",
-                title: `Approval needed: ${displayName}`,
-                message: `${displayName} (${email}) signed in with Google and is on hold awaiting role assignment and approval.`,
-                link: "/team?status=PENDING",
-              })),
-            });
-          }
-        }
-      } else {
-        // If user was previously on hold (PENDING/INVITED) or has no department yet, check HRMS
-        let shouldAutoApprove = false;
-        let hrmsProfession: string | null = null;
-        let hrmsPic: string | null = null;
-        let mappedDepartmentId: string | null = null;
-
-        if (
-          existing.status === "PENDING" ||
-          existing.status === "INVITED" ||
-          !existing.departmentId
-        ) {
-          const hrmsMatch = await findMatchingHrmsEmployee({
-            email,
-            name: existing.name || user.name,
-            googleAvatar,
-          });
-          if (hrmsMatch) {
-            if (existing.status === "PENDING" || existing.status === "INVITED") {
-              shouldAutoApprove = true;
-            }
-            hrmsProfession = hrmsMatch.profession || null;
-            hrmsPic = hrmsMatch.pictureUrl || null;
-            if (!existing.departmentId && hrmsMatch.profession) {
-              mappedDepartmentId = await resolveOrCreateDepartmentId(
-                prisma,
-                hrmsMatch.profession
-              );
-            }
-          }
-        }
-
-        const resolvedName =
-          existing.name || user.name || email.split("@")[0];
-        const updated = await prisma.user.update({
-          where: { id: existing.id },
-          data: {
-            avatarUrl:
-              existing.avatarUrl ||
-              googleAvatar ||
-              hrmsPic ||
-              getDiceBearAvatarUrl(resolvedName),
-            ...(googleAvatar || hrmsPic
-              ? { googleAvatarUrl: googleAvatar || hrmsPic }
-              : {}),
-            name: resolvedName,
-            ...(mappedDepartmentId ? { departmentId: mappedDepartmentId } : {}),
-            ...(shouldAutoApprove
-              ? {
-                  status: "ACTIVE",
-                  designation:
-                    !existing.designation ||
-                    existing.designation === "Awaiting Admin Approval"
-                      ? hrmsProfession || "Team Member"
-                      : existing.designation,
-                }
-              : {}),
-          },
-        });
-        user.id = updated.id;
-      }
-
-      await invalidateWorkspaceCache();
       return true;
     },
     async jwt({ token, user, trigger, session }) {

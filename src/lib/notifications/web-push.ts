@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { sendExpoPushToUser } from "@/lib/notifications/expo-push";
 import * as webpush from "web-push";
 import { prisma } from "@/lib/prisma";
 
@@ -37,13 +38,22 @@ export async function sendWebPushToUser(params: {
   body: string;
   link?: string | null;
 }): Promise<void> {
-  if (!ensureVapidConfigured()) return;
+  // Native app devices receive the same notification through Expo push.
+  const mobile = sendExpoPushToUser(params);
+
+  if (!ensureVapidConfigured()) {
+    await mobile;
+    return;
+  }
 
   const subs = await prisma.pushSubscription.findMany({
     where: { userId: params.userId },
     select: { id: true, endpoint: true, p256dh: true, auth: true },
   });
-  if (subs.length === 0) return;
+  if (subs.length === 0) {
+    await mobile;
+    return;
+  }
 
   const payload = JSON.stringify({
     id: params.id,
@@ -77,6 +87,7 @@ export async function sendWebPushToUser(params: {
       }
     })
   );
+  await mobile;
 }
 
 /**
