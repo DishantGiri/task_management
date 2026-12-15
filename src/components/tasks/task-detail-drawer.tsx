@@ -138,6 +138,7 @@ export function TaskDetailDrawer({
 
   // Editable draft fields (saved together when "Save Changes" is clicked)
   const [title, setTitle] = useState("");
+  const titleTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [description, setDescription] = useState("");
   const [editingDesc, setEditingDesc] = useState(false);
   const [draftStatus, setDraftStatus] = useState<TaskStatus>("TODO");
@@ -148,6 +149,31 @@ export function TaskDetailDrawer({
   const [draftCollaboratorIds, setDraftCollaboratorIds] = useState<string[]>([]);
   const [draftTagIds, setDraftTagIds] = useState<string[]>([]);
   const [draftDependencyIds, setDraftDependencyIds] = useState<string[]>([]);
+
+  // Keep editable task title textarea auto-sized so long titles wrap and show in full
+  useEffect(() => {
+    const el = titleTextareaRef.current;
+    if (!el) return;
+
+    const resize = () => {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    };
+
+    resize();
+    const rafId = requestAnimationFrame(resize);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(resize);
+      observer.observe(el);
+    }
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer?.disconnect();
+    };
+  }, [title, open, loading, task?.id]);
 
   // Subtask quick add
   const [showSubtaskForm, setShowSubtaskForm] = useState(false);
@@ -1605,14 +1631,24 @@ export function TaskDetailDrawer({
                 {/* Title */}
                 <div>
                   {canFullEdit ? (
-                    <input
+                    <textarea
+                      ref={titleTextareaRef}
+                      rows={1}
                       value={title}
                       maxLength={200}
-                      onChange={(e) => setTitle(e.target.value)}
-                      className="w-full text-[20px] font-semibold tracking-tight text-[#20232B] bg-transparent border border-transparent rounded px-1 -mx-1 hover:border-[#EAECF0] focus:border-[#B55E27] focus:bg-white focus:outline-none py-0.5"
+                      onChange={(e) =>
+                        setTitle(e.target.value.replace(/\r?\n/g, " "))
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          e.currentTarget.blur();
+                        }
+                      }}
+                      className="block w-full resize-none overflow-hidden break-words text-[20px] font-semibold leading-snug tracking-tight text-[#20232B] bg-transparent border border-transparent rounded px-1 -mx-1 hover:border-[#EAECF0] focus:border-[#B55E27] focus:bg-white focus:outline-none py-0.5"
                     />
                   ) : (
-                    <h2 className="text-[20px] font-semibold tracking-tight text-[#20232B]">
+                    <h2 className="break-words text-[20px] font-semibold leading-snug tracking-tight text-[#20232B]">
                       {task.title}
                     </h2>
                   )}
