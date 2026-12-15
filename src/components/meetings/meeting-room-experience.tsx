@@ -307,7 +307,10 @@ export function MeetingRoomExperience({
               </Link>
             )}
             <Link href="/meetings">
-              <Button variant="outline" className="rounded-full border-white/[0.15] text-white">
+              <Button
+                variant="outline"
+                className="rounded-full border-white/[0.15] bg-white/[0.06] text-white hover:border-white/[0.25] hover:bg-white/[0.12] hover:text-white dark:border-white/[0.15] dark:bg-white/[0.06] dark:text-white dark:hover:border-white/[0.25] dark:hover:bg-white/[0.12]"
+              >
                 Back to Meetings
               </Button>
             </Link>
@@ -336,7 +339,7 @@ export function MeetingRoomExperience({
               type="button"
               variant="outline"
               onClick={() => setPhase("prejoin")}
-              className="rounded-full border-white/[0.15] text-xs text-white"
+              className="rounded-full border-white/[0.15] bg-white/[0.06] text-xs text-white hover:border-white/[0.25] hover:bg-white/[0.12] hover:text-white dark:border-white/[0.15] dark:bg-white/[0.06] dark:text-white dark:hover:border-white/[0.25] dark:hover:bg-white/[0.12]"
             >
               Cancel & return to lobby
             </Button>
@@ -357,7 +360,10 @@ export function MeetingRoomExperience({
           </p>
           <div className="mt-5">
             <Link href="/meetings">
-              <Button variant="outline" className="rounded-full border-white/[0.15] text-white">
+              <Button
+                variant="outline"
+                className="rounded-full border-white/[0.15] bg-white/[0.06] text-white hover:border-white/[0.25] hover:bg-white/[0.12] hover:text-white dark:border-white/[0.15] dark:bg-white/[0.06] dark:text-white dark:hover:border-white/[0.25] dark:hover:bg-white/[0.12]"
+              >
                 Leave
               </Button>
             </Link>
@@ -392,13 +398,16 @@ export function MeetingRoomExperience({
                   type="button"
                   variant="outline"
                   onClick={() => setPhase("prejoin")}
-                  className="rounded-full border-white/[0.15] text-white"
+                  className="rounded-full border-white/[0.15] bg-white/[0.06] text-white hover:border-white/[0.25] hover:bg-white/[0.12] hover:text-white dark:border-white/[0.15] dark:bg-white/[0.06] dark:text-white dark:hover:border-white/[0.25] dark:hover:bg-white/[0.12]"
                 >
                   Rejoin
                 </Button>
               )}
             <Link href="/meetings">
-              <Button variant="outline" className="rounded-full border-white/[0.15] text-white">
+              <Button
+                variant="outline"
+                className="rounded-full border-white/[0.15] bg-white/[0.06] text-white hover:border-white/[0.25] hover:bg-white/[0.12] hover:text-white dark:border-white/[0.15] dark:bg-white/[0.06] dark:text-white dark:hover:border-white/[0.25] dark:hover:bg-white/[0.12]"
+              >
                 All Meetings
               </Button>
             </Link>

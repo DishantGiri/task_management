@@ -799,7 +799,7 @@ export function MeetingSidePanels({
                             breakoutRoomId: myBreakoutRoomId,
                           })
                         }
-                        className="h-7 flex-1 rounded-full text-[11px]"
+                        className="h-7 flex-1 rounded-full border-white/[0.15] bg-white/[0.06] text-[11px] text-white hover:border-white/[0.25] hover:bg-white/[0.12] hover:text-white dark:border-white/[0.15] dark:bg-white/[0.06] dark:text-white dark:hover:border-white/[0.25] dark:hover:bg-white/[0.12]"
                       >
                         Ask host for help
                       </Button>
@@ -882,7 +882,7 @@ export function MeetingSidePanels({
                               action: "breakout-close-all",
                             })
                           }
-                          className="h-8 rounded-full border-red-500/40 text-xs text-red-300"
+                          className="h-8 rounded-full border-red-500/40 bg-red-500/10 text-xs text-red-300 hover:border-red-400/50 hover:bg-red-500/20 hover:text-red-200 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300 dark:hover:border-red-400/50 dark:hover:bg-red-500/20"
                         >
                           Close all
                         </Button>

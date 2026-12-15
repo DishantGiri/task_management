@@ -42,6 +42,7 @@ export function ProjectPostsTab({
   posts,
   users,
   currentUserId,
+  
   canManage,
 }: ProjectPostsTabProps) {
   const router = useRouter();
