@@ -88,3 +88,5 @@ Taskquay Meetings is a native video meeting system integrated directly with Task
    */5 * * * * curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://your-domain.com/api/cron/meeting-maintenance >/dev/null
    ```
 5. If using LiveKit, point LiveKit's webhook URL to `https://your-domain.com/api/webhooks/livekit`.
+
+we should fix it
