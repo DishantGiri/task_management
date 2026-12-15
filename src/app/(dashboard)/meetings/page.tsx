@@ -38,7 +38,13 @@ export default async function MeetingsPage() {
     }),
     prisma.user.findMany({
       where: { status: "ACTIVE" },
-      select: { id: true, name: true, email: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        designation: true,
+        department: { select: { name: true } },
+      },
       orderBy: { name: "asc" },
     }),
   ]);
@@ -56,7 +62,13 @@ export default async function MeetingsPage() {
       )}
       initialCapabilities={getMeetingCapabilities()}
       projects={projects}
-      users={users}
+      users={users.map((u) => ({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        designation: u.designation,
+        departmentName: u.department?.name ?? null,
+      }))}
       currentUserId={user.id}
     />
   );

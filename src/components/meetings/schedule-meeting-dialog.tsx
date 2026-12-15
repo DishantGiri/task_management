@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CalendarClock,
   Check,
   Lock,
+  Search,
   ShieldCheck,
   Users,
   Video,
@@ -56,7 +57,13 @@ export function ScheduleMeetingDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   projects?: { id: string; code: string; name: string }[];
-  users?: { id: string; name: string; email: string }[];
+  users?: {
+    id: string;
+    name: string;
+    email: string;
+    designation?: string | null;
+    departmentName?: string | null;
+  }[];
   defaultProjectId?: string | null;
   defaultTaskId?: string | null;
   defaultTitle?: string;
@@ -103,10 +110,65 @@ export function ScheduleMeetingDialog({
   const [autoRecord, setAutoRecord] = useState(false);
   const [autoTranscribe, setAutoTranscribe] = useState(false);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
+  const [inviteSearch, setInviteSearch] = useState("");
+  const [inviteFilter, setInviteFilter] = useState<string>("ALL");
   const [guestEmailsRaw, setGuestEmailsRaw] = useState("");
   const [saving, setSaving] = useState(false);
 
   const isE2ee = encryptionMode === "E2EE";
+
+  const departments = useMemo(() => {
+    const set = new Set<string>();
+    for (const u of users) {
+      if (u.departmentName) set.add(u.departmentName);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [users]);
+
+  const filteredUsers = useMemo(() => {
+    const q = inviteSearch.trim().toLowerCase();
+    return users.filter((u) => {
+      if (inviteFilter === "SELECTED" && !selectedUserIds.includes(u.id)) {
+        return false;
+      }
+      if (inviteFilter === "UNSELECTED" && selectedUserIds.includes(u.id)) {
+        return false;
+      }
+      if (
+        inviteFilter !== "ALL" &&
+        inviteFilter !== "SELECTED" &&
+        inviteFilter !== "UNSELECTED" &&
+        (u.departmentName ?? "") !== inviteFilter
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        u.name.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        (u.departmentName ?? "").toLowerCase().includes(q) ||
+        (u.designation ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [users, inviteSearch, inviteFilter, selectedUserIds]);
+
+  const allFilteredSelected =
+    filteredUsers.length > 0 &&
+    filteredUsers.every((u) => selectedUserIds.includes(u.id));
+
+  const toggleSelectAllFiltered = () => {
+    if (filteredUsers.length === 0) return;
+    if (allFilteredSelected) {
+      const filteredSet = new Set(filteredUsers.map((u) => u.id));
+      setSelectedUserIds((prev) => prev.filter((id) => !filteredSet.has(id)));
+    } else {
+      setSelectedUserIds((prev) => {
+        const next = new Set(prev);
+        for (const u of filteredUsers) next.add(u.id);
+        return Array.from(next);
+      });
+    }
+  };
 
   const toggleUser = (id: string) => {
     setSelectedUserIds((prev) =>
@@ -473,31 +535,112 @@ export function ScheduleMeetingDialog({
 
           {/* Invite Teammates & Guest Emails */}
           {users.length > 0 && (
-            <div>
-              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[#4B5563] dark:text-[#B4BAC6]">
-                <Users className="h-3.5 w-3.5" />
-                Invite teammates ({selectedUserIds.length} selected)
-              </label>
-              <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto rounded-xl border border-[#E2E6EE] p-2 dark:border-white/[0.08]">
-                {users.slice(0, 30).map((u) => {
-                  const active = selectedUserIds.includes(u.id);
-                  return (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="flex items-center gap-1.5 text-xs font-medium text-[#4B5563] dark:text-[#B4BAC6]">
+                  <Users className="h-3.5 w-3.5" />
+                  Invite teammates ({selectedUserIds.length} of {users.length} selected)
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={filteredUsers.length === 0}
+                    onClick={toggleSelectAllFiltered}
+                    className="rounded-full border border-[#E2E6EE] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#374151] transition-colors hover:border-[#B55E27]/50 hover:text-[#B55E27] disabled:opacity-40 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-[#D1D5DB] dark:hover:border-[#E29763]/50 dark:hover:text-[#E29763]"
+                  >
+                    {allFilteredSelected
+                      ? inviteSearch.trim() || inviteFilter !== "ALL"
+                        ? `Deselect filtered (${filteredUsers.length})`
+                        : "Deselect all"
+                      : inviteSearch.trim() || inviteFilter !== "ALL"
+                        ? `Select filtered (${filteredUsers.length})`
+                        : `Select all (${users.length})`}
+                  </button>
+                  {selectedUserIds.length > 0 && (
                     <button
-                      key={u.id}
                       type="button"
-                      onClick={() => toggleUser(u.id)}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
-                        active
-                          ? "bg-[#B55E27] text-white dark:bg-[#E29763] dark:text-[#1A120C]"
-                          : "bg-[#F3F4F6] text-[#374151] hover:bg-[#E5E7EB] dark:bg-white/[0.06] dark:text-[#D1D5DB]"
-                      )}
+                      onClick={() => setSelectedUserIds([])}
+                      className="rounded-full px-2 py-0.5 text-[11px] font-medium text-[#737987] transition-colors hover:text-red-600 dark:text-[#9AA1AD] dark:hover:text-red-400"
                     >
-                      {active && <Check className="h-3 w-3" />}
-                      {u.name}
+                      Clear
                     </button>
-                  );
-                })}
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5 sm:flex-row">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9CA3AF]" />
+                  <input
+                    type="text"
+                    value={inviteSearch}
+                    onChange={(e) => setInviteSearch(e.target.value)}
+                    placeholder="Search teammates by name, email, or department..."
+                    className="h-8 w-full rounded-xl border border-[#E2E6EE] bg-white pl-8 pr-7 text-xs text-[#181B22] placeholder:text-[#9CA3AF] focus:border-[#B55E27] focus:outline-none dark:border-white/[0.1] dark:bg-[#111318] dark:text-[#F4F6FA] dark:focus:border-[#E29763]"
+                  />
+                  {inviteSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setInviteSearch("")}
+                      aria-label="Clear search"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-[#9CA3AF] hover:text-[#20232B] dark:hover:text-white"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+                <select
+                  value={inviteFilter}
+                  onChange={(e) => setInviteFilter(e.target.value)}
+                  aria-label="Filter teammates"
+                  className="h-8 rounded-xl border border-[#E2E6EE] bg-white px-2.5 text-xs text-[#181B22] focus:border-[#B55E27] focus:outline-none dark:border-white/[0.1] dark:bg-[#111318] dark:text-[#F4F6FA] dark:focus:border-[#E29763]"
+                >
+                  <option value="ALL">All teammates ({users.length})</option>
+                  <option value="SELECTED">
+                    Selected ({selectedUserIds.length})
+                  </option>
+                  <option value="UNSELECTED">
+                    Unselected ({users.length - selectedUserIds.length})
+                  </option>
+                  {departments.map((dept) => (
+                    <option key={dept} value={dept}>
+                      Dept: {dept}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto rounded-xl border border-[#E2E6EE] p-2 dark:border-white/[0.08]">
+                {filteredUsers.length === 0 ? (
+                  <p className="w-full py-3 text-center text-xs text-[#737987] dark:text-[#9AA1AD]">
+                    No teammates match your filter.
+                  </p>
+                ) : (
+                  filteredUsers.map((u) => {
+                    const active = selectedUserIds.includes(u.id);
+                    return (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => toggleUser(u.id)}
+                        title={
+                          u.departmentName
+                            ? `${u.name} · ${u.departmentName}`
+                            : u.email
+                        }
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
+                          active
+                            ? "bg-[#B55E27] text-white dark:bg-[#E29763] dark:text-[#1A120C]"
+                            : "bg-[#F3F4F6] text-[#374151] hover:bg-[#E5E7EB] dark:bg-white/[0.06] dark:text-[#D1D5DB] dark:hover:bg-white/[0.12]"
+                        )}
+                      >
+                        {active && <Check className="h-3 w-3" />}
+                        {u.name}
+                      </button>
+                    );
+                  })
+                )}
               </div>
             </div>
           )}

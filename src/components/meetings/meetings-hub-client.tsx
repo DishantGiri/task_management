@@ -49,7 +49,13 @@ export function MeetingsHubClient({
   initialMeetings: MeetingSummaryDTO[];
   initialCapabilities: MeetingCapabilities;
   projects: { id: string; code: string; name: string }[];
-  users: { id: string; name: string; email: string }[];
+  users: {
+    id: string;
+    name: string;
+    email: string;
+    designation?: string | null;
+    departmentName?: string | null;
+  }[];
   currentUserId: string;
 }) {
   const router = useRouter();
