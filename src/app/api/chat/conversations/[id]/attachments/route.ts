@@ -9,7 +9,7 @@ import { optimizeUploadedImage } from "@/lib/images/optimize";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const CHAT_MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB, same as task attachments
+const CHAT_MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
 
 const BLOCKED_EXTENSIONS = new Set([
   ".exe", ".sh", ".bat", ".cmd", ".msi", ".dll", ".js", ".mjs", ".cjs",
@@ -38,7 +38,7 @@ export async function POST(
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > CHAT_MAX_FILE_SIZE + 512 * 1024) {
     return NextResponse.json(
-      { error: "File is too large. The limit is 10 MB." },
+      { error: "File is too large. The limit is 100 MB." },
       { status: 413 }
     );
   }
@@ -51,7 +51,7 @@ export async function POST(
     }
     if (file.size > CHAT_MAX_FILE_SIZE) {
       return NextResponse.json(
-        { error: "File is too large. The limit is 10 MB." },
+        { error: "File is too large. The limit is 100 MB." },
         { status: 413 }
       );
     }
