@@ -1947,6 +1947,198 @@ export async function createSubtasksPerMemberAction(values: {
   }
 }
 
+export async function duplicateSubtaskAction(subtaskId: string) {
+  try {
+    const user = await requireAuth();
+    if (!subtaskId || typeof subtaskId !== "string") {
+      return { error: "Invalid subtask." };
+    }
+
+    const source = await prisma.task.findUnique({
+      where: { id: subtaskId },
+      select: {
+        id: true,
+        taskKey: true,
+        title: true,
+        description: true,
+        projectId: true,
+        parentId: true,
+        priority: true,
+        startDate: true,
+        dueDate: true,
+        assigneeId: true,
+        parent: {
+          select: {
+            id: true,
+            taskKey: true,
+            assigneeId: true,
+          },
+        },
+        project: {
+          select: {
+            status: true,
+            managerId: true,
+            name: true,
+            color: true,
+            members: { select: { userId: true, role: true } },
+          },
+        },
+        tags: { select: { tagId: true } },
+        links: { select: { title: true, url: true } },
+      },
+    });
+
+    if (!source || !source.parentId || !source.parent) {
+      return { error: "Subtask not found." };
+    }
+    if (source.project.status === "ARCHIVED") {
+      return { error: "Cannot duplicate a subtask in an archived project." };
+    }
+
+    const allowed = await canCreateTaskInProject(
+      user,
+      source.projectId,
+      source.parentId
+    );
+    if (!allowed) {
+      return {
+        error: "You don't have permission to duplicate subtasks on this ticket.",
+      };
+    }
+
+    const isProjectLead =
+      source.project.managerId === user.id ||
+      source.project.members.some(
+        (m) => m.userId === user.id && m.role === "LEAD"
+      );
+    const canSetMayday =
+      user.role === "ADMIN" || user.role === "MANAGER" || isProjectLead;
+
+    const priority: Priority =
+      source.priority === "MAYDAY" && !canSetMayday ? "HIGH" : source.priority;
+
+    const projectMemberSet = new Set([
+      source.project.managerId,
+      ...source.project.members.map((m) => m.userId),
+    ]);
+    const effectiveAssigneeId =
+      source.assigneeId && projectMemberSet.has(source.assigneeId)
+        ? source.assigneeId
+        : source.parent.assigneeId &&
+          projectMemberSet.has(source.parent.assigneeId)
+        ? source.parent.assigneeId
+        : null;
+
+    const [maxPos, keys] = await Promise.all([
+      prisma.task.aggregate({
+        where: {
+          projectId: source.projectId,
+          status: "TODO",
+          parentId: source.parentId,
+        },
+        _max: { position: true },
+      }),
+      allocateSequentialTaskKeys(source.projectId, 1),
+    ]);
+
+    const nextKey = keys[0]!;
+    const nextPos = (maxPos._max.position ?? -1) + 1;
+
+    const created = await prisma.task.create({
+      data: {
+        taskKey: nextKey,
+        title: source.title,
+        description: source.description,
+        projectId: source.projectId,
+        parentId: source.parentId,
+        status: "TODO",
+        priority,
+        position: nextPos,
+        progress: 0,
+        startDate: source.startDate,
+        dueDate: source.dueDate,
+        assigneeId: effectiveAssigneeId,
+        creatorId: user.id,
+        ...(source.tags.length > 0
+          ? {
+              tags: {
+                create: source.tags.map((t) => ({ tagId: t.tagId })),
+              },
+            }
+          : {}),
+        ...(source.links.length > 0
+          ? {
+              links: {
+                create: source.links.map((l) => ({
+                  title: l.title,
+                  url: l.url,
+                  addedById: user.id,
+                })),
+              },
+            }
+          : {}),
+      },
+    });
+
+    await invalidateWorkspaceCache();
+
+    void Promise.all([
+      indexTaskToElastic({
+        id: created.id,
+        taskKey: created.taskKey,
+        title: created.title,
+        description: created.description,
+        status: created.status,
+        priority: created.priority,
+        projectId: created.projectId,
+        projectName: source.project.name,
+        projectColor: source.project.color,
+        updatedAt: created.updatedAt.toISOString(),
+      }),
+      recalculateParentProgress(source.parentId),
+      createActivityLog({
+        action: "SUBTASK_ADDED",
+        entityType: "TASK",
+        entityId: source.parentId,
+        description: `duplicated subtask ${source.taskKey} as ${created.taskKey} on ${source.parent.taskKey}`,
+        actorId: user.id,
+        projectId: source.projectId,
+        taskId: source.parentId,
+      }),
+      created.assigneeId
+        ? createNotification({
+            userId: created.assigneeId,
+            actorId: user.id,
+            type: "TASK_ASSIGNED",
+            title: `Assigned: ${created.taskKey}`,
+            message: `${user.name} assigned you to "${created.title}".`,
+            link: `/tasks?taskId=${source.parentId}`,
+            taskId: created.id,
+          })
+        : Promise.resolve(),
+    ]).catch(() => {});
+
+    emitTaskRealtimeEvent({
+      action: "updated",
+      projectId: source.projectId,
+      taskId: source.parentId,
+      actorId: user.id,
+    });
+
+    revalidatePath("/tasks");
+    revalidatePath("/my-tasks");
+    revalidatePath("/dashboard");
+    revalidatePath("/calendar");
+    revalidatePath(`/projects/${source.projectId}`);
+
+    return { success: true, taskId: created.id, taskKey: created.taskKey };
+  } catch (err) {
+    return {
+      error: formatTaskActionError(err, "Failed to duplicate subtask."),
+    };
+  }
+}
+
 export async function markNotificationReadAction(notificationId: string) {
   try {
     const user = await requireAuth();

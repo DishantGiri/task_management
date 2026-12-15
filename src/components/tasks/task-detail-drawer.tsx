@@ -48,6 +48,7 @@ import {
   deleteTaskAction,
   deleteTaskCommentAction,
   deleteTaskLinkAction,
+  duplicateSubtaskAction,
   resolveQaBypassFlagAction,
   toggleCommentReactionAction,
   toggleTaskWatchAction,
@@ -184,6 +185,8 @@ export function TaskDetailDrawer({
   const [subDueDate, setSubDueDate] = useState("");
   const [addingSubtask, setAddingSubtask] = useState(false);
   const [splittingSubtasks, setSplittingSubtasks] = useState(false);
+  const [duplicatingSubtaskId, setDuplicatingSubtaskId] = useState<string | null>(null);
+  const [updatingSubAssigneeId, setUpdatingSubAssigneeId] = useState<string | null>(null);
   const [subStatusFilter, setSubStatusFilter] = useState<string>("ALL");
   const [subAssigneeFilter, setSubAssigneeFilter] = useState<string>("ALL");
   const [pendingDeleteSubtask, setPendingDeleteSubtask] = useState<{
@@ -311,6 +314,7 @@ export function TaskDetailDrawer({
     setDraftStatus(data.status);
     setDraftPriority(data.priority);
     setDraftAssigneeId(data.assigneeId || null);
+    setSubAssigneeId(data.assigneeId || "");
     setDraftStartDate(data.startDate ? data.startDate.slice(0, 10) : "");
     setDraftDueDate(data.dueDate ? data.dueDate.slice(0, 10) : "");
     setDraftCollaboratorIds(data.collaborators.map((c) => c.user.id));
@@ -705,10 +709,47 @@ export function TaskDetailDrawer({
     toast.success(`Subtask ${res.taskKey} added`);
     setSubTitle("");
     setSubDescription("");
-    setSubAssigneeId("");
+    setSubAssigneeId(draftAssigneeId || task.assigneeId || "");
     setSubPriority("MEDIUM");
     setSubDueDate("");
     setShowSubtaskForm(false);
+    await loadTask(task.id, { silent: true, preserveDraft: true });
+    needsBoardRefreshRef.current = true;
+  };
+
+  const handleSubtaskAssigneeChange = async (
+    subtaskId: string,
+    nextAssigneeId: string | null
+  ) => {
+    if (!task) return;
+    setUpdatingSubAssigneeId(subtaskId);
+    const res = await updateTaskAction({
+      id: subtaskId,
+      assigneeId: nextAssigneeId,
+    });
+    setUpdatingSubAssigneeId(null);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    const assigneeName = nextAssigneeId
+      ? users.find((u) => u.id === nextAssigneeId)?.name ?? "member"
+      : "Unassigned";
+    toast.success(`Subtask assignee updated to ${assigneeName}`);
+    await loadTask(task.id, { silent: true, preserveDraft: true });
+    needsBoardRefreshRef.current = true;
+  };
+
+  const handleDuplicateSubtask = async (subtaskId: string) => {
+    if (!task || duplicatingSubtaskId) return;
+    setDuplicatingSubtaskId(subtaskId);
+    const res = await duplicateSubtaskAction(subtaskId);
+    setDuplicatingSubtaskId(null);
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success(`Subtask ${res.taskKey} duplicated`);
     await loadTask(task.id, { silent: true, preserveDraft: true });
     needsBoardRefreshRef.current = true;
   };
@@ -2168,7 +2209,25 @@ export function TaskDetailDrawer({
                             variant="outline"
                             size="sm"
                             className="h-7 text-xs"
-                            onClick={() => setShowSubtaskForm((v) => !v)}
+                            onClick={() => {
+                              setShowSubtaskForm((prev) => {
+                                const next = !prev;
+                                if (next) {
+                                  const parentAssignee =
+                                    draftAssigneeId || task.assigneeId || "";
+                                  const memberIds = task.project.memberIds;
+                                  const isEligible =
+                                    Boolean(parentAssignee) &&
+                                    (!memberIds ||
+                                      memberIds.length === 0 ||
+                                      memberIds.includes(parentAssignee));
+                                  setSubAssigneeId(
+                                    isEligible ? parentAssignee : ""
+                                  );
+                                }
+                                return next;
+                              });
+                            }}
                           >
                             <Plus className="h-3.5 w-3.5" />
                             Add Subtask
@@ -2664,6 +2723,23 @@ export function TaskDetailDrawer({
                                         </button>
                                       </>
                                     )}
+                                    {canUpdateStatus && (
+                                      <button
+                                        type="button"
+                                        disabled={duplicatingSubtaskId === sub.id}
+                                        onClick={() =>
+                                          handleDuplicateSubtask(sub.id)
+                                        }
+                                        className="rounded p-1 text-[#9CA3AF] hover:bg-[#F3F4F6] hover:text-[#20232B] transition-colors disabled:opacity-50"
+                                        title="Duplicate subtask"
+                                      >
+                                        {duplicatingSubtaskId === sub.id ? (
+                                          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B55E27]" />
+                                        ) : (
+                                          <Copy className="h-3.5 w-3.5" />
+                                        )}
+                                      </button>
+                                    )}
                                     <PriorityBadge
                                       priority={sub.priority}
                                       showLabel={false}
@@ -2704,12 +2780,73 @@ export function TaskDetailDrawer({
                                         {formatCompactDate(sub.dueDate)}
                                       </span>
                                     )}
-                                    {sub.assignee && (
-                                      <UserAvatar
-                                        name={sub.assignee.name}
-                                        avatarUrl={sub.assignee.avatarUrl}
-                                        size="xs"
-                                      />
+                                    {canControlThisSub ? (
+                                      <Select
+                                        value={subAssigneeId || "__unassigned__"}
+                                        disabled={updatingSubAssigneeId === sub.id}
+                                        onValueChange={(v) =>
+                                          handleSubtaskAssigneeChange(
+                                            sub.id,
+                                            v === "__unassigned__" ? null : v
+                                          )
+                                        }
+                                      >
+                                        <SelectTrigger
+                                          className="h-6 w-auto min-w-[34px] max-w-[116px] gap-1 px-1.5 text-[11px] border-transparent hover:border-[#EAECF0] bg-transparent"
+                                          title={
+                                            sub.assignee
+                                              ? `Assigned to ${sub.assignee.name} — click to change`
+                                              : "Unassigned — click to assign"
+                                          }
+                                        >
+                                          {updatingSubAssigneeId === sub.id ? (
+                                            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B55E27]" />
+                                          ) : sub.assignee ? (
+                                            <UserAvatar
+                                              name={sub.assignee.name}
+                                              avatarUrl={sub.assignee.avatarUrl}
+                                              size="xs"
+                                            />
+                                          ) : (
+                                            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-dashed border-[#CBD5E1] text-[10px] text-[#9CA3AF]">
+                                              ?
+                                            </span>
+                                          )}
+                                        </SelectTrigger>
+                                        <SelectContent align="end">
+                                          <SelectItem value="__unassigned__">
+                                            Unassigned
+                                          </SelectItem>
+                                          {users
+                                            .filter((u) => {
+                                              if (
+                                                task.project.memberIds &&
+                                                task.project.memberIds.length > 0
+                                              ) {
+                                                return task.project.memberIds.includes(
+                                                  u.id
+                                                );
+                                              }
+                                              return true;
+                                            })
+                                            .map((u) => (
+                                              <SelectItem
+                                                key={u.id}
+                                                value={u.id}
+                                              >
+                                                {u.name}
+                                              </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                      </Select>
+                                    ) : (
+                                      sub.assignee && (
+                                        <UserAvatar
+                                          name={sub.assignee.name}
+                                          avatarUrl={sub.assignee.avatarUrl}
+                                          size="xs"
+                                        />
+                                      )
                                     )}
                                     {canDeleteThisSub && (
                                       <button
