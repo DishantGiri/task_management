@@ -178,6 +178,7 @@ export function TaskDetailDrawer({
   // Subtask quick add
   const [showSubtaskForm, setShowSubtaskForm] = useState(false);
   const [subTitle, setSubTitle] = useState("");
+  const [subDescription, setSubDescription] = useState("");
   const [subAssigneeId, setSubAssigneeId] = useState<string>("");
   const [subPriority, setSubPriority] = useState<Priority>("MEDIUM");
   const [subDueDate, setSubDueDate] = useState("");
@@ -682,6 +683,7 @@ export function TaskDetailDrawer({
     setAddingSubtask(true);
     const res = await createTaskAction({
       title: trimmedTitle,
+      description: subDescription.trim() || null,
       projectId: task.projectId,
       parentId: task.id,
       status: "TODO",
@@ -702,6 +704,7 @@ export function TaskDetailDrawer({
     }
     toast.success(`Subtask ${res.taskKey} added`);
     setSubTitle("");
+    setSubDescription("");
     setSubAssigneeId("");
     setSubPriority("MEDIUM");
     setSubDueDate("");
@@ -2343,12 +2346,22 @@ export function TaskDetailDrawer({
                             className="h-8 text-xs"
                           />
                         </div>
+                        <Textarea
+                          value={subDescription}
+                          onChange={(e) => setSubDescription(e.target.value)}
+                          placeholder="Subtask description, requirements, or acceptance criteria (optional)..."
+                          rows={3}
+                          className="min-h-[72px] text-xs"
+                        />
                         <div className="flex items-center justify-end gap-2">
                           <Button
                             type="button"
                             size="sm"
                             variant="ghost"
-                            onClick={() => setShowSubtaskForm(false)}
+                            onClick={() => {
+                              setSubDescription("");
+                              setShowSubtaskForm(false);
+                            }}
                           >
                             Cancel
                           </Button>
