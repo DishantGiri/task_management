@@ -172,6 +172,8 @@ model User {
   meetingParticipants    MeetingParticipant[]
   meetingInvitesCreated  MeetingInvite[]       @relation("MeetingInviteCreator")
   meetingInvitesReceived MeetingInvite[]       @relation("MeetingInviteUser")
+  mobileSessions         MobileSession[]
+  mobilePushTokens       MobilePushToken[]
 
   @@index([departmentId])
   @@index([role, status])
@@ -1213,4 +1215,45 @@ model MeetingWebhookEvent {
   processedAt DateTime @default(now())
 
   @@index([provider, processedAt])
+}
+
+// ─── Native mobile app (Expo) ────────────────────────────────────────────────
+// Additive tables only. Refresh tokens are stored as SHA-256 hashes; the raw
+// token only ever exists on the device (SecureStore) and in transit.
+
+model MobileSession {
+  id               String    @id @default(cuid())
+  userId           String
+  refreshTokenHash String    @unique @db.VarChar(64)
+  /// Hash of the previous refresh token: a replay of it revokes the session.
+  previousTokenHash String?  @db.VarChar(64)
+  deviceName       String?   @db.VarChar(191)
+  platform         String?   @db.VarChar(32)
+  appVersion       String?   @db.VarChar(32)
+  provider         String    @db.VarChar(32)
+  createdAt        DateTime  @default(now())
+  lastUsedAt       DateTime  @default(now())
+  expiresAt        DateTime
+  revokedAt        DateTime?
+
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pushTokens MobilePushToken[]
+
+  @@index([userId, revokedAt])
+  @@index([previousTokenHash])
+}
+
+model MobilePushToken {
+  id         String   @id @default(cuid())
+  userId     String
+  sessionId  String?
+  token      String   @unique @db.VarChar(255)
+  platform   String   @db.VarChar(16)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session MobileSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
 }
