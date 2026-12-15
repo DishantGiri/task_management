@@ -23,22 +23,22 @@ const VIEWS: { key: ViewKey; name: string; body: string }[] = [
   {
     key: "kanban",
     name: "Kanban",
-    body: "Drag work across your own stages. Columns, priorities and owners at a glance.",
+    body: "Live-synced boards with drag-and-drop stages, Mayday urgency, blockers and instant subtask splitting.",
   },
   {
     key: "list",
     name: "List",
-    body: "Every task in one dense, sortable table when you need to triage fast.",
+    body: "Sortable table view with quick filters, inline links, drag-and-drop attachments and subtask duplication.",
   },
   {
     key: "calendar",
     name: "Calendar",
-    body: "Due dates laid out on the month, so crunch weeks show up before they hurt.",
+    body: "Due dates and reminders laid out on the month, so crunch weeks show up before they hurt.",
   },
   {
     key: "timeline",
     name: "Timeline",
-    body: "A Gantt-style lane for each task. Spot overlaps and slipping milestones.",
+    body: "A Gantt-style lane for every ticket and dependency. Spot overlaps and slipping milestones early.",
   },
 ];
 

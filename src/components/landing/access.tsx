@@ -147,7 +147,7 @@ export function Finale() {
       <footer className="border-t" style={{ borderColor: "var(--l-line)" }}>
         <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-5 py-8 text-[0.86rem] sm:flex-row sm:items-center sm:justify-between md:px-8" style={{ color: "var(--l-muted)" }}>
           <BrandLogo size="sm" />
-          <p>Projects, tasks and team chat for your company.</p>
+          <p>Projects, tasks, live video meetings, notes and team chat for your company.</p>
           <div className="flex items-center gap-5">
             <Link href={LOGIN_HREF} className="tg-link">
               Sign in

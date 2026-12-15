@@ -15,22 +15,22 @@ const ITEMS = [
   {
     icon: LayeredListChecks,
     title: "Personal to-dos",
-    body: "Your own list for the small stuff, kept apart from team projects.",
+    body: "Your private task list with custom reminders, priorities and calendar view, kept apart from team boards.",
   },
   {
     icon: LayeredStickyNote,
     title: "Sticky notes",
-    body: "Quick thoughts on a board of colour-coded notes you can shuffle around.",
+    body: "Quick thoughts on a board of colour-coded notes you can drag, pin and shuffle around.",
   },
   {
     icon: LayeredNotebookPen,
     title: "Notes",
-    body: "Rich documents with headings, tables, checklists and link previews.",
+    body: "Rich documents with Notion-style /shortcuts, headings, tables, checklists and shared team notes.",
   },
   {
     icon: LayeredBell,
-    title: "Notifications",
-    body: "Assignments, mentions, comments and due dates, gathered in one inbox.",
+    title: "Real-time notifications",
+    body: "Instant inbox and browser alerts for assignments, @mentions, Mayday tasks, meetings and buzzes.",
   },
 ];
 

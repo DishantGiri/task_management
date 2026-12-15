@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import {
   AtSign,
-  BellRing,
+  Flame,
   Hand,
+  MessageSquare,
   Pin,
   SendHorizontal,
+  Video,
 } from "@/components/icons";
 import {
   LayeredCalendarClock,
@@ -241,8 +243,35 @@ function MeetingPanel() {
         </div>
       </div>
       <div className="mt-4 flex items-center gap-2 rounded-lg px-3 py-2 text-[0.8rem]" style={{ background: "var(--l-surface-2)" }}>
-        <BellRing className="h-4 w-4" style={{ color: "var(--l-copper)" }} />
-        Everyone gets a reminder 10 minutes before
+        <Video className="h-4 w-4 shrink-0" style={{ color: "var(--l-copper)" }} />
+        HD video room, breakout rooms, polls &amp; summaries
+      </div>
+    </div>
+  );
+}
+
+function SocialPanel() {
+  return (
+    <div className="tg-chip flex flex-col gap-3 p-4">
+      <div className="flex items-center gap-2.5">
+        <Avatar who="rohan" size={30} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[0.86rem] font-bold">Rohan Verma</p>
+          <p className="tg-mono !text-[0.66rem]" style={{ color: "var(--l-muted)" }}>
+            Engineering · 12m ago
+          </p>
+        </div>
+      </div>
+      <p className="text-[0.86rem] leading-snug">
+        Shipped the v2.4 release with zero downtime! Huge shoutout to QA for catching the edge cases early.
+      </p>
+      <div className="flex items-center gap-3 pt-1 text-[0.76rem]" style={{ color: "var(--l-muted)" }}>
+        <span className="inline-flex items-center gap-1 font-semibold" style={{ color: "var(--l-copper)" }}>
+          <Flame className="h-3.5 w-3.5" /> 14
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <MessageSquare className="h-3.5 w-3.5" /> 6 replies
+        </span>
       </div>
     </div>
   );
@@ -279,7 +308,7 @@ const PANELS = [
   },
   {
     title: "Files open in place",
-    body: "PDFs, images and spreadsheets preview right in the conversation. No download dance.",
+    body: "Drag-and-drop PDFs, compressed images and spreadsheets up to 100 MB with instant inline previews.",
     node: <FilesPanel />,
   },
   {
@@ -288,9 +317,14 @@ const PANELS = [
     node: <PinPanel />,
   },
   {
-    title: "Meetings with reminders",
-    body: "Schedule a meeting from the chat. Everyone invited gets reminded before it starts.",
+    title: "Live video meetings",
+    body: "Launch instant HD video calls or scheduled meetings with screen share, breakout rooms, polls, Q&A and summaries.",
     node: <MeetingPanel />,
+  },
+  {
+    title: "Company social feed",
+    body: "Share team wins, announcements and updates with threaded replies, reactions and chat sharing.",
+    node: <SocialPanel />,
   },
   {
     title: "Buzz, for the urgent bit",
@@ -305,15 +339,15 @@ function Intro() {
       <span className="mb-6 grid h-14 w-14 place-items-center rounded-2xl tg-surface">
         <LayeredMessagesSquare size={30} className="tg-ico h-[30px] w-[30px]" />
       </span>
-      <p className="tg-mono tg-copper mb-4">Team chat</p>
+      <p className="tg-mono tg-copper mb-4">Chat, meetings &amp; feed</p>
       <h2 id="chat-title" className="tg-h2">
         Talk where
         <br />
         the work is.
       </h2>
       <p className="tg-lede mt-5">
-        Chat lives inside Taskquay, a click away from every task. Open the full chat page or the
-        floating bubble from anywhere.
+        Team chat, live video meetings and the company feed live inside Taskquay, a click away
+        from every task — in full screen or the floating bubble.
       </p>
     </div>
   );

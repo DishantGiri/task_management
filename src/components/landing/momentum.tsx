@@ -130,7 +130,7 @@ export function Momentum() {
               <span className="tg-copper">leave a mark.</span>
             </>
           }
-          lede="Completed tasks earn XP, weighted by priority, with a bonus for delivering on time. Daily streaks reward steady progress, and reports show managers where every project stands."
+          lede="Completed tasks earn XP weighted by priority, with on-time bonuses and fair overdue accountability. Project-based streaks stay protected on Saturdays and company holidays, while reports give managers clear delivery visibility."
         />
 
         <div className="mt-16 grid gap-6 lg:grid-cols-[1.15fr_1fr]">
@@ -164,8 +164,27 @@ export function Momentum() {
                   </span>
                 </p>
                 <span className="tg-mono !text-[0.7rem]" style={{ color: "var(--l-muted)" }}>
-                  Best: 19 days
+                  Holiday-safe · Best: 19d
                 </span>
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-1.5" aria-hidden="true">
+                {[
+                  { label: "All 12d", active: true },
+                  { label: "WEB 12d", active: false },
+                  { label: "OPS 6d", active: false },
+                ].map((chip) => (
+                  <span
+                    key={chip.label}
+                    className="rounded-full px-2 py-0.5 text-[0.68rem] font-semibold"
+                    style={
+                      chip.active
+                        ? { background: "var(--l-copper-soft)", color: "var(--l-copper-ink)" }
+                        : { background: "var(--l-surface)", color: "var(--l-muted)" }
+                    }
+                  >
+                    {chip.label}
+                  </span>
+                ))}
               </div>
               <div className="mt-3 grid grid-cols-[repeat(21,minmax(0,1fr))] gap-1" aria-hidden="true">
                 {Array.from({ length: STREAK_DAYS }).map((_, i) => (

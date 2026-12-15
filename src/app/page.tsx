@@ -3,9 +3,9 @@ import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/permissions";
 import { LandingPage } from "@/components/landing/landing-page";
 
-const LANDING_TITLE = "Taskquay: projects, tasks and team chat in one workspace";
+const LANDING_TITLE = "Taskquay: projects, tasks, meetings and team chat in one workspace";
 const LANDING_DESCRIPTION =
-  "Taskquay unifies your company's projects, Kanban & Gantt tasks, team chat, meetings, notes, and delivery reports in one fast workspace.";
+  "Taskquay unifies your company's projects, Kanban & Gantt tasks, live video meetings, team chat, notes, and delivery reports in one workspace.";
 
 export const metadata: Metadata = {
   title: { absolute: LANDING_TITLE },
