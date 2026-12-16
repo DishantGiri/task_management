@@ -546,7 +546,10 @@ export async function updateTaskAction(values: unknown) {
     const updateData: Record<string, unknown> = {};
 
     // Employees without fullEdit can update status (and description/title on their own subtasks)
-    if (data.status !== undefined) {
+    // Only run status-transition & QA-bypass logic when the status actually changes
+    // (otherwise saving another field or reordering within the Done column would falsely
+    // overwrite completedById and trigger a QA-bypass flag).
+    if (data.status !== undefined && data.status !== existing.status) {
       const effectiveAssigneeId =
         perm.fullEdit && data.assigneeId !== undefined
           ? data.assigneeId
@@ -594,13 +597,18 @@ export async function updateTaskAction(values: unknown) {
         // Audit flag: if a non-QA, non-Admin Project Manager / Manager marks a parent ticket Done without QA verification
         const isActorQa = isQaOrTester(user.designation, user.departmentName);
         if (!existing.parentId && user.role !== "ADMIN" && !isActorQa) {
+          const actorRoleLabel = isProjectManagerOrLead
+            ? "Project Manager"
+            : user.role === "MANAGER"
+            ? "Manager"
+            : "Assignee";
           updateData.qaBypassed = true;
           updateData.qaBypassedAt = new Date();
           updateData.qaBypassedById = user.id;
           updateData.qaBypassReason =
             existing.assigneeId === user.id
-              ? "Self-closed by Project Manager without QA / Testing review"
-              : "Marked Done by Project Manager without QA / Testing verification";
+              ? `Self-closed by ${actorRoleLabel} without QA / Testing review`
+              : `Marked Done by ${actorRoleLabel} without QA / Testing verification`;
         } else if (!existing.parentId) {
           updateData.qaBypassed = false;
           updateData.qaBypassedAt = null;

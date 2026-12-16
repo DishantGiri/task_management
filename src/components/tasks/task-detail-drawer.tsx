@@ -1479,7 +1479,7 @@ export function TaskDetailDrawer({
                         </p>
                         <p className="text-[11px] text-red-700/90 mt-0.5">
                           {task.qaBypassReason ||
-                            "Closed by Project Manager without QA verification"}
+                            "Closed without QA verification"}
                           {task.qaBypassedBy && (
                             <>
                               {" · "}
