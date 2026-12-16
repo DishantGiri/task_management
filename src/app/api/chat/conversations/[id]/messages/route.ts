@@ -227,6 +227,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
           title,
           body,
           link: `/chat?c=${id}`,
+          category: "chat",
         }).catch(() => null)
       )
     );

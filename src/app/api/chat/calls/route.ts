@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/permissions";
-import { emitChatEvent } from "@/lib/notifications/emitter";
+import { emitChatEvent, getChatOnlineUserIds } from "@/lib/notifications/emitter";
+import { sendWebPushToUser } from "@/lib/notifications/web-push";
 import { encryptChatContent } from "@/lib/chat/crypto";
 import {
   CHAT_MESSAGE_INCLUDE,
@@ -217,7 +218,9 @@ export async function POST(request: NextRequest) {
       },
       select: {
         id: true,
-        members: { select: { userId: true } },
+        type: true,
+        name: true,
+        members: { select: { userId: true, isMuted: true } },
       },
     });
     if (!conv) {
@@ -348,6 +351,35 @@ export async function POST(request: NextRequest) {
           },
           audioOnly: roomMode === "audio",
         } satisfies ChatStreamEvent);
+
+        // Members without a live connection (app closed / backgrounded)
+        // get a push so the call reaches them like a phone call.
+        const online = new Set(getChatOnlineUserIds());
+        const isGroup = conv.type === "GROUP";
+        const pushTo = conv.members.filter((m) => m.userId !== user.id && !m.isMuted && !online.has(m.userId));
+        void Promise.all(
+          pushTo.map((m) =>
+            sendWebPushToUser({
+              userId: m.userId,
+              id: `call-${room.roomId}`,
+              title: isGroup ? `${conv.name ?? "Group"} call` : user.name,
+              body: isGroup
+                ? `${user.name} started a ${roomMode === "audio" ? "voice" : "video"} call`
+                : `Incoming ${roomMode === "audio" ? "voice" : "video"} call`,
+              link: `/chat?c=${conv.id}`,
+              category: "call",
+              data: {
+                roomId: room.roomId,
+                conversationId: conv.id,
+                from: isGroup ? (conv.name ?? user.name) : user.name,
+                fromId: user.id,
+                avatar: user.avatarUrl ?? null,
+                audioOnly: roomMode === "audio",
+                sentAt: Date.now(),
+              },
+            }).catch(() => null)
+          )
+        );
       }
     } else if (logMessageId && (newlyAnswered || uniqueParticipantsCount >= 2)) {
       // Update live participant count on the call log card
