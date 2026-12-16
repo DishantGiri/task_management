@@ -18,6 +18,7 @@ export async function sendExpoPushToUser(params: {
   body: string;
   link?: string | null;
   category?: string;
+  data?: Record<string, string | number | boolean | null>;
 }): Promise<void> {
   if (process.env.MOBILE_PUSH_DISABLED === "true") return;
 
@@ -37,8 +38,10 @@ export async function sendExpoPushToUser(params: {
     sound: "default",
     priority: "high",
     channelId: params.category === "call" ? "calls" : params.category === "chat" ? "chat" : "default",
+    // iOS: calls break through Focus like a phone call would; keep them short-lived.
+    ...(params.category === "call" ? { interruptionLevel: "time-sensitive", ttl: 45 } : {}),
     ...(typeof unread === "number" ? { badge: unread } : {}),
-    data: { id: params.id, link: params.link || "/inbox", category: params.category ?? "notification" },
+    data: { ...params.data, id: params.id, link: params.link || "/inbox", category: params.category ?? "notification" },
   }));
 
   try {

@@ -105,10 +105,54 @@ export async function GET(request: NextRequest) {
     parsed.hostname
   )}&sz=64`;
 
-  const cacheKey = `meridian:link-preview:v1:${parsed.toString()}`;
+  const cacheKey = `meridian:link-preview:v2:${parsed.toString()}`;
 
   const data = await withCache(cacheKey, 3600, async () => {
     try {
+      // X / Twitter blocks generic OG scrapers — resolve rich tweet metadata via fxtwitter
+      const twMatch = parsed
+        .toString()
+        .match(
+          /^https?:\/\/(?:www\.|mobile\.)?(?:x\.com|twitter\.com)\/([A-Za-z0-9_]+)\/status\/(\d+)/i
+        );
+      if (twMatch?.[1] && twMatch[2]) {
+        const fxRes = await fetch(
+          `https://api.fxtwitter.com/${encodeURIComponent(twMatch[1])}/status/${encodeURIComponent(twMatch[2])}`,
+          {
+            headers: { Accept: "application/json" },
+            signal: AbortSignal.timeout(4500),
+          }
+        );
+        if (fxRes.ok) {
+          const fx = (await fxRes.json()) as {
+            tweet?: {
+              text?: string;
+              author?: { name?: string; screen_name?: string; avatar_url?: string };
+              media?: {
+                photos?: { url?: string }[];
+                videos?: { thumbnail_url?: string }[];
+              };
+            };
+          };
+          if (fx.tweet) {
+            const author = fx.tweet.author?.name || twMatch[1];
+            const handle = fx.tweet.author?.screen_name || twMatch[1];
+            const mediaImg =
+              fx.tweet.media?.photos?.[0]?.url ??
+              fx.tweet.media?.videos?.[0]?.thumbnail_url ??
+              null;
+            return {
+              url: parsed.toString(),
+              title: `${author} (@${handle})`.slice(0, 180),
+              description: (fx.tweet.text || "").slice(0, 280),
+              image: mediaImg,
+              favicon: fx.tweet.author?.avatar_url || defaultFavicon,
+              siteName: "X",
+            };
+          }
+        }
+      }
+
       const res = await fetch(parsed.toString(), {
         headers: {
           "User-Agent":

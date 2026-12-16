@@ -37,6 +37,10 @@ export async function sendWebPushToUser(params: {
   title: string;
   body: string;
   link?: string | null;
+  /** "chat" | "call" route to the app's Messages / Calls channels. */
+  category?: "chat" | "call" | "notification";
+  /** Extra fields for the native app only (e.g. call details). */
+  data?: Record<string, string | number | boolean | null>;
 }): Promise<void> {
   // Native app devices receive the same notification through Expo push.
   const mobile = sendExpoPushToUser(params);
