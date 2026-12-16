@@ -17,6 +17,7 @@ import {
   Pencil,
   Copy,
   CornerDownRight,
+  ExternalLink,
   Users,
   Send,
   SmilePlus,
@@ -73,6 +74,214 @@ const reactions = [
   { emoji: "🔥", label: "Fire" },
   { emoji: "👏", label: "Applause" },
 ];
+
+interface LinkPreviewData {
+  url: string;
+  title: string;
+  description: string;
+  image: string | null;
+  favicon: string | null;
+  siteName: string;
+  isImage?: boolean;
+}
+
+const linkPreviewCache = new Map<string, LinkPreviewData>();
+
+function cleanExtractedUrl(raw: string): string {
+  return raw.replace(/[.,!?;:)\]]+$/, "");
+}
+
+function isExternalUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    if (host === "taskquay.com" || host === "localhost") return false;
+    if (typeof window !== "undefined") {
+      const currentHost = window.location.hostname
+        .toLowerCase()
+        .replace(/^www\./, "");
+      if (host === currentHost) return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function extractExternalUrls(content: string): string[] {
+  const matches = content.match(/https?:\/\/[^\s]+/g) || [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of matches) {
+    const cleaned = cleanExtractedUrl(raw);
+    if (cleaned && isExternalUrl(cleaned) && !seen.has(cleaned)) {
+      seen.add(cleaned);
+      result.push(cleaned);
+    }
+  }
+  return result;
+}
+
+function stripExternalUrlsFromContent(content: string, urls: string[]): string {
+  if (!urls.length) return content;
+  let next = content;
+  for (const url of urls) {
+    const escaped = url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    next = next.replace(new RegExp(escaped, "g"), "");
+  }
+  return next
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function getHostnameLabel(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./i, "");
+  } catch {
+    return url;
+  }
+}
+
+function ExternalLinkPreviewCard({
+  url,
+  compact = false,
+}: {
+  url: string;
+  compact?: boolean;
+}) {
+  const [data, setData] = useState<LinkPreviewData | null>(
+    () => linkPreviewCache.get(url) ?? null
+  );
+  const [loading, setLoading] = useState(!linkPreviewCache.has(url));
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+    const cached = linkPreviewCache.get(url);
+    if (cached) {
+      setData(cached);
+      setLoading(false);
+      return;
+    }
+    let alive = true;
+    setLoading(true);
+    fetch(`/api/link-preview?url=${encodeURIComponent(url)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json: LinkPreviewData | null) => {
+        if (!alive) return;
+        const fallback: LinkPreviewData = {
+          url,
+          title: getHostnameLabel(url),
+          description: "",
+          image: null,
+          favicon: null,
+          siteName: getHostnameLabel(url),
+        };
+        const resolved = json?.url ? json : fallback;
+        linkPreviewCache.set(url, resolved);
+        setData(resolved);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!alive) return;
+        const fallback: LinkPreviewData = {
+          url,
+          title: getHostnameLabel(url),
+          description: "",
+          image: null,
+          favicon: null,
+          siteName: getHostnameLabel(url),
+        };
+        linkPreviewCache.set(url, fallback);
+        setData(fallback);
+        setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [url]);
+
+  const host = data?.siteName || getHostnameLabel(url);
+  const showImage = !compact && Boolean(data?.image) && !imgFailed;
+
+  if (loading && !data) {
+    return (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="block overflow-hidden border-y border-border/70 bg-muted/30 transition-colors hover:bg-muted/50"
+      >
+        {!compact && (
+          <div className="aspect-[16/9] max-h-[360px] w-full animate-pulse bg-muted" />
+        )}
+        <div className="flex items-center gap-2 px-4 py-3">
+          <div className="h-3.5 w-32 animate-pulse rounded bg-muted" />
+        </div>
+      </a>
+    );
+  }
+
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group/linkcard block overflow-hidden border-y border-border/70 bg-muted/20 transition-colors hover:bg-muted/40"
+    >
+      {showImage && data?.image && (
+        <div className="relative w-full overflow-hidden bg-muted">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={data.image}
+            alt={data.title || host}
+            loading="lazy"
+            onError={() => setImgFailed(true)}
+            className="max-h-[420px] w-full object-cover transition-transform duration-300 group-hover/linkcard:scale-[1.01]"
+          />
+          <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+            <ExternalLink className="h-3 w-3" />
+            {host}
+          </span>
+        </div>
+      )}
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            {data?.favicon && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={data.favicon}
+                alt=""
+                className="h-3.5 w-3.5 rounded-sm object-contain"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+            )}
+            <span className="truncate">{host}</span>
+          </div>
+          {data?.title && (
+            <p className="mt-0.5 line-clamp-2 text-sm font-semibold text-foreground group-hover/linkcard:text-primary transition-colors">
+              {data.title}
+            </p>
+          )}
+          {data?.description && (
+            <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+              {data.description}
+            </p>
+          )}
+        </div>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/80 bg-background text-muted-foreground transition-colors group-hover/linkcard:border-primary/40 group-hover/linkcard:text-primary">
+          <ExternalLink className="h-3.5 w-3.5" />
+        </span>
+      </div>
+    </a>
+  );
+}
 
 function PostText({ content }: { content: string }) {
   const { me, openDirect, setBubbleConversationId, setBubbleOpen } = useChat();
@@ -943,37 +1152,94 @@ function PostCard({
             </div>
           </div>
         ) : (
-          <PostText content={post.content} />
+          (() => {
+            const externalUrls = extractExternalUrls(post.content);
+            const cleanedPostText = stripExternalUrlsFromContent(
+              post.content,
+              externalUrls
+            );
+            return cleanedPostText ? <PostText content={cleanedPostText} /> : null;
+          })()
         )}
       </div>
-      {!!post.uploads.length && (
-        <div
-          className={cn(
-            "grid gap-1 bg-muted",
-            post.uploads.length > 1 && "grid-cols-2",
-          )}
-        >
-          {post.uploads.map((upload, index) => (
-            <button
-              key={upload.id}
-              type="button"
-              onClick={() => setViewerIndex(index)}
-              aria-label={`Open ${upload.fileName}`}
-              className="block cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
-            >
-              <img
-                src={`/api/social/uploads/${upload.id}`}
-                alt={upload.fileName}
-                loading="lazy"
+      {(() => {
+        const externalUrls = extractExternalUrls(post.content);
+        const primaryExternalUrl = externalUrls[0] ?? null;
+        return (
+          <>
+            {!!post.uploads.length && (
+              <div
                 className={cn(
-                  "w-full object-contain",
-                  post.uploads.length === 1 ? "max-h-[560px]" : "h-52 sm:h-72",
+                  "grid gap-1 bg-muted",
+                  post.uploads.length > 1 && "grid-cols-2",
                 )}
-              />
-            </button>
-          ))}
-        </div>
-      )}
+              >
+                {post.uploads.map((upload, index) =>
+                  primaryExternalUrl ? (
+                    <a
+                      key={upload.id}
+                      href={primaryExternalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open external link (${getHostnameLabel(primaryExternalUrl)})`}
+                      className="group/imglink relative block overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`/api/social/uploads/${upload.id}`}
+                        alt={upload.fileName}
+                        loading="lazy"
+                        className={cn(
+                          "w-full object-contain transition-transform duration-300 group-hover/imglink:scale-[1.01]",
+                          post.uploads.length === 1
+                            ? "max-h-[560px]"
+                            : "h-52 sm:h-72",
+                        )}
+                      />
+                      <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
+                        <ExternalLink className="h-3 w-3" />
+                        {getHostnameLabel(primaryExternalUrl)}
+                      </span>
+                    </a>
+                  ) : (
+                    <button
+                      key={upload.id}
+                      type="button"
+                      onClick={() => setViewerIndex(index)}
+                      aria-label={`Open ${upload.fileName}`}
+                      className="block cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`/api/social/uploads/${upload.id}`}
+                        alt={upload.fileName}
+                        loading="lazy"
+                        className={cn(
+                          "w-full object-contain",
+                          post.uploads.length === 1
+                            ? "max-h-[560px]"
+                            : "h-52 sm:h-72",
+                        )}
+                      />
+                    </button>
+                  ),
+                )}
+              </div>
+            )}
+            {externalUrls.length > 0 && (
+              <div className="space-y-1">
+                {externalUrls.map((extUrl, idx) => (
+                  <ExternalLinkPreviewCard
+                    key={extUrl}
+                    url={extUrl}
+                    compact={post.uploads.length > 0 || idx > 0}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        );
+      })()}
       {viewerIndex !== null && (
         <FileViewer
           files={post.uploads.map((upload) => ({
