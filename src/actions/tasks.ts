@@ -111,6 +111,7 @@ export async function createTaskAction(values: unknown) {
     const data = parsed.data;
 
     // Validate parent ticket hierarchy & non-archived project for subtasks
+    let parentAssigneeId: string | null = null;
     if (data.parentId) {
       const parentTicket = await prisma.task.findUnique({
         where: { id: data.parentId },
@@ -118,6 +119,7 @@ export async function createTaskAction(values: unknown) {
           id: true,
           projectId: true,
           parentId: true,
+          assigneeId: true,
           project: { select: { status: true } },
         },
       });
@@ -133,7 +135,15 @@ export async function createTaskAction(values: unknown) {
       if (parentTicket.project.status === "ARCHIVED") {
         return { error: "Cannot add subtasks to a ticket in an archived project." };
       }
+      parentAssigneeId = parentTicket.assigneeId;
     }
+
+    const resolvedAssigneeId =
+      data.assigneeId !== undefined
+        ? data.assigneeId || null
+        : data.parentId
+        ? parentAssigneeId
+        : null;
 
     // Parallelize permission check, task key generation, and max position query!
     const [allowed, taskKey, maxPos] = await Promise.all([
@@ -206,7 +216,11 @@ export async function createTaskAction(values: unknown) {
         proj.managerId,
         ...proj.members.map((m) => m.userId),
       ]);
-      if (data.assigneeId && !projectMemberSet.has(data.assigneeId)) {
+      if (
+        data.assigneeId &&
+        data.assigneeId !== parentAssigneeId &&
+        !projectMemberSet.has(data.assigneeId)
+      ) {
         return {
           error: "Only members of this project can be assigned to its tasks.",
         };
@@ -240,7 +254,7 @@ export async function createTaskAction(values: unknown) {
           : null,
         completedAt: data.status === "DONE" ? new Date() : null,
         completedById: data.status === "DONE" ? user.id : null,
-        assigneeId: data.assigneeId || null,
+        assigneeId: resolvedAssigneeId,
         creatorId: user.id,
         collaborators: {
           create: collaboratorIds.map((userId) => ({ userId })),

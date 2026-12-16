@@ -5,15 +5,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Calendar,
+  Copy,
+  Eye,
   FolderKanban,
   LayeredFolder,
   MoreHorizontal,
   Pencil,
+  Pin,
+  PinOff,
   Plus,
   Search,
   Trash2,
 } from "@/components/icons";
-import { Archive, ArchiveRestore } from "lucide-react";
+import { Archive, ArchiveRestore, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import type { Role } from "@prisma/client";
 import type { ProjectListItem, UserSummary } from "@/types";
@@ -22,6 +26,7 @@ import {
   setProjectArchiveStatusAction,
 } from "@/actions/projects";
 import { formatShortDate } from "@/lib/utils";
+import { useProjectPrefs } from "@/lib/project-prefs";
 import { getDiceBearProjectIconUrl } from "@/lib/avatar";
 import { matchesPhoneticQuery } from "@/lib/search/phonetic";
 import { Button } from "@/components/ui/button";
@@ -42,6 +47,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -53,6 +59,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ProjectFormDialog } from "@/components/projects/project-form-dialog";
+import { CopyProjectDialog } from "@/components/projects/copy-project-dialog";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { EmptyState } from "@/components/shared/empty-state";
 
@@ -71,7 +78,9 @@ export function ProjectsListClient({
 }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const [archiveTab, setArchiveTab] = useState<"active" | "archived">("active");
+  const [archiveTab, setArchiveTab] = useState<"active" | "archived" | "hidden">(
+    "active"
+  );
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [priorityFilter, setPriorityFilter] = useState("ALL");
   const [page, setPage] = useState(1);
@@ -79,29 +88,46 @@ export function ProjectsListClient({
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<ProjectListItem | null>(null);
+  const [copyingProject, setCopyingProject] =
+    useState<ProjectListItem | null>(null);
   const [deletingProject, setDeletingProject] =
     useState<ProjectListItem | null>(null);
+
+  const { pinnedIds, isPinned, isHidden, togglePin, toggleHide } =
+    useProjectPrefs(currentUserId);
 
   const canCreate =
     currentUserRole === "ADMIN" || currentUserRole === "MANAGER";
 
   const activeProjectsCount = useMemo(
-    () => projects.filter((p) => p.status !== "ARCHIVED").length,
-    [projects]
+    () =>
+      projects.filter((p) => p.status !== "ARCHIVED" && !isHidden(p.id)).length,
+    [projects, isHidden]
   );
   const archivedProjectsCount = useMemo(
-    () => projects.filter((p) => p.status === "ARCHIVED").length,
-    [projects]
+    () =>
+      projects.filter((p) => p.status === "ARCHIVED" && !isHidden(p.id)).length,
+    [projects, isHidden]
+  );
+  const hiddenProjectsCount = useMemo(
+    () => projects.filter((p) => isHidden(p.id)).length,
+    [projects, isHidden]
   );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return projects.filter((p) => {
-      if (archiveTab === "archived") {
-        if (p.status !== "ARCHIVED") return false;
+    const list = projects.filter((p) => {
+      const hidden = isHidden(p.id);
+      if (archiveTab === "hidden") {
+        if (!hidden) return false;
       } else {
-        if (p.status === "ARCHIVED") return false;
-        if (statusFilter !== "ALL" && p.status !== statusFilter) return false;
+        if (hidden) return false;
+        if (archiveTab === "archived") {
+          if (p.status !== "ARCHIVED") return false;
+        } else {
+          if (p.status === "ARCHIVED") return false;
+          if (statusFilter !== "ALL" && p.status !== statusFilter) return false;
+        }
       }
       if (priorityFilter !== "ALL" && p.priority !== priorityFilter)
         return false;
@@ -113,7 +139,26 @@ export function ProjectsListClient({
       }
       return true;
     });
-  }, [projects, search, archiveTab, statusFilter, priorityFilter]);
+
+    if (archiveTab === "hidden") return list;
+
+    return [...list].sort((a, b) => {
+      const ai = pinnedIds.indexOf(a.id);
+      const bi = pinnedIds.indexOf(b.id);
+      if (ai !== -1 && bi !== -1) return ai - bi;
+      if (ai !== -1) return -1;
+      if (bi !== -1) return 1;
+      return 0;
+    });
+  }, [
+    projects,
+    search,
+    archiveTab,
+    statusFilter,
+    priorityFilter,
+    isHidden,
+    pinnedIds,
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -211,6 +256,23 @@ export function ProjectsListClient({
             <Archive className="h-3 w-3" />
             Archived ({archivedProjectsCount})
           </button>
+          {hiddenProjectsCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setArchiveTab("hidden");
+                setPage(1);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                archiveTab === "hidden"
+                  ? "bg-white text-[#9E4F1E] shadow-xs dark:bg-[#2A1E17] dark:text-[#E29763]"
+                  : "text-[#737987] hover:text-[#20232B] dark:text-[#9CA3AF] dark:hover:text-[#F4F6FA]"
+              }`}
+            >
+              <EyeOff className="h-3 w-3" />
+              Hidden ({hiddenProjectsCount})
+            </button>
+          )}
         </div>
 
         <div className="relative flex-1 min-w-[220px] max-w-sm">
@@ -279,6 +341,9 @@ export function ProjectsListClient({
               project.members.some(
                 (m) => m.user.id === currentUserId && m.role === "LEAD"
               );
+            const canCopy = canCreate || canManage;
+            const pinned = isPinned(project.id);
+            const hidden = isHidden(project.id);
 
             return (
               <div
@@ -305,6 +370,12 @@ export function ProjectsListClient({
                         <h3 className="truncate text-[15px] font-semibold text-[#20232B] group-hover:text-[#9E4F1E] transition-colors">
                           {project.name}
                         </h3>
+                        {pinned && (
+                          <Pin
+                            className="h-3.5 w-3.5 shrink-0 rotate-45 text-[#B55E27] dark:text-[#E29763]"
+                            aria-label="Pinned project"
+                          />
+                        )}
                         <span className="shrink-0 rounded-md border border-[#EAECF0] bg-[#F7F8FA] px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-[#525866] dark:border-white/[0.1] dark:bg-white/[0.05] dark:text-[#A8B0BE]">
                           {project.code}
                         </span>
@@ -315,53 +386,105 @@ export function ProjectsListClient({
                     </div>
                   </Link>
 
-                  {canManage && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 shrink-0"
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() => {
-                            setEditing(project);
-                            setFormOpen(true);
-                          }}
-                        >
-                          <Pencil className="h-3.5 w-3.5 text-[#737987]" />
-                          Edit Project
-                        </DropdownMenuItem>
-                        {project.status === "COMPLETED" && (
-                          <DropdownMenuItem
-                            onClick={() => handleToggleArchive(project, true)}
-                          >
-                            <Archive className="h-3.5 w-3.5 text-[#737987]" />
-                            Move to Archive
-                          </DropdownMenuItem>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 shrink-0"
+                        aria-label={`Project options for ${project.name}`}
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        onClick={() => {
+                          const nowPinned = togglePin(project.id);
+                          toast.success(
+                            nowPinned
+                              ? `Pinned "${project.name}" to top`
+                              : `Unpinned "${project.name}"`
+                          );
+                        }}
+                      >
+                        {pinned ? (
+                          <PinOff className="h-3.5 w-3.5 text-[#737987]" />
+                        ) : (
+                          <Pin className="h-3.5 w-3.5 text-[#B55E27] dark:text-[#E29763]" />
                         )}
-                        {project.status === "ARCHIVED" && (
-                          <DropdownMenuItem
-                            onClick={() => handleToggleArchive(project, false)}
-                          >
-                            <ArchiveRestore className="h-3.5 w-3.5 text-[#737987]" />
-                            Restore from Archive
-                          </DropdownMenuItem>
+                        {pinned ? "Unpin Project" : "Pin to Top"}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => {
+                          const nowHidden = toggleHide(project.id);
+                          toast.success(
+                            nowHidden
+                              ? `Hidden "${project.name}" from your view`
+                              : `Unhid "${project.name}"`
+                          );
+                          if (!nowHidden && hiddenProjectsCount <= 1 && archiveTab === "hidden") {
+                            setArchiveTab("active");
+                          }
+                        }}
+                      >
+                        {hidden ? (
+                          <Eye className="h-3.5 w-3.5 text-[#737987]" />
+                        ) : (
+                          <EyeOff className="h-3.5 w-3.5 text-[#737987]" />
                         )}
-                        <DropdownMenuItem
-                          className="text-red-600 focus:text-red-600 focus:bg-red-50"
-                          onClick={() => setDeletingProject(project)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Delete Project
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
+                        {hidden ? "Unhide Project" : "Hide Project"}
+                      </DropdownMenuItem>
+                      {canCopy && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            onClick={() => setCopyingProject(project)}
+                          >
+                            <Copy className="h-3.5 w-3.5 text-[#737987]" />
+                            Copy Project
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                      {canManage && (
+                        <>
+                          {!canCopy && <DropdownMenuSeparator />}
+                          <DropdownMenuItem
+                            onClick={() => {
+                              setEditing(project);
+                              setFormOpen(true);
+                            }}
+                          >
+                            <Pencil className="h-3.5 w-3.5 text-[#737987]" />
+                            Edit Project
+                          </DropdownMenuItem>
+                          {project.status === "COMPLETED" && (
+                            <DropdownMenuItem
+                              onClick={() => handleToggleArchive(project, true)}
+                            >
+                              <Archive className="h-3.5 w-3.5 text-[#737987]" />
+                              Move to Archive
+                            </DropdownMenuItem>
+                          )}
+                          {project.status === "ARCHIVED" && (
+                            <DropdownMenuItem
+                              onClick={() => handleToggleArchive(project, false)}
+                            >
+                              <ArchiveRestore className="h-3.5 w-3.5 text-[#737987]" />
+                              Restore from Archive
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem
+                            className="text-red-600 focus:text-red-600 focus:bg-red-50"
+                            onClick={() => setDeletingProject(project)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete Project
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
 
                 {/* Description */}
@@ -444,6 +567,12 @@ export function ProjectsListClient({
         currentUserId={currentUserId}
         currentUserRole={currentUserRole}
         editingProject={editing}
+      />
+
+      <CopyProjectDialog
+        open={Boolean(copyingProject)}
+        onOpenChange={(open) => !open && setCopyingProject(null)}
+        sourceProject={copyingProject}
       />
 
       <Dialog

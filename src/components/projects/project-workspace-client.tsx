@@ -9,18 +9,22 @@ import {
   Building2,
   Calendar,
   Check,
+  Copy,
+  Eye,
   Flag,
   ListTodo,
   Loader2,
   Megaphone,
   Pencil,
+  Pin,
+  PinOff,
   Search,
   SlidersHorizontal,
   UserMinus,
   UserPlus,
   Users,
 } from "@/components/icons";
-import { Archive, ArchiveRestore } from "lucide-react";
+import { Archive, ArchiveRestore, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import type { ProjectMemberRole, Role } from "@prisma/client";
 import type {
@@ -39,6 +43,7 @@ import {
   setProjectArchiveStatusAction,
 } from "@/actions/projects";
 import { cn, formatRelativeTime, formatShortDate } from "@/lib/utils";
+import { useProjectPrefs } from "@/lib/project-prefs";
 import { getDiceBearProjectIconUrl } from "@/lib/avatar";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -58,6 +63,7 @@ import {
 } from "@/components/shared/badges";
 import { TasksWorkspace } from "@/components/tasks/tasks-workspace";
 import { ProjectFormDialog } from "@/components/projects/project-form-dialog";
+import { CopyProjectDialog } from "@/components/projects/copy-project-dialog";
 import { ProjectMilestonesTab } from "@/components/projects/project-milestones-tab";
 import { ProjectPostsTab } from "@/components/projects/project-posts-tab";
 import { ProjectCustomFieldsTab } from "@/components/projects/project-custom-fields-tab";
@@ -109,6 +115,15 @@ export function ProjectWorkspaceClient({
   const [selectedRole, setSelectedRole] = useState<ProjectMemberRole>("MEMBER");
   const [addingMember, setAddingMember] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const [copyOpen, setCopyOpen] = useState(false);
+  const { isPinned, isHidden, togglePin, toggleHide } =
+    useProjectPrefs(currentUserId);
+  const pinned = isPinned(project.id);
+  const hidden = isHidden(project.id);
+  const canCopy =
+    canManage ||
+    currentUserRole === "ADMIN" ||
+    currentUserRole === "MANAGER";
 
   // Current members filter & search state
   const [existingSearch, setExistingSearch] = useState("");
@@ -357,6 +372,56 @@ export function ProjectWorkspaceClient({
                 </Button>
               </div>
             )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const nowPinned = togglePin(project.id);
+                  toast.success(
+                    nowPinned
+                      ? `Pinned "${project.name}" to top`
+                      : `Unpinned "${project.name}"`
+                  );
+                }}
+              >
+                {pinned ? (
+                  <PinOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Pin className="h-3.5 w-3.5 text-[#B55E27] dark:text-[#E29763]" />
+                )}
+                {pinned ? "Unpin" : "Pin"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const nowHidden = toggleHide(project.id);
+                  toast.success(
+                    nowHidden
+                      ? `Hidden "${project.name}" from your view`
+                      : `Unhid "${project.name}"`
+                  );
+                }}
+              >
+                {hidden ? (
+                  <Eye className="h-3.5 w-3.5" />
+                ) : (
+                  <EyeOff className="h-3.5 w-3.5" />
+                )}
+                {hidden ? "Unhide" : "Hide"}
+              </Button>
+              {canCopy && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCopyOpen(true)}
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  Copy Project
+                </Button>
+              )}
+            </div>
             <div className="w-full sm:w-52">
               <div className="flex items-center justify-between text-xs mb-1">
                 <span className="text-[#737987]">
@@ -839,6 +904,14 @@ export function ProjectWorkspaceClient({
           currentUserId={currentUserId}
           currentUserRole={currentUserRole}
           editingProject={project}
+        />
+      )}
+
+      {canCopy && (
+        <CopyProjectDialog
+          open={copyOpen}
+          onOpenChange={setCopyOpen}
+          sourceProject={project}
         />
       )}
     </div>

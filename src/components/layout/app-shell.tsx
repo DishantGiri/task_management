@@ -42,6 +42,7 @@ import {
   Users,
 } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { useProjectPrefs } from "@/lib/project-prefs";
 import { toast } from "sonner";
 import {
   getDesktopNotificationPermission,
@@ -274,6 +275,17 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { pinnedIds, isPinned, isHidden } = useProjectPrefs(user.id);
+  const sidebarProjects = projects
+    .filter((p) => !isHidden(p.id))
+    .sort((a, b) => {
+      const ai = pinnedIds.indexOf(a.id);
+      const bi = pinnedIds.indexOf(b.id);
+      if (ai !== -1 && bi !== -1) return ai - bi;
+      if (ai !== -1) return -1;
+      if (bi !== -1) return 1;
+      return 0;
+    });
   const { uiTheme } = useTheme();
   const isClassicTheme = uiTheme === "classic";
   const isChatRoute = pathname === "/chat" || pathname.startsWith("/chat/");
@@ -867,7 +879,7 @@ export function AppShell({
         })}
 
         {/* Active Projects Quick Jump */}
-        {(!collapsed || isMobile) && projects.length > 0 && (
+        {(!collapsed || isMobile) && sidebarProjects.length > 0 && (
           <div className="pt-5">
             <div className="px-2.5 pb-1.5 flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
@@ -881,8 +893,9 @@ export function AppShell({
               </Link>
             </div>
             <div className="space-y-0.5">
-              {projects.slice(0, 5).map((p) => {
+              {sidebarProjects.slice(0, 6).map((p) => {
                 const active = pathname === `/projects/${p.id}`;
+                const pinned = isPinned(p.id);
                 return (
                   <Link
                     key={p.id}
@@ -900,6 +913,9 @@ export function AppShell({
                       style={{ backgroundColor: p.color }}
                     />
                     <span className="truncate flex-1">{p.name}</span>
+                    {pinned && (
+                      <Pin className="h-3 w-3 shrink-0 rotate-45 text-[#B55E27] dark:text-[#E29763]" />
+                    )}
                     <span className="text-[10px] font-mono text-[#9CA3AF]">
                       {p.code}
                     </span>

@@ -2215,15 +2215,7 @@ export function TaskDetailDrawer({
                                 if (next) {
                                   const parentAssignee =
                                     draftAssigneeId || task.assigneeId || "";
-                                  const memberIds = task.project.memberIds;
-                                  const isEligible =
-                                    Boolean(parentAssignee) &&
-                                    (!memberIds ||
-                                      memberIds.length === 0 ||
-                                      memberIds.includes(parentAssignee));
-                                  setSubAssigneeId(
-                                    isEligible ? parentAssignee : ""
-                                  );
+                                  setSubAssigneeId(parentAssignee);
                                 }
                                 return next;
                               });
@@ -2355,6 +2347,13 @@ export function TaskDetailDrawer({
                               </SelectItem>
                               {users
                                 .filter((u) => {
+                                  if (
+                                    u.id === draftAssigneeId ||
+                                    u.id === task.assigneeId ||
+                                    u.id === subAssigneeId
+                                  ) {
+                                    return true;
+                                  }
                                   if (
                                     task.project.memberIds &&
                                     task.project.memberIds.length > 0
