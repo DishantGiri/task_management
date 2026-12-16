@@ -293,7 +293,7 @@ export function MeetingsHubClient({
                 : "Grounded Extractive Local",
               ok: true,
               detail:
-                "Strictly grounded in saved timestamps. Set GEMINI_API_KEY or OPENAI_API_KEY for LLM summarization.",
+                "Strictly grounded in saved timestamps. Set GROQ_API_KEY, GEMINI_API_KEY, or OPENAI_API_KEY for LLM summarization.",
             },
             {
               title: "Phone Dial-in / Dial-out (SIP)",

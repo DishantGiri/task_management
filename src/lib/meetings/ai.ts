@@ -138,8 +138,68 @@ export async function generateGroundedMeetingNotes(params: {
     '{ "summary": string, "decisions": [{ "text": string, "timestampSec": number, "speaker": string, "sourceQuote": string }], "actionItems": [{ "title": string, "suggestedAssigneeName": string | null, "dueDateMentioned": string | null, "timestampSec": number, "sourceQuote": string }] }',
   ].join("\n");
 
+  const groqKey = (process.env.GROQ_API_KEY || "").trim();
   const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
   const openaiKey = (process.env.OPENAI_API_KEY || "").trim();
+
+  if (groqKey) {
+    try {
+      const model = (
+        process.env.GROQ_MODEL || "llama-3.3-70b-versatile"
+      ).trim();
+      const res = await fetch(
+        "https://api.groq.com/openai/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${groqKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model,
+            temperature: 0.1,
+            response_format: { type: "json_object" },
+            messages: [
+              { role: "system", content: systemPrompt },
+              {
+                role: "user",
+                content: `Meeting Title: ${params.title}\n\nTranscript:\n${transcriptText}`,
+              },
+            ],
+          }),
+        }
+      );
+      if (res.ok) {
+        const json = (await res.json()) as {
+          choices?: { message?: { content?: string } }[];
+        };
+        const raw = json.choices?.[0]?.message?.content;
+        if (raw) {
+          const parsed = JSON.parse(raw) as {
+            summary?: string;
+            decisions?: MeetingAiDecision[];
+            actionItems?: Omit<MeetingAiActionItem, "id" | "convertedTaskId">[];
+          };
+          return {
+            summary: parsed.summary || "",
+            decisions: Array.isArray(parsed.decisions) ? parsed.decisions : [],
+            actionItems: Array.isArray(parsed.actionItems)
+              ? parsed.actionItems.map((a) => ({
+                  ...a,
+                  id: crypto.randomUUID(),
+                  suggestedAssigneeName: a.suggestedAssigneeName ?? null,
+                  dueDateMentioned: a.dueDateMentioned ?? null,
+                  convertedTaskId: null,
+                }))
+              : [],
+            provider: `groq:${model}`,
+          };
+        }
+      }
+    } catch {
+      // fall through to next configured provider or local analyzer
+    }
+  }
 
   if (geminiKey) {
     try {
@@ -295,10 +355,11 @@ export async function answerTranscriptQuestion(params: {
     .sort((a, b) => b.score - a.score)
     .slice(0, 4);
 
+  const groqKey = (process.env.GROQ_API_KEY || "").trim();
   const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
   const openaiKey = (process.env.OPENAI_API_KEY || "").trim();
 
-  if (geminiKey || openaiKey) {
+  if (groqKey || geminiKey || openaiKey) {
     const transcriptText = buildTranscriptPromptText(params.segments);
     const prompt = [
       "Answer the user's question ONLY using the provided meeting transcript.",
@@ -308,6 +369,49 @@ export async function answerTranscriptQuestion(params: {
       `Question: ${params.question}`,
       `Transcript:\n${transcriptText}`,
     ].join("\n\n");
+
+    if (groqKey) {
+      try {
+        const model = (
+          process.env.GROQ_MODEL || "llama-3.3-70b-versatile"
+        ).trim();
+        const res = await fetch(
+          "https://api.groq.com/openai/v1/chat/completions",
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${groqKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              model,
+              temperature: 0.1,
+              response_format: { type: "json_object" },
+              messages: [{ role: "user", content: prompt }],
+            }),
+          }
+        );
+        if (res.ok) {
+          const j = (await res.json()) as {
+            choices?: { message?: { content?: string } }[];
+          };
+          const raw = j.choices?.[0]?.message?.content;
+          if (raw) {
+            const parsed = JSON.parse(raw) as {
+              answer?: string;
+              citations?: { timestampSec: number; speaker: string; quote: string }[];
+            };
+            return {
+              answer: parsed.answer || "No answer found in transcript.",
+              citations: Array.isArray(parsed.citations) ? parsed.citations : [],
+              provider: `groq:${model}`,
+            };
+          }
+        }
+      } catch {
+        // fall through to next provider
+      }
+    }
 
     if (geminiKey) {
       try {
@@ -348,7 +452,8 @@ export async function answerTranscriptQuestion(params: {
       } catch {
         // fallback below
       }
-    } else if (openaiKey) {
+    }
+    if (openaiKey) {
       try {
         const model = (process.env.OPENAI_MODEL || "gpt-4o-mini").trim();
         const res = await fetch("https://api.openai.com/v1/chat/completions", {

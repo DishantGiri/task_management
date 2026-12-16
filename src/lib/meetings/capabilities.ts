@@ -25,9 +25,12 @@ export function getMeetingCapabilities(): MeetingCapabilities {
 
   const rtmpBroadcastConfigured = cloudRecordingConfigured;
 
+  const groqKey = (process.env.GROQ_API_KEY || "").trim();
   const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
   const openaiKey = (process.env.OPENAI_API_KEY || "").trim();
-  const aiProvider: MeetingCapabilities["aiProvider"] = geminiKey
+  const aiProvider: MeetingCapabilities["aiProvider"] = groqKey
+    ? "groq"
+    : geminiKey
     ? "gemini"
     : openaiKey
     ? "openai"
@@ -43,7 +46,10 @@ export function getMeetingCapabilities(): MeetingCapabilities {
   );
 
   const speechTranslationConfigured = Boolean(
-    (process.env.SPEECH_TRANSLATION_API_KEY || "").trim() || geminiKey || openaiKey
+    (process.env.SPEECH_TRANSLATION_API_KEY || "").trim() ||
+      groqKey ||
+      geminiKey ||
+      openaiKey
   );
 
   const studioAudioEnhancementsConfigured = Boolean(
@@ -59,7 +65,7 @@ export function getMeetingCapabilities(): MeetingCapabilities {
     sipDialInConfigured,
     rtmpBroadcastConfigured,
     aiProvider,
-    aiCloudConfigured: Boolean(geminiKey || openaiKey),
+    aiCloudConfigured: Boolean(groqKey || geminiKey || openaiKey),
     googleCalendarConfigured,
     outlookCalendarConfigured,
     e2eeSupported: livekitConfigured,

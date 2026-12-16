@@ -17,7 +17,7 @@ export interface MeetingCapabilities {
   localRecordingSupported: boolean;
   sipDialInConfigured: boolean;
   rtmpBroadcastConfigured: boolean;
-  aiProvider: "gemini" | "openai" | "extractive-local";
+  aiProvider: "groq" | "gemini" | "openai" | "extractive-local";
   aiCloudConfigured: boolean;
   googleCalendarConfigured: boolean;
   outlookCalendarConfigured: boolean;
