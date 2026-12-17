@@ -16,6 +16,7 @@ import {
   LayeredFileText,
   LayeredMessagesSquare,
 } from "@/components/icons/layered";
+import { BuzzIcon } from "@/components/chat/buzz-icon";
 import { Avatar, PEOPLE, useCalm, type PersonKey } from "./shared";
 
 function Panel({
@@ -282,11 +283,10 @@ function PokePanel() {
       <div className="relative grid h-24 w-24 place-items-center">
         <span className="tg-ring absolute inset-0 rounded-full border-2" style={{ borderColor: "var(--l-copper)" }} />
         <span className="grid h-20 w-20 place-items-center rounded-full" style={{ background: "var(--l-copper-soft)" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/buzz-comic.svg"
+          <BuzzIcon
             alt="Buzz"
-            className="tg-poke h-12 w-12 object-contain"
+            decorative={false}
+            className="tg-poke h-12 w-12"
           />
         </span>
       </div>

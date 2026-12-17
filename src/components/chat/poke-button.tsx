@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { BuzzIcon } from "@/components/chat/buzz-icon";
 import { useChat } from "@/components/chat/chat-provider";
 import {
   Tooltip,
@@ -72,13 +73,9 @@ export function PokeButton({
   };
 
   const icon = (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src="/buzz-comic.svg"
-      alt=""
-      aria-hidden="true"
+    <BuzzIcon
       className={cn(
-        "shrink-0 object-contain transition-transform",
+        "transition-transform",
         variant === "icon"
           ? "h-5 w-5"
           : variant === "tile"

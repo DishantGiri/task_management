@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X } from "@/components/icons";
+import { BuzzIcon } from "@/components/chat/buzz-icon";
 import { UserAvatar } from "@/components/ui/avatar";
 
 export function PokeToast({
@@ -33,11 +34,10 @@ export function PokeToast({
           seed={from.id}
           size="lg"
         />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/buzz-comic.svg"
+        <BuzzIcon
           alt="Buzz"
-          className="absolute -bottom-1.5 -right-1.5 h-6 w-6 object-contain drop-shadow-sm animate-[poke-wiggle_0.7s_ease-in-out_2]"
+          decorative={false}
+          className="absolute -bottom-1.5 -right-1.5 h-6 w-6 drop-shadow-sm animate-[poke-wiggle_0.7s_ease-in-out_2]"
           style={{ transformOrigin: "50% 60%" }}
         />
       </span>
