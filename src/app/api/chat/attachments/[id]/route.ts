@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 
 function isSafeInline(mime: string): boolean {
   const m = (mime || "").toLowerCase();
-  if (m.startsWith("image/") && !m.includes("svg")) return true;
+  // SVGs uploaded to chat are sanitized on upload and served with a strict sandbox CSP.
+  if (m.startsWith("image/")) return true;
   if (m === "application/pdf") return true;
   if (m.startsWith("video/") || m.startsWith("audio/")) return true;
   return m === "text/plain" || m === "text/csv";

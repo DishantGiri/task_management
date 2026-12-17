@@ -1204,7 +1204,7 @@ const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Compose
         localId: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         file,
         previewUrl:
-          file.type.startsWith("image/") && !file.type.includes("svg")
+          file.type.startsWith("image/")
             ? URL.createObjectURL(file)
             : null,
         status: "uploading",
@@ -1625,7 +1625,7 @@ function AttachmentBlock({
   onOpenFile: (files: ChatAttachmentDTO[], index: number) => void;
 }) {
   const images = attachments.filter(
-    (a) => a.mimeType.startsWith("image/") && !a.mimeType.includes("svg")
+    (a) => a.mimeType.startsWith("image/")
   );
   const files = attachments.filter((a) => !images.includes(a));
   // Viewer order: images first, then files (matches what's on screen).

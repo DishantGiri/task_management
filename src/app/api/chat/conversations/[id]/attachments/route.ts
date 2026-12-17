@@ -5,6 +5,7 @@ import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/permissions";
 import { optimizeUploadedImage } from "@/lib/images/optimize";
+import { sanitizeSvgBuffer } from "@/lib/images/sanitize-svg";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ const CHAT_MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
 
 const BLOCKED_EXTENSIONS = new Set([
   ".exe", ".sh", ".bat", ".cmd", ".msi", ".dll", ".js", ".mjs", ".cjs",
-  ".php", ".html", ".htm", ".svg", ".com", ".scr", ".ps1", ".vbs", ".jar",
+  ".php", ".html", ".htm", ".com", ".scr", ".ps1", ".vbs", ".jar",
 ]);
 
 /** Upload one file into a conversation. It's linked to a message on send. */
@@ -66,27 +67,50 @@ export async function POST(
     }
 
     const rawBuffer = Buffer.from(await file.arrayBuffer());
-    const optimized = await optimizeUploadedImage({
-      buffer: rawBuffer,
-      mimeType: file.type || "application/octet-stream",
-      fileName: originalName,
-    });
+    const isSvg =
+      ext === ".svg" || (file.type || "").toLowerCase() === "image/svg+xml";
 
-    const safeName = optimized.fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
+    let finalBuffer: Buffer;
+    let finalMimeType: string;
+    let finalFileName: string;
+    let finalFileSize: number;
+
+    if (isSvg) {
+      const sanitized = sanitizeSvgBuffer(rawBuffer);
+      if (!sanitized.ok) {
+        return NextResponse.json({ error: sanitized.error }, { status: 400 });
+      }
+      finalBuffer = sanitized.buffer;
+      finalMimeType = "image/svg+xml";
+      finalFileName = originalName;
+      finalFileSize = sanitized.buffer.byteLength;
+    } else {
+      const optimized = await optimizeUploadedImage({
+        buffer: rawBuffer,
+        mimeType: file.type || "application/octet-stream",
+        fileName: originalName,
+      });
+      finalBuffer = optimized.buffer;
+      finalMimeType = optimized.mimeType;
+      finalFileName = optimized.fileName;
+      finalFileSize = optimized.fileSize;
+    }
+
+    const safeName = finalFileName.replace(/[^a-zA-Z0-9._-]/g, "_");
     const unique = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}-${safeName}`;
     const dir = path.join(process.cwd(), "uploads", "chat");
     await mkdir(dir, { recursive: true });
     const storagePath = path.join("uploads", "chat", unique);
-    await writeFile(path.join(process.cwd(), storagePath), optimized.buffer);
+    await writeFile(path.join(process.cwd(), storagePath), finalBuffer);
 
     const row = await prisma.chatAttachment.create({
       data: {
         conversationId: id,
         uploaderId: user.id,
-        fileName: optimized.fileName,
+        fileName: finalFileName,
         storagePath,
-        mimeType: optimized.mimeType,
-        fileSize: optimized.fileSize,
+        mimeType: finalMimeType,
+        fileSize: finalFileSize,
       },
       select: { id: true, fileName: true, mimeType: true, fileSize: true },
     });
