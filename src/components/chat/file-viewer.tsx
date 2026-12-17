@@ -280,16 +280,23 @@ export function FileViewer({
 
   let body: React.ReactNode;
   switch (kind.preview) {
-    case "image":
+    case "image": {
+      const isSvg =
+        file.mimeType.toLowerCase().includes("svg") ||
+        file.fileName.toLowerCase().endsWith(".svg");
       body = (
         <img
           src={file.url}
           alt={file.fileName}
-          className="max-h-full max-w-full rounded-lg object-contain shadow-2xl transition-transform"
+          className={cn(
+            "max-h-full max-w-full rounded-lg object-contain shadow-2xl transition-transform",
+            isSvg && "h-[60vh] w-[60vw] min-h-[280px] min-w-[280px] p-4"
+          )}
           style={{ transform: `scale(${zoom})` }}
         />
       );
       break;
+    }
     case "pdf":
       body = (
         <iframe
