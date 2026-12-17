@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
     }
 
     const groupName = conv.name ?? "a group";
-    await postSystemMessage(conv.id, user.id, `${user.name} buzzed everyone ⚡`);
+    await postSystemMessage(conv.id, user.id, `${user.name} buzzed everyone`);
 
     await Promise.all(
       conv.members.map(async ({ userId }) => {
@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
           userId,
           actorId: user.id,
           type: "POKE",
-          title: `${user.name} buzzed everyone in ${groupName} ⚡`,
+          title: `${user.name} buzzed everyone in ${groupName}`,
           message: "Open the group to see what's up",
           link: `/chat?c=${conv.id}`,
         }).catch(() => null);
@@ -143,7 +143,7 @@ export async function POST(request: NextRequest) {
     userId: target.id,
     actorId: user.id,
     type: "POKE",
-    title: `${user.name} buzzed you ⚡`,
+    title: `${user.name} buzzed you`,
     message: "Buzz them back?",
     link: null,
   }).catch(() => null);

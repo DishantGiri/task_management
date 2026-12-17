@@ -5,7 +5,6 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import {
   AtSign,
   Flame,
-  Hand,
   MessageSquare,
   Pin,
   SendHorizontal,
@@ -283,7 +282,12 @@ function PokePanel() {
       <div className="relative grid h-24 w-24 place-items-center">
         <span className="tg-ring absolute inset-0 rounded-full border-2" style={{ borderColor: "var(--l-copper)" }} />
         <span className="grid h-20 w-20 place-items-center rounded-full" style={{ background: "var(--l-copper-soft)" }}>
-          <Hand className="tg-poke h-9 w-9" style={{ color: "var(--l-copper)" }} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/buzz-comic.svg"
+            alt="Buzz"
+            className="tg-poke h-12 w-12 object-contain"
+          />
         </span>
       </div>
       <p className="mt-5 text-[1.05rem] font-bold">Lycoris buzzed you</p>

@@ -1,9 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  Zap,
-} from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { useChat } from "@/components/chat/chat-provider";
 import {
@@ -75,13 +72,21 @@ export function PokeButton({
   };
 
   const icon = (
-    <Zap
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/buzz-comic.svg"
+      alt=""
+      aria-hidden="true"
       className={cn(
-        "shrink-0 transition-transform",
-        variant === "icon" ? "h-4 w-4" : "h-3.5 w-3.5",
+        "shrink-0 object-contain transition-transform",
+        variant === "icon"
+          ? "h-5 w-5"
+          : variant === "tile"
+          ? "h-6 w-6"
+          : "h-4 w-4",
         wiggle && "animate-[poke-wiggle_0.6s_ease-in-out]"
       )}
-      style={{ transformOrigin: "70% 90%" }}
+      style={{ transformOrigin: "50% 60%" }}
     />
   );
 

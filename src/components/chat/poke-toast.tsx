@@ -1,10 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  X,
-  Zap,
-} from "@/components/icons";
+import { X } from "@/components/icons";
 import { UserAvatar } from "@/components/ui/avatar";
 
 export function PokeToast({
@@ -36,12 +33,13 @@ export function PokeToast({
           seed={from.id}
           size="lg"
         />
-        <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-[#B55E27] text-white dark:border-[#17191E] dark:bg-[#E29763] dark:text-[#1A120C]">
-          <Zap
-            className="h-2.5 w-2.5 animate-[poke-wiggle_0.7s_ease-in-out_2]"
-            style={{ transformOrigin: "70% 90%" }}
-          />
-        </span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/buzz-comic.svg"
+          alt="Buzz"
+          className="absolute -bottom-1.5 -right-1.5 h-6 w-6 object-contain drop-shadow-sm animate-[poke-wiggle_0.7s_ease-in-out_2]"
+          style={{ transformOrigin: "50% 60%" }}
+        />
       </span>
 
       <div className="min-w-0 flex-1">
@@ -62,7 +60,7 @@ export function PokeToast({
           </p>
         ) : (
           <p className="text-[12.5px] text-[#6B7280] dark:text-[#9AA1AD]">
-            buzzed you ⚡
+            buzzed you
           </p>
         )}
       </div>

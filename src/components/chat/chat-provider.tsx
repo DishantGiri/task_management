@@ -575,8 +575,8 @@ export function ChatProvider({
             showDesktopPopoutNotification({
               id: `poke-${event.id}`,
               title: event.group
-                ? `${event.from.name} buzzed everyone in ${event.group.name} ⚡`
-                : `${event.from.name} buzzed you ⚡`,
+                ? `${event.from.name} buzzed everyone in ${event.group.name}`
+                : `${event.from.name} buzzed you`,
               body: `Open Lakshya to buzz ${first} back`,
             });
           }
@@ -1287,7 +1287,7 @@ export function ChatProvider({
       return false;
     }
     if (!silent) {
-      toast.success(name ? `You buzzed ${name.split(" ")[0]} ⚡` : "Buzzed ⚡", {
+      toast.success(name ? `You buzzed ${name.split(" ")[0]}` : "Buzzed", {
         duration: 2500,
       });
     }
@@ -1306,7 +1306,7 @@ export function ChatProvider({
     }
     const count = (res.raw as { poked?: number })?.poked ?? 0;
     toast.success(
-      `You buzzed ${count} ${count === 1 ? "person" : "people"}${name ? ` in ${name}` : ""} ⚡`,
+      `You buzzed ${count} ${count === 1 ? "person" : "people"}${name ? ` in ${name}` : ""}`,
       { duration: 2500 }
     );
     return true;
