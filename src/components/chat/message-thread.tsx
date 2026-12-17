@@ -597,6 +597,12 @@ function ThreadIntro({
   compact: boolean;
 }) {
   const { me } = useChat();
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [conversation.avatarUrl]);
+
   const other = conversation.members.find((m) => m.userId !== me.id)?.user;
   if (conversation.type === "DIRECT" && other) {
     return (
@@ -614,13 +620,27 @@ function ThreadIntro({
       </div>
     );
   }
+  const showGroupImage = Boolean(conversation.avatarUrl) && !avatarFailed;
   return (
     <div className={cn("mb-6 flex flex-col items-center text-center", compact ? "pt-4" : "pt-10")}>
       <span
-        className="flex h-12 w-12 items-center justify-center rounded-[16px] text-[15px] font-semibold text-white"
-        style={{ backgroundColor: conversation.color }}
+        className={cn(
+          "flex h-12 w-12 items-center justify-center overflow-hidden rounded-[16px] text-[15px] font-semibold text-white",
+          showGroupImage && "border border-[#EAECF0] dark:border-white/[0.10]"
+        )}
+        style={showGroupImage ? undefined : { backgroundColor: conversation.color }}
       >
-        {(conversation.name || "G").slice(0, 1).toUpperCase()}
+        {showGroupImage ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={conversation.avatarUrl!}
+            alt={conversation.name || "Group avatar"}
+            onError={() => setAvatarFailed(true)}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          (conversation.name || "G").slice(0, 1).toUpperCase()
+        )}
       </span>
       <p className="mt-3 text-[15px] font-semibold text-[#20232B] dark:text-[#F4F6FA]">
         {conversation.name}
