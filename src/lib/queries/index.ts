@@ -73,7 +73,7 @@ const userSelect = {
 export const getWorkspaceReferenceData = cache(
   async (user: SessionUser) => {
     return withCache(
-      `meridian:ref:v2:${user.id}:${user.role}`,
+      `meridian:ref:v3:${user.id}:${user.role}`,
       90,
       async () => {
         const accessibleProjectIds = await getAccessibleProjectIds(user);
@@ -84,7 +84,7 @@ export const getWorkspaceReferenceData = cache(
               accessibleProjectIds !== null
                 ? { id: { in: accessibleProjectIds } }
                 : undefined,
-            orderBy: { name: "asc" },
+            orderBy: { createdAt: "desc" },
             select: {
               id: true,
               code: true,
@@ -251,7 +251,7 @@ export async function getTasksList(
 export const getProjectsList = cache(
   async (user: SessionUser): Promise<ProjectListItem[]> => {
     return withCache(
-      `meridian:projects:v3:${user.id}:${user.role}`,
+      `meridian:projects:v4:${user.id}:${user.role}`,
       60,
       async () => {
         const accessibleProjectIds = await getAccessibleProjectIds(user);
@@ -261,7 +261,7 @@ export const getProjectsList = cache(
             accessibleProjectIds !== null
               ? { id: { in: accessibleProjectIds } }
               : undefined,
-          orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
+          orderBy: [{ createdAt: "desc" }],
           include: {
             manager: { select: userSelect },
             members: {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -459,6 +459,16 @@ function KanbanTaskCard({
   return cardBody;
 }
 
+type DoneWindow = "7d" | "30d" | "all";
+const DONE_PAGE_SIZE = 10;
+
+function getTaskCompletedMs(task: TaskListItem): number {
+  const raw = task.completedAt || task.dueDate;
+  if (!raw) return Date.now();
+  const ms = new Date(raw).getTime();
+  return Number.isFinite(ms) ? ms : Date.now();
+}
+
 function KanbanColumn({
   column,
   tasks,
@@ -486,6 +496,74 @@ function KanbanColumn({
     id: column.id,
     data: { type: "column", status: column.id },
   });
+
+  const isDoneCol = column.id === "DONE";
+  const [doneWindow, setDoneWindow] = useState<DoneWindow>("7d");
+  const [doneVisibleLimit, setDoneVisibleLimit] = useState(DONE_PAGE_SIZE);
+
+  useEffect(() => {
+    if (!isDoneCol) return;
+    try {
+      const saved = window.localStorage.getItem("taskquay:done-window");
+      if (saved === "7d" || saved === "30d" || saved === "all") {
+        setDoneWindow(saved);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [isDoneCol]);
+
+  const handleDoneWindowChange = (next: DoneWindow) => {
+    setDoneWindow(next);
+    setDoneVisibleLimit(DONE_PAGE_SIZE);
+    try {
+      window.localStorage.setItem("taskquay:done-window", next);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const { displayedTasks, windowMatchedCount, hiddenOlderCount, remainingInWindow } =
+    useMemo(() => {
+      if (!isDoneCol) {
+        return {
+          displayedTasks: tasks,
+          windowMatchedCount: tasks.length,
+          hiddenOlderCount: 0,
+          remainingInWindow: 0,
+        };
+      }
+
+      // Sort Done tickets most recently completed first
+      const sorted = [...tasks].sort(
+        (a, b) => getTaskCompletedMs(b) - getTaskCompletedMs(a)
+      );
+
+      const cutoffMs =
+        doneWindow === "7d"
+          ? Date.now() - 7 * 24 * 60 * 60 * 1000
+          : doneWindow === "30d"
+          ? Date.now() - 30 * 24 * 60 * 60 * 1000
+          : 0;
+
+      const withinWindow =
+        cutoffMs > 0
+          ? sorted.filter(
+              (t) =>
+                !t.completedAt ||
+                t.id === justMovedId ||
+                getTaskCompletedMs(t) >= cutoffMs
+            )
+          : sorted;
+
+      const sliced = withinWindow.slice(0, doneVisibleLimit);
+      return {
+        displayedTasks: sliced,
+        windowMatchedCount: withinWindow.length,
+        hiddenOlderCount: Math.max(0, sorted.length - withinWindow.length),
+        remainingInWindow: Math.max(0, withinWindow.length - sliced.length),
+      };
+    }, [isDoneCol, tasks, doneWindow, doneVisibleLimit, justMovedId]);
 
   const activeDrop = isOver || isTargetLane;
   const StageIcon = column.icon;
@@ -536,21 +614,54 @@ function KanbanColumn({
                 ? "bg-[#FBF2EC] text-[#9E4F1E] dark:bg-[#E29763]/20 dark:text-[#F0B489]"
                 : "bg-[#F3F4F6] dark:bg-white/[0.06] text-[#737987]"
             )}
+            title={
+              isDoneCol && hiddenOlderCount > 0
+                ? `${windowMatchedCount} shown in ${doneWindow} window · ${tasks.length} total completed`
+                : undefined
+            }
           >
-            {tasks.length}
+            {isDoneCol && hiddenOlderCount > 0
+              ? `${windowMatchedCount}/${tasks.length}`
+              : tasks.length}
           </span>
         </div>
 
-        {canCreate && (
-          <button
-            type="button"
-            onClick={() => onQuickAdd(column.id)}
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#737987] hover:bg-[#F3F4F6] dark:hover:bg-white/[0.08] hover:text-[#20232B] transition-colors"
-            title={`Add task to ${column.label}`}
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </button>
-        )}
+        <div className="flex items-center gap-1 shrink-0">
+          {isDoneCol && tasks.length > 0 && (
+            <div
+              className="inline-flex items-center rounded-full border border-[#EAECF0] bg-[#F7F8FA] p-0.5 text-[10px] font-medium dark:border-white/[0.08] dark:bg-white/[0.04]"
+              role="group"
+              aria-label="Completed tickets time range"
+            >
+              {(["7d", "30d", "all"] as const).map((win) => (
+                <button
+                  key={win}
+                  type="button"
+                  onClick={() => handleDoneWindowChange(win)}
+                  className={cn(
+                    "rounded-full px-1.5 py-0.5 transition-colors",
+                    doneWindow === win
+                      ? "bg-white text-emerald-700 shadow-xs dark:bg-emerald-500/20 dark:text-emerald-300"
+                      : "text-[#737987] hover:text-[#20232B] dark:text-[#8E95A4] dark:hover:text-white"
+                  )}
+                >
+                  {win === "all" ? "All" : win}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {canCreate && (
+            <button
+              type="button"
+              onClick={() => onQuickAdd(column.id)}
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#737987] hover:bg-[#F3F4F6] dark:hover:bg-white/[0.08] hover:text-[#20232B] transition-colors"
+              title={`Add task to ${column.label}`}
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Subtle Stage Proportion Hairline Rail */}
@@ -565,11 +676,11 @@ function KanbanColumn({
 
       {/* Open-Air Cards Stage */}
       <SortableContext
-        items={tasks.map((t) => t.id)}
+        items={displayedTasks.map((t) => t.id)}
         strategy={verticalListSortingStrategy}
       >
         <div className="flex-1 px-0.5 py-1.5 space-y-3">
-          {tasks.length === 0 ? (
+          {displayedTasks.length === 0 ? (
             <div
               className={cn(
                 "flex min-h-[180px] flex-col items-center justify-center rounded-[24px] px-4 py-8 text-center transition-all duration-200",
@@ -596,9 +707,24 @@ function KanbanColumn({
                     : "text-[#8B919E]/80"
                 )}
               >
-                {activeDrop ? `Drop into ${column.label}` : column.emptyLabel}
+                {activeDrop
+                  ? `Drop into ${column.label}`
+                  : isDoneCol && hiddenOlderCount > 0
+                  ? `No tasks completed in the last ${doneWindow === "7d" ? "7 days" : "30 days"}`
+                  : column.emptyLabel}
               </p>
-              {canCreate && !activeDrop && (
+              {isDoneCol && hiddenOlderCount > 0 && !activeDrop && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleDoneWindowChange(doneWindow === "7d" ? "30d" : "all")
+                  }
+                  className="mt-3 inline-flex items-center gap-1 rounded-full border border-[#EAECF0] bg-white px-3 py-1 text-[11px] font-medium text-[#525866] hover:border-emerald-300 hover:text-emerald-700 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-[#CBD5E1] dark:hover:border-emerald-500/40 dark:hover:text-emerald-300 transition-colors"
+                >
+                  Show {hiddenOlderCount} older completed
+                </button>
+              )}
+              {canCreate && !activeDrop && !(isDoneCol && hiddenOlderCount > 0) && (
                 <button
                   type="button"
                   onClick={() => onQuickAdd(column.id)}
@@ -610,15 +736,43 @@ function KanbanColumn({
               )}
             </div>
           ) : (
-            tasks.map((task) => (
-              <KanbanTaskCard
-                key={task.id}
-                task={task}
-                onSelect={onSelectTask}
-                onQuickMove={onQuickMove}
-                justMoved={justMovedId === task.id}
-              />
-            ))
+            <>
+              {displayedTasks.map((task) => (
+                <KanbanTaskCard
+                  key={task.id}
+                  task={task}
+                  onSelect={onSelectTask}
+                  onQuickMove={onQuickMove}
+                  justMoved={justMovedId === task.id}
+                />
+              ))}
+
+              {isDoneCol && (remainingInWindow > 0 || hiddenOlderCount > 0) && (
+                <div className="flex flex-col items-center gap-1.5 pt-1">
+                  {remainingInWindow > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDoneVisibleLimit((prev) => prev + DONE_PAGE_SIZE)
+                      }
+                      className="w-full rounded-full border border-[#EAECF0] bg-white/80 py-1.5 text-[11.5px] font-medium text-[#525866] transition-colors hover:border-emerald-300 hover:bg-emerald-50/60 hover:text-emerald-700 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-[#B4BAC6] dark:hover:border-emerald-500/35 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300"
+                    >
+                      Show more ({remainingInWindow} more)
+                    </button>
+                  )}
+                  {remainingInWindow === 0 && hiddenOlderCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handleDoneWindowChange("all")}
+                      className="w-full rounded-full border border-dashed border-[#D5D9E2] py-1.5 text-[11px] font-medium text-[#737987] transition-colors hover:border-emerald-400 hover:text-emerald-700 dark:border-white/[0.1] dark:text-[#8E95A4] dark:hover:border-emerald-500/40 dark:hover:text-emerald-300"
+                    >
+                      Show {hiddenOlderCount} older completed ticket
+                      {hiddenOlderCount === 1 ? "" : "s"}
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </div>
       </SortableContext>
